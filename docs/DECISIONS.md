@@ -162,3 +162,18 @@ The user decided:
 - **Species patches.** The first delivery of each species earns a patch shaped like that
   monster. Some special ones get extra-cool designs.
 - **Interpretation:** the giant parent appears at whichever house the baby is delivered to.
+
+## D11 — Parcel Plaza: one identical hub per island (2026-11-07)
+
+Each island has its own Parcel Plaza. The plaza on the island you are working from is your
+hub, and unlocking the next island moves you to that island's plaza. Every plaza has the
+same layout on every island and in every server, so the shop, your locker and your station
+are always in the same place.
+
+The layout (pending the user's approval of the top-down drawing):
+
+- **North:** a plain gate to the island's town (not ornate), with the Route Board beside it.
+- **Centre:** one shop building. The Egg Shop faces north, the Gear Shop is on the west
+  side and the Job Shop is on the east side.
+- **East and west:** 12 stations in two arcs of six.
+- **South:** the spawn, with the Locker wall and the Baby Book desk either side of it.
