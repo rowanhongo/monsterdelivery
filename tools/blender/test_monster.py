@@ -62,33 +62,42 @@ def part(parts, kind, loc, scale, mat, seg=12, ring=8, rot=(0, 0, 0)):
 
 def build(name, horns, body=1.0):
     parts = []
+    face = []  # eyes, blush, belly: no outline, so overlaps do not draw ink lines
     part(parts, "sphere", (0, 0, 0.55 + 0.5 * (1 - body)), (0.55 * body, 0.5 * body, 0.5 * body), M["Body"], 16, 10)
-    part(parts, "sphere", (0, -0.31 * body, 0.5 + 0.5 * (1 - body)), (0.36 * body, 0.2 * body, 0.34 * body), M["Belly"], 16, 8)
+    part(face, "sphere", (0, -0.33 * body, 0.5 + 0.5 * (1 - body)), (0.36 * body, 0.2 * body, 0.34 * body), M["Belly"], 20, 10)
     part(parts, "sphere", (0, -0.05, 1.25), (0.62, 0.55, 0.52), M["Body"], 16, 10)
     for s in (-1, 1):
         part(parts, "sphere", (0.28 * s * body, -0.05, 0.13 + 0.85 * (1 - body)), (0.17, 0.2, 0.14), M["Body"], 8, 5)
         part(parts, "sphere", (0.42 * s, 0.0, 1.72), (0.15, 0.1, 0.3), M["Accent"], 8, 5, (0, math.radians(-25 * s), 0))
-        part(parts, "sphere", (0.22 * s, -0.53, 1.18), (0.11, 0.05, 0.14), M["Eye"], 8, 6)
-        part(parts, "sphere", (0.19 * s, -0.575, 1.25), (0.035, 0.02, 0.04), M["Shine"], 6, 4)
-        part(parts, "sphere", (0.4 * s, -0.43, 1.02), (0.09, 0.03, 0.05), M["Blush"], 8, 4)
+        part(face, "sphere", (0.22 * s, -0.53, 1.18), (0.11, 0.05, 0.14), M["Eye"], 8, 6)
+        part(face, "sphere", (0.19 * s, -0.575, 1.25), (0.035, 0.02, 0.04), M["Shine"], 6, 4)
+        part(face, "sphere", (0.4 * s, -0.43, 1.02), (0.09, 0.03, 0.05), M["Blush"], 8, 4)
         if horns:
             part(parts, "cone", (0.2 * s, -0.05, 1.86), (0.09, 0.09, 0.18), M["Horn"], 8, 0, (math.radians(-12), math.radians(14 * s), 0))
     part(parts, "sphere", (0, 0.5, 0.45), (0.14, 0.14, 0.14), M["Accent"], 8, 5)
 
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in parts:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = parts[0]
-    bpy.ops.object.join()
-    o = bpy.context.object
-    o.name = name
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    bpy.ops.object.shade_smooth()
+    def join(objs, objname):
+        bpy.ops.object.select_all(action="DESELECT")
+        for ob in objs:
+            ob.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
+        ob = bpy.context.object
+        ob.name = objname
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        bpy.ops.object.shade_smooth()
+        return ob
+
+    o = join(parts, name)
+    f = join(face, name + "_Face")
     # Feet on the ground at the origin.
-    vs = [v.co for v in o.data.vertices]
-    o.data.transform(Matrix.Translation(Vector((0, 0, -min(v.z for v in vs)))))
-    tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
-    # Preview-only ink outline (inverted hull). Not counted; in Roblox the outline is a Highlight.
+    drop = Matrix.Translation(Vector((0, 0, -min(v.co.z for v in o.data.vertices))))
+    o.data.transform(drop)
+    f.data.transform(drop)
+    f.parent = o
+    tris = sum(len(p.vertices) - 2 for m in (o, f) for p in m.data.polygons)
+    # Preview-only ink outline (inverted hull) on the shell only. Not counted; in Roblox the
+    # outline is a Highlight, which traces the silhouette.
     o.data.materials.append(INK)
     sol = o.modifiers.new("InkOutline", "SOLIDIFY")
     sol.thickness = -0.03

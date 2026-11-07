@@ -121,3 +121,23 @@ Any new colour is added there first, with a reason.
 - UI text is Ink Plum on Cream Paper, or Cream Paper on Teal, Red or Plum. Never put
   coloured text on a coloured background.
 - Check every screen at phone size first.
+
+## Monster style: "Gumdrop plush" (locked, D9)
+
+Reference: `art/test/test_monster.png`, built by `tools/blender/test_monster.py`.
+
+- **Built from a few blobs.** Each monster is two to five smooth-shaded low-poly blobs: a
+  body, a head, stubby legs, and one or two signature features. Each species' silhouette
+  comes from its signature feature.
+- **Baby proportions.** A baby has the parent's head on a body scaled to 0.75, with big low
+  eyes. The giant parent is the same model about 2.4 times bigger, with one extra feature
+  (the test parent has horns).
+- **Two pieces per model.** A shell (body, head, limbs, features) carries the outline. A
+  face piece (eyes, eye shine, blush, belly patch) has no outline, so overlapping parts
+  never draw ink lines.
+- **Budget: under about 1,600 triangles per model.** The test pair is about 1,600 each and
+  can be cut further.
+- **Colour rule of three:** a candy body colour, a cream belly, and one accent (ears, tail).
+  Horns and other extra features may use Butter.
+- **The outline is preview-only in Blender** (an inverted hull). In Roblox it is a Highlight
+  in Ink Plum.

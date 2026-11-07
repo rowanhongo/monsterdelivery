@@ -126,3 +126,12 @@ None open.
 ## D8 — Art direction "Plush Post" and the colour bible (2026-11-07)
 
 Monsters are stitched plush toys in a toybox post-office world, lit by permanent golden hour. All UI is paper-and-stamp. Outlines and text use Ink Plum `#3B2A4A`; pure black and white are banned. Every colour comes from `src/shared/config/Palette.luau`; the full rules are in `docs/ART_DIRECTION.md`. The aim is an identity as strict as 99 Nights in the Forest (one shading rule, a small palette, readable silhouettes) while looking nothing like it: soft, warm and postal instead of dark survival.
+
+## D9 — Monster style "Gumdrop plush" locked; Town 01 is the tutorial monster (2026-11-07)
+
+The user approved the test render (`art/test/test_monster.png`). The rules are in
+`docs/ART_DIRECTION.md` under "Monster style". The mint Town house 1 species, with a
+horned giant parent, is the tutorial monster.
+
+A first version drew squiggly ink lines where the eyes, blush and belly overlapped the
+body. The fix is a two-piece build: a shell with the outline and a face piece without.
