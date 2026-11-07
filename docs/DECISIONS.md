@@ -170,10 +170,14 @@ hub, and unlocking the next island moves you to that island's plaza. Every plaza
 same layout on every island and in every server, so the shop, your locker and your station
 are always in the same place.
 
-The layout (pending the user's approval of the top-down drawing):
+The layout (approved; the Route Board sits beside the gate, not in front of it):
 
 - **North:** a plain gate to the island's town (not ornate), with the Route Board beside it.
 - **Centre:** one shop building. The Egg Shop faces north, the Gear Shop is on the west
   side and the Job Shop is on the east side.
 - **East and west:** 12 stations in two arcs of six.
-- **South:** the spawn, with the Locker wall and the Baby Book desk either side of it.
+- **South:** the spawn, with the Locker wall to the west and the Team Mission pad to the east.
+- **The Baby Book is a menu, not a place.** It opens from a HUD button anywhere, which freed
+  its plaza spot for the Team Mission pad.
+- **Greybox:** `tools/blender/plaza_greybox.py` (1 unit = 1 stud; plaza radius 120, about
+  13 s across at walk speed 18). Renders: `art/test/plaza_top.png` and `art/test/plaza_eye.png`.
