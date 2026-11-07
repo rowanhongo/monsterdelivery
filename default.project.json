@@ -1,0 +1,38 @@
+{
+  "name": "monster-delivery",
+
+  // Rojo 7.4+: with legacy scripts off, `*.server.luau` becomes a Script with
+  // RunContext = Server and `*.client.luau` a Script with RunContext = Client. That is
+  // what lets the one client Script live in ReplicatedStorage (a RunContext=Client
+  // Script runs wherever the client can see it) instead of StarterPlayerScripts.
+  "emitLegacyScripts": false,
+
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedFirst": {
+      "$path": "src/replicatedfirst"
+    },
+
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Client": {
+        "$path": "src/client"
+      },
+      "Packages": {
+        "$path": { "optional": "Packages" }
+      }
+    },
+
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      },
+      "ServerPackages": {
+        "$path": { "optional": "ServerPackages" }
+      }
+    }
+  }
+}

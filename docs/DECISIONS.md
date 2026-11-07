@@ -1,0 +1,104 @@
+# Decisions
+
+Newest last. Each entry says what was decided and why. Record a decision when it is made,
+not after.
+
+## D1 — A new repo, not a conversion of Anime Nexus (2026-11-07)
+
+Monster Delivery is its own repository. It does not fork or convert Anime Nexus Online.
+
+**Why.** Anime Nexus is a 6v6 combat game. Almost all of its code is about characters,
+abilities, VFX, mechs, maps and streaming, and none of that applies to an incubator and
+delivery loop. Converting it would mean deleting most of a large codebase and keeping a
+history and settings (streaming radii, lighting technology, terrain, place ids) that do not
+fit. Instead, the general infrastructure was copied out and stripped of anything
+Anime-specific:
+
+| From Anime Nexus | To | Change |
+|---|---|---|
+| `rokit.toml`, `selene.toml`, `stylua.toml` | same | unchanged |
+| `wally.toml` | same | renamed `rowanhongo/monster-delivery`; ProfileStore 1.0.3 kept |
+| `shared/modules/core/Logger` | `shared/util/Logger` | dropped the `Config.isDevPlace` dependency (debug logs are Studio-only for now) |
+| `shared/net/` | `shared/net/` | Logger path; added `Net.isInteger`; definitions emptied to the 4 remotes the copied infra needs plus a commented example |
+| `shared/modules/Device` | `shared/util/Device` | unchanged |
+| `shared/services/AudioBus` | `shared/util/AudioBus` | comments only |
+| `server/services/Audio` | `server/services/Audio` | rewritten around a single `SoundCue` remote; Anime's version sent cues through its VFX pipeline |
+| `server/services/ProfileService` | `server/services/Data` | kept the session lock, Reconcile, onLoaded and purchase-id parts; removed characters, locks, Aether and Fate; added `migrations.luau`; fresh `template.luau` |
+| `server/services/ProfileReplicator` | `server/services/Data/replicator.luau` | explicit field list for this game's profile |
+| `shared/services/ProfileMirror` | `client/state/ProfileMirror.luau` | trimmed to this game's fields. It is client-only, so it lives in the client tree |
+| `server/services/PolicyCheck` | `server/services/Policy` | caches ArePaidRandomItemsRestricted, IsEligibleToPurchaseSubscription and IsPaidItemTradingAllowed instead of content sharing |
+| `shared/services/InputService` | `client/controllers/Input` | removed the HUD state, ability, mech and key-override coupling; new action list |
+
+**Left out:**
+
+- `InputService/touch.luau` (1,875 lines). It is built around Anime's ability bar, mech
+  controls, HUD layout and character theming. I wrote a small `Input/touch.luau` that builds
+  one button per action instead.
+- `HudState` and `Config`. Both are Anime-specific.
+
+## D2 — One server Script, one client Script, RunContext scripts (2026-11-07)
+
+`src/server/init.server.luau` becomes `ServerScriptService.Server` (RunContext Server).
+`src/client/init.client.luau` becomes `ReplicatedStorage.Client` (RunContext Client), and
+the loading screen in ReplicatedFirst is also RunContext Client. This works because
+`default.project.json` sets `"emitLegacyScripts": false` (Rojo 7.4+). The built place
+confirms it: Server has RunContext 1 (Server), and Client and LoadingScreen have
+RunContext 2 (Client).
+
+Each loader requires every ModuleScript in its folder. It runs `init()` on all of them
+(wiring only, no yields) and then `start()` on each in its own thread. Modules in
+`BOOT_ORDER` go first and the rest follow alphabetically. A RunContext Client Script runs
+wherever the client can see it, so the client loader checks that it is a direct child of
+ReplicatedStorage. `Packages` and `ServerPackages` are mapped with `optional` paths so the
+build still works before `wally install`.
+
+## D3 — Data loads players in start(), not init() (2026-11-07)
+
+Every service registers its `Data.onLoaded` listener in its own `init()`. Data connects
+`PlayerAdded` in `start()`, so all of those listeners exist before the first profile can
+finish loading.
+
+## D4 — Clock is the only time source (2026-11-07)
+
+`shared/util/Clock` provides three things:
+
+- `utcDay()`, which is `math.floor(t / 86400)`.
+- `restockIndex()`, which is `math.floor(t / 300)`.
+- Countdowns.
+
+On the server it reads `os.time()`. On the client it reads `workspace:GetServerTimeNow()`,
+so a countdown matches the server. A client's own clock never decides anything.
+
+## D5 — Egg = island × rarity (2026-11-07)
+
+An egg item is island × rarity, for example `town_rare`. It hatches a random species of
+that rarity from that island's houses. With the house rarity spread (1–4 Common, 5–7 Rare,
+8–10 Epic, 11–12 Legendary, 13 Mythic, 14 Cosmic, 15 Secret), each Mythic, Cosmic or Secret
+egg of an island maps to exactly one species.
+
+## D6 — Interpretations made while filling config (2026-11-07) — CONFIRM
+
+1. **Job effects.** The spec gives two values per job, such as "+5% / +12%". I read them as
+   job level 2 and level 3. Level 1 gives no passive and only enables the job's gear
+   (`Jobs.EffectByLevel = {0, a, b}`).
+2. **Crib slot 20 cost.** Exact ×2.5 steps from 200 give 186,264,514 Tips for slot 20, but
+   the spec's summary says "170M". The config uses the exact curve, rounded down.
+3. **Locker weights.** The spec fixes only Legendary 2%, Mythic 0.5%, Cosmic 0.1% and the
+   patch 1%. The other 26 weights are placeholders that sum to 100% with those four.
+4. **Gear effect sizes**, **Tips pack amounts**, the **TUNG bonus**, and the **Team and Big
+   Delivery route lengths** are not in the spec. They are placeholders and marked as such in
+   config.
+5. **Secret route TUNG.** The spec says "always on Secret". This is set to 1 ambush.
+6. **`;tiny` and `;giant`** change the body's size, and so its hitbox. They are treated as
+   not cosmetic, which means they are off during runs.
+7. **Big Delivery seed.** Big Delivery uses house 0, so its seed is `islandId*10000 + 9`.
+
+## Open questions
+
+- May a player buy an egg in the global shop for an island they have not unlocked yet?
+- When the Locker rolls a Mystery Parcel for a player who is restricted from paid random
+  items, what do they get instead? The placeholder plan is Tips.
+- Should the Locker weights be secret (moved server-side), or shown like the Mystery Parcel
+  odds?
+- Is the 5% Shiny Legendary roll on the first S+ per route for every route, or only for
+  Secret routes like the first-S Legendary egg?

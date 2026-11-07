@@ -1,0 +1,16 @@
+[package]
+name = "rowanhongo/monster-delivery"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+# Client-visible packages land in Packages/ -> ReplicatedStorage.Packages
+[dependencies]
+
+# Server-only packages land in ServerPackages/ -> ServerScriptService.ServerPackages
+# and are NEVER replicated to clients.
+[server-dependencies]
+# Session-locked DataStore wrapper. `lm-loleris` is the original author (MadStudio);
+# the registry carries unofficial re-uploads under other scopes, some advertising
+# higher version numbers. Always this scope.
+ProfileStore = "lm-loleris/profilestore@1.0.3"

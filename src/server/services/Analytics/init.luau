@@ -1,0 +1,24 @@
+--!strict
+-- Analytics  (server service)
+--
+-- OWNS: Funnel and economy events sent to AnalyticsService.
+--
+-- STUB. Wiring shape only; no game logic yet. See docs/SPEC.md.
+--   init()   wiring: connect signals, bind remotes. Must not yield.
+--   start()  runs after every module's init(); may yield.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Logger = require(ReplicatedStorage.Shared.util.Logger)
+
+local log = Logger.new("Analytics")
+
+local Analytics = {}
+
+function Analytics.init() end
+
+function Analytics.start()
+	log:debug("started")
+end
+
+return Analytics
