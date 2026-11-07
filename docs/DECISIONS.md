@@ -181,3 +181,23 @@ The layout (approved; the Route Board sits beside the gate, not in front of it):
   its plaza spot for the Team Mission pad.
 - **Greybox:** `tools/blender/plaza_greybox.py` (1 unit = 1 stud; plaza radius 120, about
   13 s across at walk speed 18). Renders: `art/test/plaza_top.png` and `art/test/plaza_eye.png`.
+
+## D12 — Parcel Plaza revised: you spawn in your post (2026-11-07)
+
+This replaces parts of D11.
+
+- **You spawn in your own post.** Posts are open square plots, 26 × 26 studs: open toward the
+  centre, with a low red postal kerb and teal corner posts. There is no wooden fence, so the
+  plots don't copy grow-a-garden fences. Anyone can walk in and see your incubators, crib
+  (nursery) and locker. Your Station Board stands at the entrance. The 12 posts sit in two arcs
+  of six, at radius 114.
+- **Your locker is in your post**, not on a shared wall.
+- **The centre is three separate market stalls** (Egg north, Gear south-west, Job
+  south-east), each a counter under an awning. It is no longer one building.
+- **The south (the old spawn spot) holds the leaderboards:** Most Deliveries, Most Days
+  Worked, Most S, Most S+ and Most Tips.
+- **Team Missions:** a giant Team Egg on a pad, west of the gate, where everyone passes it.
+- **The Route Board** stays beside the gate, on its east side.
+- **Plaza radius is 150 studs** (about 17 s across at walk speed 18).
+- **Greybox:** `tools/blender/plaza_greybox.py`. Renders: `art/test/plaza_top_v2.png` and
+  `art/test/plaza_eye_v2.png`.
