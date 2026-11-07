@@ -45,7 +45,7 @@ export type RouteRecord = {
 	BestGrade: string?,
 	Completed: boolean,
 	FirstSRewarded: boolean, -- Secret routes: the one-time Legendary egg
-	FirstSPlusRolled: boolean, -- the one-time 5% Shiny Legendary roll
+	FirstSPlusRolled: boolean, -- Secret routes: the one-time 5% Shiny Legendary roll
 }
 
 export type ProfileData = {
@@ -91,8 +91,12 @@ export type ProfileData = {
 		Count: number,
 		LastDay: number, -- UTC day number of the last login that counted
 	},
+	-- The 30-day locker calendar (config/LockerRewards). Progress only moves on a new UTC
+	-- login day, so a missed day pauses it; it never resets.
 	Locker: {
-		LastDay: number,
+		Unlocked: number, -- total calendar days ever unlocked; next day = Unlocked % 30 + 1
+		LastUnlockDay: number, -- UTC day number of the last unlock
+		Uncollected: { number }, -- calendar days (1-30) unlocked but not yet collected
 	},
 
 	Jobs: {
@@ -137,7 +141,7 @@ export type ClientProfile = {
 	Routes: { [string]: RouteRecord },
 	Stats: { [string]: number },
 	DaysWorked: { Count: number, LastDay: number },
-	Locker: { LastDay: number },
+	Locker: { Unlocked: number, LastUnlockDay: number, Uncollected: { number } },
 	Jobs: { Owned: { [string]: boolean }, Equipped: { string }, Deliveries: { [string]: number } },
 	Gear: { [string]: number },
 	BabyBook: { [string]: { Normal: boolean, Shiny: boolean, Golden: boolean, Twins: boolean } },

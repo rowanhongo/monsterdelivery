@@ -1,68 +1,90 @@
 --!strict
 -- config/LockerRewards
 --
--- The daily Locker: one weighted random reward from these 30 (one open per UTC day).
+-- The Locker is a 30-DAY CALENDAR (D7), not a random pick. The UI shows all 30 rewards as
+-- Day 1-30. Each new UTC day the player logs in unlocks the next day's reward, which waits
+-- in the locker until collected. A missed day PAUSES the calendar; it never resets. After
+-- Day 30 the calendar loops back to Day 1.
 --
--- WEIGHTS ARE PERCENT and sum to 100. The spec fixes four of them -- Legendary egg 2%,
--- Mythic egg 0.5%, Cosmic egg 0.1%, locker patch 1% -- and the rest are PLACEHOLDERS
--- weighted toward the small rewards. The Locker is free (not a paid random item), so the
--- table may replicate; if it should be secret, move the weights to the server.
+-- Ordered small to big. The big rewards are on days 7, 14, 21 and 30. Day 30 gives two
+-- things (the Cosmic egg and the locker patch), which freed one slot; it holds a second
+-- Tips 1,000 (Day 12).
+--
+-- A Mystery Parcel is a paid random item. A player Policy restricts from those gets
+-- RestrictedParcelTips instead (placeholder amount).
 
-export type LockerReward = {
-	Id: string,
+export type Reward = {
 	Kind: string, -- "Tips" | "Egg" | "SpeedUp" | "Gear" | "Boost" | "Product" | "Timed" | "Patch" | "Parcel"
 	Amount: number, -- Tips amount, egg count, item count or minutes (per Kind)
-	Item: string?, -- rarity, gear/boost/product key, or timed effect
-	Weight: number, -- percent
+	Item: string?, -- rarity, gear/boost/product key, timed effect, or patch id
+}
+
+export type CalendarDay = {
+	Day: number,
+	Big: boolean, -- days 7, 14, 21, 30: drawn larger in the UI
+	Rewards: { Reward },
 }
 
 local LockerRewards = {}
 
-LockerRewards.List = {
-	{ Id = "tips_100", Kind = "Tips", Amount = 100, Weight = 9 },
-	{ Id = "tips_250", Kind = "Tips", Amount = 250, Weight = 9 },
-	{ Id = "tips_500", Kind = "Tips", Amount = 500, Weight = 8 },
-	{ Id = "tips_1000", Kind = "Tips", Amount = 1_000, Weight = 7 },
-	{ Id = "tips_2500", Kind = "Tips", Amount = 2_500, Weight = 5 },
-	{ Id = "tips_5000", Kind = "Tips", Amount = 5_000, Weight = 4 },
-	{ Id = "tips_10000", Kind = "Tips", Amount = 10_000, Weight = 2.5 },
-	{ Id = "tips_25000", Kind = "Tips", Amount = 25_000, Weight = 1 },
+LockerRewards.CalendarLength = 30
 
-	{ Id = "common_x1", Kind = "Egg", Item = "Common", Amount = 1, Weight = 8 },
-	{ Id = "common_x2", Kind = "Egg", Item = "Common", Amount = 2, Weight = 5 },
-	{ Id = "common_x3", Kind = "Egg", Item = "Common", Amount = 3, Weight = 3 },
-	{ Id = "rare_x1", Kind = "Egg", Item = "Rare", Amount = 1, Weight = 4 },
-	{ Id = "rare_x2", Kind = "Egg", Item = "Rare", Amount = 2, Weight = 2 },
-	{ Id = "epic_x1", Kind = "Egg", Item = "Epic", Amount = 1, Weight = 3 },
-	{ Id = "legendary_x1", Kind = "Egg", Item = "Legendary", Amount = 1, Weight = 2 }, -- spec
-	{ Id = "mythic_x1", Kind = "Egg", Item = "Mythic", Amount = 1, Weight = 0.5 }, -- spec
-	{ Id = "cosmic_x1", Kind = "Egg", Item = "Cosmic", Amount = 1, Weight = 0.1 }, -- spec
+-- PLACEHOLDER: Tips given instead of a Mystery Parcel to a policy-restricted player.
+LockerRewards.RestrictedParcelTips = 2_500
 
-	{ Id = "speedup_x1", Kind = "SpeedUp", Amount = 1, Weight = 5 },
-	{ Id = "speedup_x2", Kind = "SpeedUp", Amount = 2, Weight = 2.5 },
-
-	-- One reward that gives both items.
+LockerRewards.Days = {
+	{ Day = 1, Big = false, Rewards = { { Kind = "Tips", Amount = 100 } } },
+	{ Day = 2, Big = false, Rewards = { { Kind = "Egg", Item = "Common", Amount = 1 } } },
+	{ Day = 3, Big = false, Rewards = { { Kind = "Tips", Amount = 250 } } },
+	{ Day = 4, Big = false, Rewards = { { Kind = "SpeedUp", Amount = 1 } } },
+	{ Day = 5, Big = false, Rewards = { { Kind = "Tips", Amount = 500 } } },
+	{ Day = 6, Big = false, Rewards = { { Kind = "Egg", Item = "Common", Amount = 2 } } },
+	{ Day = 7, Big = true, Rewards = { { Kind = "Egg", Item = "Epic", Amount = 1 } } },
+	{ Day = 8, Big = false, Rewards = { { Kind = "Tips", Amount = 1_000 } } },
+	{ Day = 9, Big = false, Rewards = { { Kind = "Boost", Item = "GoldenBottle", Amount = 1 } } },
+	{ Day = 10, Big = false, Rewards = { { Kind = "Egg", Item = "Common", Amount = 3 } } },
+	{ Day = 11, Big = false, Rewards = { { Kind = "Boost", Item = "TungRepellent", Amount = 1 } } },
+	{ Day = 12, Big = false, Rewards = { { Kind = "Tips", Amount = 1_000 } } },
+	{ Day = 13, Big = false, Rewards = { { Kind = "SpeedUp", Amount = 2 } } },
+	{ Day = 14, Big = true, Rewards = { { Kind = "Egg", Item = "Legendary", Amount = 1 } } },
+	{ Day = 15, Big = false, Rewards = { { Kind = "Tips", Amount = 2_500 } } },
+	{ Day = 16, Big = false, Rewards = { { Kind = "Egg", Item = "Rare", Amount = 1 } } },
 	{
-		Id = "boots_and_booster",
-		Kind = "Gear",
-		Item = "SpeedBoots+BurpBooster",
-		Amount = 1,
-		Weight = 3,
+		Day = 17,
+		Big = false,
+		Rewards = { { Kind = "Boost", Item = "DeliveryCopter", Amount = 1 } },
 	},
-	{ Id = "lucky_rattle", Kind = "Gear", Item = "LuckyRattle", Amount = 1, Weight = 2 },
-
-	{ Id = "golden_bottle", Kind = "Boost", Item = "GoldenBottle", Amount = 1, Weight = 2.5 },
-	{ Id = "tung_repellent", Kind = "Boost", Item = "TungRepellent", Amount = 1, Weight = 2.5 },
-	{ Id = "delivery_copter", Kind = "Boost", Item = "DeliveryCopter", Amount = 1, Weight = 2.5 },
-	{ Id = "lucky_hatch", Kind = "Product", Item = "LuckyHatch", Amount = 1, Weight = 1.5 },
-
-	{ Id = "double_tips_15", Kind = "Timed", Item = "DoubleTips", Amount = 15, Weight = 1.5 },
-	{ Id = "double_tips_30", Kind = "Timed", Item = "DoubleTips", Amount = 30, Weight = 0.9 },
-	{ Id = "double_warm_30", Kind = "Timed", Item = "DoubleWarm", Amount = 30, Weight = 1 },
-
-	{ Id = "locker_patch", Kind = "Patch", Item = "Locker", Amount = 1, Weight = 1 }, -- spec
-	-- A paid random item: where Policy restricts those, the Locker must swap this for Tips.
-	{ Id = "mystery_parcel", Kind = "Parcel", Item = "MysteryParcelSmall", Amount = 1, Weight = 1 },
-} :: { LockerReward }
+	{ Day = 18, Big = false, Rewards = { { Kind = "Timed", Item = "DoubleTips", Amount = 15 } } },
+	{
+		Day = 19,
+		Big = false,
+		Rewards = {
+			{ Kind = "Gear", Item = "SpeedBoots", Amount = 1 },
+			{ Kind = "Gear", Item = "BurpBooster", Amount = 1 },
+		},
+	},
+	{ Day = 20, Big = false, Rewards = { { Kind = "Tips", Amount = 5_000 } } },
+	{ Day = 21, Big = true, Rewards = { { Kind = "Egg", Item = "Mythic", Amount = 1 } } },
+	{ Day = 22, Big = false, Rewards = { { Kind = "Gear", Item = "LuckyRattle", Amount = 1 } } },
+	{ Day = 23, Big = false, Rewards = { { Kind = "Egg", Item = "Rare", Amount = 2 } } },
+	{ Day = 24, Big = false, Rewards = { { Kind = "Timed", Item = "DoubleWarm", Amount = 30 } } },
+	{ Day = 25, Big = false, Rewards = { { Kind = "Tips", Amount = 10_000 } } },
+	{ Day = 26, Big = false, Rewards = { { Kind = "Product", Item = "LuckyHatch", Amount = 1 } } },
+	{ Day = 27, Big = false, Rewards = { { Kind = "Timed", Item = "DoubleTips", Amount = 30 } } },
+	{
+		Day = 28,
+		Big = false,
+		Rewards = { { Kind = "Parcel", Item = "MysteryParcelSmall", Amount = 1 } },
+	},
+	{ Day = 29, Big = false, Rewards = { { Kind = "Tips", Amount = 25_000 } } },
+	{
+		Day = 30,
+		Big = true,
+		Rewards = {
+			{ Kind = "Egg", Item = "Cosmic", Amount = 1 },
+			{ Kind = "Patch", Item = "Locker", Amount = 1 },
+		},
+	},
+} :: { CalendarDay }
 
 return LockerRewards

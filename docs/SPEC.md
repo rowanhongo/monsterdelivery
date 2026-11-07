@@ -25,6 +25,8 @@ grade stamp + Tips → teleport back to your station.
 
 - Restocks every 5 minutes on the UTC clock, the same stock in every server. 6 eggs per
   restock. Eggs are tagged by island.
+- A player can only buy eggs for islands they have unlocked. The server enforces it; the UI
+  greys the others out.
 
 | Rarity | Tips price | Robux | Warm time | Restock odds | Species Tips range |
 |---|---|---|---|---|---|
@@ -88,7 +90,8 @@ grade stamp + Tips → teleport back to your station.
 1.4 × Golden Bottle 3 + TUNG bonus; then ×2 for 19 Robux (Double Tips on this delivery).
 
 - First S on each Secret route = a Legendary egg, once.
-- First S+ per route = one 5% roll for a Shiny Legendary egg.
+- First S+ on each Secret route = one 5% roll for a Shiny Legendary egg, once per Secret
+  route. Walking routes get no roll.
 - Lost eggs: 3% per Secret run (12% with Egg Magnet) → a Secret egg.
 - The board shows S count, S+ count, Days Worked, rebirth stars. Assisted runs count for S,
   not S+.
@@ -135,11 +138,18 @@ tier-2 gear; rebirth 4 unlocks incubator 7. Rebirths 1–4 at launch. Never sold
 ## Days Worked and the Locker
 
 - Days Worked = distinct UTC days logged in (server clock).
-- The Locker gives one weighted random reward from 30: Tips 100 / 250 / 500 / 1k / 2.5k / 5k
-  / 10k / 25k; Common ×1 / ×2 / ×3; Rare ×1 / ×2; Epic; Legendary 2%; Mythic 0.5%; Cosmic
-  0.1%; 1 or 2 free speed-ups; Speed Boots + Burp Booster; Lucky Rattle; Golden Bottle; TUNG
-  Repellent; Delivery Copter; Lucky Hatch; 2× Tips 15 / 30 min; 2× Warm 30 min; locker patch
-  1%; Mystery Parcel.
+- The Locker is a **30-day calendar**. The UI shows all 30 rewards as Day 1–30. Each new
+  UTC day the player logs in unlocks the next day's reward, which waits in the locker until
+  collected. A missed day pauses the calendar and never resets it. After Day 30 it loops
+  back to Day 1.
+- Rewards run small to big. The big days are Day 7 Epic egg, Day 14 Legendary egg, Day 21
+  Mythic egg, and Day 30 Cosmic egg plus the locker patch. The other days use the rest of
+  the reward set: Tips 100 / 250 / 500 / 1k (twice) / 2.5k / 5k / 10k / 25k; Common ×1 / ×2 /
+  ×3; Rare ×1 / ×2; 1 or 2 free speed-ups; Speed Boots + Burp Booster; Lucky Rattle; Golden
+  Bottle; TUNG Repellent; Delivery Copter; Lucky Hatch; 2× Tips 15 / 30 min; 2× Warm 30 min;
+  Mystery Parcel. The exact order is in `config/LockerRewards.luau`.
+- A player restricted from paid random items gets Tips instead on the Mystery Parcel day
+  (placeholder amount).
 
 ## Team Missions (2–4 players)
 
@@ -160,9 +170,10 @@ tier-2 gear; rebirth 4 unlocks incubator 7. Rebirths 1–4 at launch. Never sold
   cosmetic ones work during runs.
 - **Products:** Double Tips 19, speed-up 39, finish all incubators 99, Lucky Hatch 79, server
   restock 49, Tips packs 49 / 199 / 499, Mythic egg 999, Cosmic egg 1,499, Mystery Parcels 49
-  / 199 / 449 (show odds; hide where PolicyService ArePaidRandomItemsRestricted), stamp skins
+  / 199 / 449 (hide where PolicyService ArePaidRandomItemsRestricted), stamp skins
   99 / 249 / 499, burp effects 99 / 199 / 399, Founding Courier pack 799, gift versions of
   everything.
+- **Odds are shown wherever a paid random item exists** (Mystery Parcels).
 - Rebirths are never sold.
 
 ## Architecture rules

@@ -3,7 +3,7 @@
 --
 -- Patches: badges a player earns and shows on their Station board. 3 are displayed (4 for
 -- Delivery Club members). 15 launch milestone patches, plus Founding Courier (pack),
--- Wacky (pass), Club (subscription), and the rare Locker patch.
+-- Wacky (pass), Club (subscription), and the Locker patch (locker calendar Day 30).
 --
 -- Stat + Threshold say what earns it; Source says where non-milestone patches come from.
 
@@ -12,7 +12,7 @@ export type Patch = {
 	Name: string,
 	Stat: string?, -- the counter it watches (Data profile Stats/DaysWorked/... field)
 	Threshold: number?,
-	Source: string?, -- "Pack" | "Pass" | "Subscription" | "Locker" for bought/rolled patches
+	Source: string?, -- "Pack" | "Pass" | "Subscription" | "Locker" for bought/granted patches
 	Description: string,
 }
 
@@ -150,7 +150,7 @@ Patches.ById = {
 		Id = "Locker",
 		Name = "Locker Luck",
 		Source = "Locker",
-		Description = "A 1% find in the daily Locker.",
+		Description = "Day 30 of the locker calendar.",
 	},
 } :: { [string]: Patch }
 

@@ -59,7 +59,9 @@ local template: ProfileTypes.ProfileData = {
 		LastDay = 0,
 	},
 	Locker = {
-		LastDay = 0,
+		Unlocked = 0,
+		LastUnlockDay = 0,
+		Uncollected = {},
 	},
 
 	Jobs = {

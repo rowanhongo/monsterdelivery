@@ -31,8 +31,9 @@ Grades.Order = {
 Grades.Rewards = {
 	-- First S on each Secret route: one Legendary egg (of that island), once.
 	FirstSecretS = { Rarity = "Legendary" },
-	-- First S+ on each route: one 5% roll for a Shiny Legendary egg.
-	FirstSPlusShinyLegendaryChance = 0.05,
+	-- First S+ on each SECRET route: one 5% roll for a Shiny Legendary egg, once per
+	-- Secret route. Walking routes get no roll (D7).
+	FirstSecretSPlusShinyLegendaryChance = 0.05,
 }
 
 return Grades

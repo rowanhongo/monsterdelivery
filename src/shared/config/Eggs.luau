@@ -10,8 +10,8 @@
 -- THE SHOP: restocks every 5 minutes on the UTC clock (util/Clock.restockIndex), the same
 -- in every server. Each restock rolls 6 eggs: each slot rolls a rarity from SlotWeights
 -- and an island from all launch islands (the stock is global, so it cannot depend on one
--- player's unlocks -- OPEN QUESTION in DECISIONS.md: may a player buy an egg for an
--- island they have not unlocked?). On top, a restock has a 1-in-100 chance to include a
+-- player's unlocks). A player may only BUY eggs for islands they have unlocked: the server
+-- refuses the rest and the UI greys them out (D7). On top, a restock has a 1-in-100 chance to include a
 -- Mythic and 1-in-500 a Cosmic. Secret eggs are never stocked.
 
 local Rarities = require(script.Parent.Rarities)

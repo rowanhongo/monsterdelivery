@@ -83,7 +83,7 @@ egg of an island maps to exactly one species.
    (`Jobs.EffectByLevel = {0, a, b}`).
 2. **Crib slot 20 cost.** Exact ×2.5 steps from 200 give 186,264,514 Tips for slot 20, but
    the spec's summary says "170M". The config uses the exact curve, rounded down.
-3. **Locker weights.** The spec fixes only Legendary 2%, Mythic 0.5%, Cosmic 0.1% and the
+3. **Locker weights** (superseded by D7: the Locker is now a calendar). The spec fixes only Legendary 2%, Mythic 0.5%, Cosmic 0.1% and the
    patch 1%. The other 26 weights are placeholders that sum to 100% with those four.
 4. **Gear effect sizes**, **Tips pack amounts**, the **TUNG bonus**, and the **Team and Big
    Delivery route lengths** are not in the spec. They are placeholders and marked as such in
@@ -93,12 +93,32 @@ egg of an island maps to exactly one species.
    not cosmetic, which means they are off during runs.
 7. **Big Delivery seed.** Big Delivery uses house 0, so its seed is `islandId*10000 + 9`.
 
+## D7 — Open questions answered by the user (2026-11-07)
+
+1. **The Egg Shop only sells eggs for unlocked islands.** The stock stays global, but the
+   server refuses a purchase for an island the player has not unlocked, and the UI greys
+   those eggs out.
+2. **A restricted player's Mystery Parcel becomes Tips.** If the Locker's Mystery Parcel day
+   comes up for a player restricted from paid random items, they get Tips instead.
+   `LockerRewards.RestrictedParcelTips` is a placeholder of 2,500.
+3. **Odds are shown wherever paid random items exist**, which means Mystery Parcels.
+4. **The Shiny Legendary roll is Secret-only.** The 5% roll on a first S+ applies only to
+   Secret routes, once per Secret route. Walking routes get no roll
+   (`Grades.Rewards.FirstSecretSPlusShinyLegendaryChance`).
+5. **The Locker is a 30-day calendar, not a weighted pick.** This replaces D6 item 3, so the
+   Locker weights no longer exist.
+   - Each new UTC login day unlocks the next calendar day, and that reward waits in the
+     locker until collected.
+   - A missed day pauses the calendar and never resets it. After Day 30 it loops to Day 1.
+   - The big days are Day 7 Epic egg, Day 14 Legendary egg, Day 21 Mythic egg, and Day 30
+     Cosmic egg plus the locker patch.
+   - The other 26 days hold the rest of the old reward set, ordered small to big. Putting
+     the patch on Day 30 freed one slot, which holds a second Tips 1,000 (Day 12).
+   - Days Worked still counts every distinct UTC day.
+   - The profile's `Locker` changed from `{ LastDay }` to
+     `{ Unlocked, LastUnlockDay, Uncollected }`. I changed the template directly with no
+     migration step, because no profile has been saved yet.
+
 ## Open questions
 
-- May a player buy an egg in the global shop for an island they have not unlocked yet?
-- When the Locker rolls a Mystery Parcel for a player who is restricted from paid random
-  items, what do they get instead? The placeholder plan is Tips.
-- Should the Locker weights be secret (moved server-side), or shown like the Mystery Parcel
-  odds?
-- Is the 5% Shiny Legendary roll on the first S+ per route for every route, or only for
-  Secret routes like the first-S Legendary egg?
+None open.
