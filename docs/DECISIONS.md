@@ -122,3 +122,7 @@ egg of an island maps to exactly one species.
 ## Open questions
 
 None open.
+
+## D8 — Art direction "Plush Post" and the colour bible (2026-11-07)
+
+Monsters are stitched plush toys in a toybox post-office world, lit by permanent golden hour. All UI is paper-and-stamp. Outlines and text use Ink Plum `#3B2A4A`; pure black and white are banned. Every colour comes from `src/shared/config/Palette.luau`; the full rules are in `docs/ART_DIRECTION.md`. The aim is an identity as strict as 99 Nights in the Forest (one shading rule, a small palette, readable silhouettes) while looking nothing like it: soft, warm and postal instead of dark survival.

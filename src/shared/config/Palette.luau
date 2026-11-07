@@ -1,0 +1,85 @@
+--!strict
+-- config/Palette
+--
+-- THE COLOUR BIBLE (docs/ART_DIRECTION.md, D8). Every colour in code comes from here, never
+-- from a hand-typed Color3. No pure black or white: Ink Plum is the darkest colour and
+-- Cream Paper the lightest. Add a colour here first, with a reason, before using it.
+
+local function hex(value: string): Color3
+	return Color3.fromHex(value)
+end
+
+local Palette = {}
+
+Palette.Core = {
+	InkPlum = hex("#3B2A4A"), -- outlines, text, shadows
+	CreamPaper = hex("#FFF4E0"), -- panels, UI backgrounds
+	PaperShade = hex("#F3DFC1"), -- insets, disabled
+	ParcelKraft = hex("#E8B67A"), -- brand brown
+	StampRed = hex("#E8505B"), -- brand red, danger accent
+	PostboxTeal = hex("#2BB3A3"), -- primary buttons
+	TealPressed = hex("#1F8C80"),
+	Butter = hex("#FFD45C"), -- Tips, highlights
+	MutedPlum = hex("#8A7590"), -- secondary text
+}
+
+Palette.Feedback = {
+	Good = hex("#6CCB5F"),
+	Bad = hex("#E8505B"),
+	Warn = hex("#FFB23F"),
+}
+
+Palette.Rarity = {
+	Common = hex("#B9C2C9"),
+	Rare = hex("#5AA9FF"),
+	Epic = hex("#A877FF"),
+	Legendary = hex("#FFB23F"),
+	Mythic = hex("#FF6FA8"),
+	Cosmic = hex("#3FE0E8"),
+	Secret = hex("#3B2A4A"), -- drawn with a Butter shimmer
+	Shiny = hex("#FFF7A8"),
+	Golden = hex("#F2C14E"),
+}
+
+Palette.Grade = {
+	["S+"] = hex("#FF6FA8"),
+	S = hex("#FFB23F"),
+	A = hex("#6CCB5F"),
+	B = hex("#5AA9FF"),
+	C = hex("#A877FF"),
+	D = hex("#8A7590"),
+}
+
+Palette.Island = {
+	town = {
+		Ground = hex("#9BDB7A"),
+		Lane = hex("#6B6478"),
+		Accent1 = hex("#E9967A"),
+		Accent2 = hex("#E8505B"),
+	},
+	river = {
+		Ground = hex("#7FC97F"),
+		Lane = hex("#6FD3E6"),
+		Accent1 = hex("#B07A4F"),
+		Accent2 = hex("#FF9EC4"),
+	},
+	lava = {
+		Ground = hex("#A89BB0"),
+		Lane = hex("#FF7A3D"),
+		Accent1 = hex("#5A4A63"),
+		Accent2 = hex("#FFD45C"),
+	},
+}
+
+Palette.Tung = {
+	Purple = hex("#7D5BA6"),
+	Slime = hex("#B6E35A"),
+}
+
+Palette.Sky = {
+	Top = hex("#8FD3FF"),
+	Horizon = hex("#FFD9B0"),
+	Sun = hex("#FFE3A3"),
+}
+
+return Palette
