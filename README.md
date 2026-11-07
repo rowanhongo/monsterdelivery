@@ -33,10 +33,28 @@ selene src
 ```
 
 ```bash
-rojo serve
+rojo serve default.project.json --port 34873
 ```
 
-Then connect from the Rojo plugin in Studio.
+### Connecting Studio
+
+Anime Nexus serves on Rojo's default port 34872. Monster Delivery uses **34873**, so both
+can run side by side.
+
+1. Open the Monster Delivery place in Studio.
+2. In the Rojo plugin, set the host to `localhost` and the port to `34873`. The plugin
+   remembers the last port, so it may still show 34872.
+3. Click **Connect**. The plugin should name the project `monster-delivery`. If it names
+   `anime-nexus-online`, it is on the wrong port.
+
+If Connect says "Couldn't connect", check that the server is up:
+
+```bash
+curl http://localhost:34873/api/rojo
+```
+
+The place is not published yet, so Studio reports place ID 0. `default.project.json` has no
+`servePlaceIds` lock. Add the place ID there once the place is published.
 
 ## Layout
 
