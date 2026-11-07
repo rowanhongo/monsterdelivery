@@ -18,6 +18,7 @@ export type Rarity = {
 	TipsMin: number,
 	TipsMax: number?, -- nil = open-ended (Secret is "5M+")
 	Color: Color3, -- placeholder UI colour
+	HasAura: boolean, -- babies of this rarity drop an aura (D10; auras ported from Anime Nexus later)
 }
 
 local Rarities = {}
@@ -35,6 +36,7 @@ Rarities.Order = {
 Rarities.ById = {
 	Common = {
 		Id = "Common",
+		HasAura = false,
 		Order = 1,
 		PriceTips = 50,
 		PriceRobux = nil,
@@ -45,6 +47,7 @@ Rarities.ById = {
 	},
 	Rare = {
 		Id = "Rare",
+		HasAura = false,
 		Order = 2,
 		PriceTips = 400,
 		PriceRobux = nil,
@@ -55,6 +58,7 @@ Rarities.ById = {
 	},
 	Epic = {
 		Id = "Epic",
+		HasAura = false,
 		Order = 3,
 		PriceTips = 3_000,
 		PriceRobux = nil,
@@ -65,6 +69,7 @@ Rarities.ById = {
 	},
 	Legendary = {
 		Id = "Legendary",
+		HasAura = false,
 		Order = 4,
 		PriceTips = 25_000,
 		PriceRobux = nil,
@@ -75,6 +80,7 @@ Rarities.ById = {
 	},
 	Mythic = {
 		Id = "Mythic",
+		HasAura = true,
 		Order = 5,
 		PriceTips = 150_000,
 		PriceRobux = 999,
@@ -85,6 +91,7 @@ Rarities.ById = {
 	},
 	Cosmic = {
 		Id = "Cosmic",
+		HasAura = true,
 		Order = 6,
 		PriceTips = 1_000_000,
 		PriceRobux = 1_499,
@@ -96,6 +103,7 @@ Rarities.ById = {
 	-- Never sold: Secret eggs come only from lost eggs on Secret runs.
 	Secret = {
 		Id = "Secret",
+		HasAura = true,
 		Order = 7,
 		PriceTips = nil,
 		PriceRobux = nil,

@@ -135,3 +135,30 @@ horned giant parent, is the tutorial monster.
 
 A first version drew squiggly ink lines where the eyes, blush and belly overlapped the
 body. The fix is a two-piece build: a shell with the outline and a face piece without.
+
+## D10 — Sweet Town, 39 species per island, rarity not tied to houses (2026-11-07)
+
+The user decided:
+
+- **Island themes.** Island 1 is Sweet Town (candy and dessert plushies). Islands 2 and 3
+  are tentatively Jungle and Egypt; those themes will be decided later. Config ids stay
+  `town`, `river` and `lava` until then.
+- **Not gendered.** Monsters must not feel gendered: any kid can play.
+- **Rarity is not tied to a house.** Houses are destinations only. Any baby from an island
+  can be delivered to any of its 15 houses, so players don't have to grind houses in order,
+  and the rarity of a run is a surprise. (This replaces "one species family per house".)
+- **39 species per island**, three times the earlier counts for the lower rarities: 12
+  Common, 9 Rare, 9 Epic, 6 Legendary, 1 Mythic, 1 Cosmic, 1 Secret.
+- **Sweet Town names (final).**
+  - Common: Minto, Puddin, Sprinkle, Gumdrop, Biscoo, Crumbs, Fudgy, Toffee, Pretzy, Nougat,
+    Jammy, Sherbo.
+  - Rare: Waffly, Jellybop, Mochi, Churro, Dunkle, Custy, Popkin, Cocoa, Crepey.
+  - Epic: Cupcub, Marsh, Taffy, Tartle, Pavvy, Eclairo, Triffy, Parfy, Fizzle.
+  - Legendary: Sundae, Macaroo, Tiramoo, Gelatoad, Sorbeast, Pralinx.
+  - Mythic: Bonbon. Cosmic: Stardrop. Secret: Lollipoof.
+- **Tutorial.** The first hatch is always Minto (the D9 test model), and the second egg the
+  tutorial gives is a Rare.
+- **Auras.** Mythic, Cosmic and Secret babies drop auras, to be ported from Anime Nexus later.
+- **Species patches.** The first delivery of each species earns a patch shaped like that
+  monster. Some special ones get extra-cool designs.
+- **Interpretation:** the giant parent appears at whichever house the baby is delivered to.

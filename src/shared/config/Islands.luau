@@ -21,6 +21,8 @@ export type Island = {
 local Islands = {}
 
 Islands.HousesPerIsland = 15
+-- Species per island (D10): 12 Common, 9 Rare, 9 Epic, 6 Legendary, 1 Mythic, 1 Cosmic, 1 Secret.
+Islands.SpeciesPerIsland = 39
 Islands.HousesForBigDelivery = 10
 Islands.NextIslandCostMultiplier = 5
 
@@ -30,7 +32,7 @@ Islands.ById = {
 	town = {
 		Id = "town",
 		IslandId = 1,
-		Name = "Town",
+		Name = "Sweet Town", -- candy and dessert theme (D10)
 		Order = 1,
 		UnlockCostTips = 0,
 		RequiresBigDeliveryOf = nil,
@@ -39,7 +41,7 @@ Islands.ById = {
 	river = {
 		Id = "river",
 		IslandId = 2,
-		Name = "River",
+		Name = "River", -- theme tentatively Jungle; decided later
 		Order = 2,
 		UnlockCostTips = 500_000,
 		RequiresBigDeliveryOf = "town",
@@ -48,7 +50,7 @@ Islands.ById = {
 	lava = {
 		Id = "lava",
 		IslandId = 3,
-		Name = "Lava",
+		Name = "Lava", -- theme tentatively Egypt; decided later
 		Order = 3,
 		UnlockCostTips = 2_500_000,
 		RequiresBigDeliveryOf = "river",

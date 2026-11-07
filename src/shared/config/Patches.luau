@@ -6,6 +6,10 @@
 -- Wacky (pass), Club (subscription), and the Locker patch (locker calendar Day 30).
 --
 -- Stat + Threshold say what earns it; Source says where non-milestone patches come from.
+--
+-- SPECIES PATCHES (D10): the first delivery of each species earns a patch SHAPED LIKE THAT
+-- MONSTER. They are generated from content/species, not listed here. Some special patches
+-- (Mythic, Cosmic, Secret and event ones) get extra-cool designs.
 
 export type Patch = {
 	Id: string,

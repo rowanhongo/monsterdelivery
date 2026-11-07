@@ -51,10 +51,16 @@ grade stamp + Tips → teleport back to your station.
 
 ## Islands and houses
 
-- Town (free) → River (Town Big Delivery + 500k Tips) → Lava (River Big Delivery + 2.5M),
-  then ×5 per further island.
-- 15 houses per island, one species family each. Delivering to 10 different houses unlocks
-  the island's **Big Delivery**.
+- Sweet Town (free) → island 2 (Sweet Town Big Delivery + 500k Tips) → island 3 (island 2 Big
+  Delivery + 2.5M), then ×5 per further island.
+- Themes: Sweet Town is candy and dessert plushies. Islands 2 and 3 are tentatively Jungle
+  and Egypt and will be decided later. Monsters must not feel gendered: any kid can play.
+- 15 houses per island. Houses are destinations, not species: any baby from the island can
+  go to any house, so you never know which rarity a house run will carry. Delivering to 10
+  different houses unlocks the island's **Big Delivery**.
+- 39 species per island: 12 Common, 9 Rare, 9 Epic, 6 Legendary, 1 Mythic, 1 Cosmic,
+  1 Secret. Mythic, Cosmic and Secret babies drop **auras** (ported from Anime Nexus later).
+- Tutorial: the first hatch is always **Minto** (Common), and the second egg is a Rare.
 - Each house has **Walking A**, **Walking B**, and **Secret** (unlocks after finishing both
   Walking routes at any grade).
 
@@ -127,12 +133,14 @@ tier-2 gear; rebirth 4 unlocks incubator 7. Rebirths 1–4 at launch. Never sold
 
 ## Baby Book and patches
 
-- 15 slots per island × Normal / Shiny / Golden, plus Twins. Page rewards 50k / 500k / 5M
+- 39 slots per island (one per species) × Normal / Shiny / Golden, plus Twins. Page rewards 50k / 500k / 5M
   Tips + patches.
 - 15 launch patches: First Delivery, Town Courier, River Courier, Lava Courier, Special Agent
   Ozo (100 TUNG), Burp Master (500), S Collector (25 S), S+ Legend (25 S+), Shiny Hunter,
   Golden Touch, Secret Keeper, Twins, Reborn, Week Worker (7 days), Month Worker (30 days).
   Plus Founding Courier, Wacky, Club.
+- The first delivery of each species earns a patch shaped like that monster. Special
+  patches (Mythic, Cosmic, Secret, events) get extra-cool designs.
 - 3 patches shown, 4 for subscribers.
 
 ## Days Worked and the Locker

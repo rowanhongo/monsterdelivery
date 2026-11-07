@@ -4,8 +4,7 @@
 -- Every egg item, and how the Egg Shop stocks them.
 --
 -- An egg is ISLAND x RARITY: it hatches a random species of that rarity from that
--- island's houses (shared/content/species). So "town_rare" hatches one of Town's three
--- Rare species. Prices and warm times come from config/Rarities.
+-- island (shared/content/species). So "town_rare" hatches one of Sweet Town's 9 Rares. Prices and warm times come from config/Rarities.
 --
 -- THE SHOP: restocks every 5 minutes on the UTC clock (util/Clock.restockIndex), the same
 -- in every server. Each restock rolls 6 eggs: each slot rolls a rarity from SlotWeights

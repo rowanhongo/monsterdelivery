@@ -67,13 +67,20 @@ Tuning.TeamMission = {
 }
 
 Tuning.BabyBook = {
-	SlotsPerIsland = 15,
+	SlotsPerIsland = 39, -- one per species (D10)
 	-- Page reward for completing one island page in each variant.
 	PageRewardsTips = {
 		Normal = 50_000,
 		Shiny = 500_000,
 		Golden = 5_000_000,
 	},
+}
+
+-- The tutorial (D10): the first hatch is always Minto (Sweet Town Common); the second egg
+-- the tutorial gives is a Rare, so the second baby already feels special.
+Tuning.Tutorial = {
+	FirstSpeciesId = "town_minto",
+	SecondEggRarity = "Rare",
 }
 
 Tuning.DaysWorked = {
