@@ -305,9 +305,10 @@ FACE = {k: module(f"Wall_{k}", wall_face(LONG if k.startswith("Long") else SHORT
 def frame(w, h, sill):
     def build(bm):
         d = T + 1.2
-        box(bm, -w / 2 - 1.2, w / 2 + 1.2, -d / 2, d / 2, sill + h, sill + h + 1.4)  # head
+        box(bm, -w / 2 - 1.2, w / 2 + 1.2, -d / 2, d / 2, sill + h - 0.15, sill + h + 1.4)  # head
         for s in (-1, 1):
-            box(bm, s * w / 2 - (1.2 if s < 0 else 0), s * w / 2 + (1.2 if s > 0 else 0), -d / 2, d / 2, max(sill - 0.6, 0), sill + h)
+            x0, x1 = (-w / 2 - 1.2, -w / 2 + 0.15) if s < 0 else (w / 2 - 0.15, w / 2 + 1.2)
+            box(bm, x0, x1, -d / 2, d / 2, max(sill - 0.6, 0) + 0.15, sill + h)
         if sill > 0:
             box(bm, -w / 2 - 1.6, w / 2 + 1.6, -d / 2 - 0.6, d / 2 + 0.6, sill - 0.8, sill + 0.2)  # sill ledge
             box(bm, -0.4, 0.4, -0.3, 0.3, sill, sill + h)  # one slim mullion
@@ -364,15 +365,15 @@ def near_core(x, y, r=CORE_R - 2):
     return math.hypot(x, y) < r
 
 
-CORE_RING = module("CoreRing", lambda bm: ring(bm, TUBE_R, CORE_R + 1, 1, TILE_TOP + 0.12, 64), bevel=0.2, smooth=True)
-CORE_EDGE = module("CoreEdge", lambda bm: ring(bm, CORE_R, CORE_R + 1.6, 1, TILE_TOP + 0.3, 64), bevel=0.25, smooth=True)
+CORE_RING = module("CoreRing", lambda bm: ring(bm, TUBE_R, CORE_R + 1, 1, TILE_TOP + 0.45, 64), bevel=0.2, smooth=True)
+CORE_EDGE = module("CoreEdge", lambda bm: ring(bm, CORE_R, CORE_R + 1.6, 1, TILE_TOP + 0.65, 64), bevel=0.25, smooth=True)
 
 
 def claw(bm):
     """Baby monster footprint: pad + three toes, inlaid (just proud of the tile)."""
 
     def disc(x, y, rx, ry):
-        c = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=1, radius2=1, depth=0.1)
+        c = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=1, radius2=1, depth=0.4)
         bmesh.ops.scale(bm, vec=(rx, ry, 1), verts=c["verts"])
         bmesh.ops.translate(bm, vec=(x, y, 0.05), verts=c["verts"])
 
@@ -420,8 +421,8 @@ def tube_door(bm):
 
 
 TUBE_DOOR = module("TubeDoorFrame", tube_door)
-TUBE_COLLAR = module("TubeCollar", lambda bm: ring(bm, TUBE_R - 0.6, TUBE_R + 1.8, -1.2, 1.8, 48), bevel=0.5, smooth=True)
-TUBE_PAD = module("TubePad", lambda bm: sector(bm, 0, TUBE_R - 0.5, 0, 360, 1, TILE_TOP + 0.1, 48))
+TUBE_COLLAR = module("TubeCollar", lambda bm: ring(bm, TUBE_R - 0.6, TUBE_R + 1.8, -1.2, 2.3, 48), bevel=0.5, smooth=True)
+TUBE_PAD = module("TubePad", lambda bm: sector(bm, 0, TUBE_R - 0.5, 0, 360, 1, TILE_TOP + 0.75, 48))
 HATCH_RIM = module("HatchRim", lambda bm: ring(bm, HATCH[2], HATCH[2] + 2.2, 1, TILE_TOP + 0.5, 48), bevel=0.4, smooth=True)
 CHUTE = module("Chute", lambda bm: ring(bm, HATCH[2], HATCH[2] + 1.4, -18, -1, 48), smooth=True)
 CHUTE_LIP = module("ChuteLip", lambda bm: ring(bm, HATCH[2] - 0.2, HATCH[2] + 2.6, -20, -17, 48), bevel=0.5, smooth=True)
@@ -466,9 +467,9 @@ ROOF = roof_with_skylights()
 def sky_frame(bm):
     hl, hw = SKY_L / 2, SKY_W / 2
     for sx in (-1, 1):
-        cube(bm, sx * (hl + 0.7), 0, 0.6, 1.4, SKY_W + 2.8, 5.2)
+        cube(bm, sx * (hl + 0.55), 0, 0.6, 1.4, SKY_W + 2.5, 5.2)
     for sy in (-1, 1):
-        cube(bm, 0, sy * (hw + 0.7), 0.6, SKY_L, 1.4, 5.2)
+        cube(bm, 0, sy * (hw + 0.55), 0.6, SKY_L - 0.3, 1.4, 5.2)
     cube(bm, 0, 0, 0, 0.6, SKY_W, 1.2)  # one muntin
 
 
@@ -536,8 +537,8 @@ for i, faces in ((1, None),
         for n, (x, y) in enumerate(sorted(spots)):
             inst(COLUMN, g, f"{tag}_Column{n:02d}", KRAFT, 0, (x, y, z + 1))
         for s_ in (-1, 1):  # walnut header beams under Floor 3's slab edge
-            inst(BLOCK, g, f"{tag}_HeaderFB{s_}", WALNUT, 0, (0, s_ * (HD - 1.5), z + FH - 2.6), (2 * HW, 3, 3.2))
-            inst(BLOCK, g, f"{tag}_HeaderWE{s_}", WALNUT, 0, (s_ * (HW - 1.5), 0, z + FH - 2.6), (3, 2 * HD - 6, 3.2))
+            inst(BLOCK, g, f"{tag}_HeaderFB{s_}", WALNUT, 0, (0, s_ * (HD - 1.5), z + FH - 2.6), (2 * HW - 1, 3, 3.2))
+            inst(BLOCK, g, f"{tag}_HeaderWE{s_}", WALNUT, 0, (s_ * (HW - 1.5), 0, z + FH - 2.6), (3, 2 * HD - 6.4, 3.2))
     tiles(g, tag, z, HW, HD, lambda x, y: near_core(x, y))
     inst(CORE_RING, g, f"{tag}_CoreRing", FLOOR_RING[tag], 0, (0, 0, z))
     inst(CORE_EDGE, g, f"{tag}_CoreEdge", WALNUT, 0, (0, 0, z))
@@ -546,37 +547,37 @@ for i, faces in ((1, None),
     inst(TUBE_COLLAR, g, f"{tag}_TubeCollar", ORANGE, 0, (0, 0, z))
     # walnut skirting belt outside at floor level + corner pilasters
     for s in (-1, 1):
-        inst(BLOCK, g, f"{tag}_BeltFB{s}", WALNUT, 0, (0, s * (HD + 0.6), z + 1.5), (2 * HW + 2.4, 1.4, 3))
-        inst(BLOCK, g, f"{tag}_BeltWE{s}", WALNUT, 0, (s * (HW + 0.6), 0, z + 1.5), (1.4, 2 * HD + 2.4, 3))
+        inst(BLOCK, g, f"{tag}_BeltFB{s}", WALNUT, 0, (0, s * (HD + 0.6), z + 1.2), (2 * HW + 2.6, 1.4, 2.4))
+        inst(BLOCK, g, f"{tag}_BeltWE{s}", WALNUT, 0, (s * (HW + 0.6), 0, z + 1.2), (1.4, 2 * HD - 0.2, 2.4))
     for k in range(4 if faces else 0):  # pilasters sit outside: inner faces hide in the wall
         sx, sy = (-1 if k < 2 else 1), (-1 if k % 2 else 1)
         inst(BLOCK, g, f"{tag}_Corner{k}", WALNUT, 0, (sx * (HW + 0.5), sy * (HD + 0.5), z + 1 + WALL_H / 2), (3, 3, WALL_H))
 
 g = group("F2")
-claw_walk(g, "F2_ClawsFront", zf(1), [(0, -(HD - 4)), (0, -(CORE_R + 3))], TEAL)
+claw_walk(g, "F2_ClawsFront", zf(1), [(0, -(HD - 4)), (0, -(CORE_R + 6))], TEAL)
 claw_walk(g, "F2_ClawsBack", zf(1), [(0, HD - 4), (0, CORE_R + 3)], WALNUT)
-claw_walk(g, "F2_ClawsWest", zf(1), [(-(HW - 4), 0), (-(CORE_R + 3), 0)], ORANGE)
-claw_walk(g, "F2_ClawsEast", zf(1), [(HW - 4, 0), (CORE_R + 3, 0)], BLUE)
+claw_walk(g, "F2_ClawsWest", zf(1), [(-(HW - 4), 0), (-(CORE_R + 6), 0)], ORANGE)
+claw_walk(g, "F2_ClawsEast", zf(1), [(HW - 4, 0), (CORE_R + 6, 0)], BLUE)
 claw_walk(g, "F2_ClawsWander", zf(1), [(-(HW - 8), -(HD - 8)), (-36, -22), (-22, -34)], RED)
 claw_walk(g, "F2_ClawsWander2", zf(1), [(HW - 8, HD - 8), (36, 22), (22, 34)], TEAL)
 g = group("F3")
-claw_walk(g, "F3_ClawsWest", zf(2), [(-(CORE_R + 3), 4), (-(HW - 6), 4)], TEAL)
-claw_walk(g, "F3_ClawsEast", zf(2), [(CORE_R + 3, -4), (HW - 6, -4)], BLUE)
+claw_walk(g, "F3_ClawsWest", zf(2), [(-(CORE_R + 6), 4), (-(HW - 6), 4)], TEAL)
+claw_walk(g, "F3_ClawsEast", zf(2), [(CORE_R + 6, -4), (HW - 6, -4)], BLUE)
 claw_walk(g, "F3_ClawsBack", zf(2), [(-6, CORE_R + 3), (-14, HD - 6)], RED)
-claw_walk(g, "F3_ClawsFront", zf(2), [(10, -(CORE_R + 3)), (30, -(HD - 8))], WALNUT)
+claw_walk(g, "F3_ClawsFront", zf(2), [(10, -(CORE_R + 6)), (30, -(HD - 8))], WALNUT)
 
 # Clock face on the front of Floor 3 (below the cuckoo balcony)
 CZ = zf(2) + 9
 FRONT = -HD
-inst(DIAL, g, "Clock_Bezel", WALNUT, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 1, CZ), scale=(18, 18, 2))
-inst(DIAL, g, "Clock_Face", CREAM, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 2.4, CZ), scale=(15.5, 15.5, 1))
+inst(DIAL, g, "Clock_Bezel", WALNUT, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 1.6, CZ), scale=(18, 18, 2))
+inst(DIAL, g, "Clock_Face", CREAM, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 3.0, CZ), scale=(15.5, 15.5, 1))
 for k in range(12):
     a = math.radians(k * 30)
     big = k % 3 == 0
-    inst(TICK, g, f"Clock_Tick{k:02d}", INK, rot=(0, a, 0), loc=(12.5 * math.sin(a), FRONT - 3.1, CZ + 12.5 * math.cos(a)), scale=(1.5 if big else 1, 1, 1.1 if big else 0.65))
-inst(BLOCK, g, "Clock_HandHour", INK, rot=(0, math.radians(60), 0), loc=(3.6, FRONT - 3.5, CZ + 2.1), scale=(1.6, 0.6, 8.5))
-inst(BLOCK, g, "Clock_HandMinute", INK, rot=(0, math.radians(-10), 0), loc=(-0.95, FRONT - 3.9, CZ + 5.4), scale=(1.1, 0.6, 12))
-inst(DIAL, g, "Clock_Pin", BUTTER, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 4.3, CZ), scale=(1.6, 1.6, 1.2))
+    inst(TICK, g, f"Clock_Tick{k:02d}", INK, rot=(0, a, 0), loc=(12.5 * math.sin(a), FRONT - 3.7, CZ + 12.5 * math.cos(a)), scale=(1.5 if big else 1, 1, 1.1 if big else 0.65))
+inst(BLOCK, g, "Clock_HandHour", INK, rot=(0, math.radians(60), 0), loc=(3.6, FRONT - 4.1, CZ + 2.1), scale=(1.6, 0.6, 8.5))
+inst(BLOCK, g, "Clock_HandMinute", INK, rot=(0, math.radians(-10), 0), loc=(-0.95, FRONT - 4.5, CZ + 5.4), scale=(1.1, 0.6, 12))
+inst(DIAL, g, "Clock_Pin", BUTTER, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 5.2, CZ), scale=(1.6, 1.6, 1.2))
 
 # ---- Roof: the attic under the gable + cuckoo door + stork balcony ----
 g = group("Attic")
@@ -605,12 +606,12 @@ inst(BLOCK, g, "Cuckoo_Balcony", WALNUT, 0, (0, FRONT - BAL_D / 2, WALL_TOP - 1)
 inst(BLOCK, g, "Cuckoo_BalconyDeck", KRAFT, 0, (0, FRONT - BAL_D / 2, WALL_TOP + 0.4), (BAL_W - 2, BAL_D - 2, 0.4))
 for s in (-1, 1):
     inst(BLOCK, g, f"Cuckoo_RailSide{s}", KRAFT, 0, (s * (BAL_W / 2 - 0.7), FRONT - BAL_D / 2, WALL_TOP + 4.5), (1.4, BAL_D, 1.4))
-inst(BLOCK, g, "Cuckoo_RailFront", KRAFT, 0, (0, FRONT - BAL_D + 0.7, WALL_TOP + 4.5), (BAL_W, 1.4, 1.4))
+inst(BLOCK, g, "Cuckoo_RailFront", KRAFT, 0, (0, FRONT - BAL_D + 0.7, WALL_TOP + 4.5), (BAL_W + 0.4, 1.8, 1.8))
 for k in range(9):
-    inst(POST, g, f"Cuckoo_Spindle{k}", KRAFT, 0, (-BAL_W / 2 + 1 + k * (BAL_W - 2) / 8, FRONT - BAL_D + 0.7, WALL_TOP + 0.6), (0.5, 0.5, 0.55))
-claw_walk(g, "Attic_Claws", z, [(0, -(CORE_R + 3)), (0, -(HD - 3))], ORANGE)
-claw_walk(g, "Attic_ClawsSide", z, [(-(CORE_R + 3), 6), (-(HW - 16), 18)], BLUE)
-claw_walk(g, "Attic_ClawsSide2", z, [(CORE_R + 3, -6), (HW - 16, -18)], WALNUT)
+    inst(POST, g, f"Cuckoo_Spindle{k}", KRAFT, 0, (-BAL_W / 2 + 2.5 + k * (BAL_W - 5) / 8, FRONT - BAL_D + 0.7, WALL_TOP + 0.6), (0.4, 0.4, 0.55))
+claw_walk(g, "Attic_Claws", z, [(0, -(CORE_R + 6)), (0, -(HD - 3))], ORANGE)
+claw_walk(g, "Attic_ClawsSide", z, [(-(CORE_R + 6), 6), (-(HW - 16), 18)], BLUE)
+claw_walk(g, "Attic_ClawsSide2", z, [(CORE_R + 6, -6), (HW - 16, -18)], WALNUT)
 
 g = group("Roof")
 inst(ROOF, g, "Roof_Left", TEAL, 0, (0, 0, RIDGE + 3))
@@ -639,8 +640,8 @@ z = zf(0)
 inst(slab(F1W, F1D, [(HATCH[0], HATCH[1], HATCH[2], -3, 3)], "F1"), g, "F1_Slab", WALNUT, 0, (0, 0, z))
 place_walls(g, "F1", z, F1W, F1D, {"front": "F1Long", "back": "F1Long", "west": "F1Short", "east": "F1Short"})
 tiles(g, "F1", z, F1W, F1D, lambda x, y: near_core(x, y, 18) or math.hypot(x - HATCH[0], y - HATCH[1]) < HATCH[2] + 5)
-inst(module("F1CoreRing", lambda bm: ring(bm, TUBE_R, 20, 1, TILE_TOP + 0.12, 64), bevel=0.2, smooth=True), g, "F1_CoreRing", FLOOR_RING["F1"], 0, (0, 0, z))
-inst(module("F1CoreEdge", lambda bm: ring(bm, 19.6, 21.2, 1, TILE_TOP + 0.3, 64), bevel=0.25, smooth=True), g, "F1_CoreEdge", WALNUT, 0, (0, 0, z))
+inst(module("F1CoreRing", lambda bm: ring(bm, TUBE_R, 20, 1, TILE_TOP + 0.45, 64), bevel=0.2, smooth=True), g, "F1_CoreRing", FLOOR_RING["F1"], 0, (0, 0, z))
+inst(module("F1CoreEdge", lambda bm: ring(bm, 19.6, 21.2, 1, TILE_TOP + 0.65, 64), bevel=0.25, smooth=True), g, "F1_CoreEdge", WALNUT, 0, (0, 0, z))
 inst(TUBE_PAD, g, "F1_TubeSeal", TEAL, 0, (0, 0, z))  # the tube is sealed here: the updraft starts on this pad
 inst(TUBE_GLASS, g, "F1_TubeGlass", GLASS, 0, (0, 0, z + 1), alpha=0.28)
 inst(TUBE_DOOR, g, "F1_TubeDoor", WALNUT, 0, (0, 0, z + 1))
@@ -653,8 +654,8 @@ claw_walk(g, "F1_Claws", z, [(-14, 16), (-27, 4), (-24, -14), (-10, -24)], TEAL)
 claw_walk(g, "F1_Claws2", z, [(20, 26), (32, 8), (26, -14), (10, -24)], BLUE)
 claw_walk(g, "F1_Claws3", z, [(-F1W + 6, F1D - 6), (-6, F1D - 6)], RED)
 for s in (-1, 1):
-    inst(BLOCK, g, f"F1_BeltFB{s}", WALNUT, 0, (0, s * (F1D + 0.6), z + 1.5), (2 * F1W + 2.4, 1.4, 3))
-    inst(BLOCK, g, f"F1_BeltWE{s}", WALNUT, 0, (s * (F1W + 0.6), 0, z + 1.5), (1.4, 2 * F1D + 2.4, 3))
+    inst(BLOCK, g, f"F1_BeltFB{s}", WALNUT, 0, (0, s * (F1D + 0.6), z + 1.2), (2 * F1W + 2.6, 1.4, 2.4))
+    inst(BLOCK, g, f"F1_BeltWE{s}", WALNUT, 0, (s * (F1W + 0.6), 0, z + 1.2), (1.4, 2 * F1D - 0.8, 2.4))
 for k in range(4):
     sx, sy = (-1 if k < 2 else 1), (-1 if k % 2 else 1)
     inst(BLOCK, g, f"F1_Corner{k}", WALNUT, 0, (sx * (F1W + 0.5), sy * (F1D + 0.5), z + 1 + WALL_H / 2), (3, 3, WALL_H))
