@@ -6,10 +6,10 @@ Headless: blender --background --factory-startup --python tools/blender/hq_greyb
   Also renders art/test/hq_outside.png, art/test/hq_floor2.png, art/test/hq_pod.png.
 
 Rules this layout follows (D16):
-- One slide per floor pair (Roof->3, 3->2, 2->1), all on the EAST side, each its own loop;
+- One slide per floor pair (Roof->3, 3->2, 2->1), all on the EAST side, each a tight loop;
   pods keep out of the east sector so the slides have room.
 - One wide glass tube in the centre (fits 6); riders pick a floor and are dropped in order.
-- Floors are glass-walled; storks fly outside. Nobody can fall: railings plus invisible walls.
+- Floors are walled in one continuous glass (no panel lines); storks fly outside. Nobody can fall: railings plus invisible walls.
   The ONLY way off the HQ is the Drop chute.
 - 12 pods sit level with Floor 2 (+-1.5 studs at most), on straight 12-stud bridges (4 players
   wide) that meet Floor 2's doorways exactly. Pods alternate near/far (staggered radius).
@@ -90,6 +90,32 @@ def blob(name, loc, scale, hexcol):
     return place(o, hexcol, name)
 
 
+def glass_wall(name, z, r, h, gaps=()):
+    """One continuous glass cylinder (no panel lines) with doorways cut out."""
+    bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=r, depth=h, end_fill_type="NOTHING", location=(0, 0, z + h / 2))
+    wall = place(bpy.context.object, GLASS, name, 0.25)
+    sol = wall.modifiers.new("Thick", "SOLIDIFY")
+    sol.thickness = 0.6
+    cutters = []
+    for g, w in gaps:
+        ar = math.radians(g)
+        width = 2 * r * math.sin(math.radians(w))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(r * math.cos(ar), r * math.sin(ar), z + 6), rotation=(0, 0, ar))
+        c = bpy.context.object
+        c.scale = (6, width, 12)
+        cutters.append(c)
+    for c in cutters:
+        bm = wall.modifiers.new("Door", "BOOLEAN")
+        bm.operation = "DIFFERENCE"
+        bm.object = c
+    bpy.context.view_layer.objects.active = wall
+    for m in list(wall.modifiers):
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    for c in cutters:
+        bpy.data.objects.remove(c, do_unlink=True)
+    return wall
+
+
 def ring_wall(name, z, r, h, hexcol, gaps=(), segs=48, alpha=1.0, thick=0.6):
     """A circle of wall panels at radius r, skipping panels whose centre angle (deg) is within
     a gap (centre_deg, half_width_deg)."""
@@ -134,7 +160,7 @@ for i in range(4):
     if i == 0:
         gaps += [(270, 7)]  # drop chute doorway (south)
     if i < 3:
-        ring_wall(f"{names[i]}_Glass", z + 1, R, FH - 2, GLASS, gaps, alpha=0.25)
+        glass_wall(f"{names[i]}_Glass", z + 1, R, FH - 2, gaps)
     else:
         ring_wall("Roof_Railing", z + 1, R, 4, CREAM, gaps, thick=1)  # cute railing on the open roof
 
@@ -147,9 +173,9 @@ for i in range(4):
 # Slides: Roof->F3, F3->F2, F2->F1. Each is its own ramp on the east side, outside the glass:
 # enters through the upper floor's doorway at +20 deg, curls out and down, exits through the
 # lower floor's doorway at -20 deg.
-LOOP_C = (R + 14, 0)  # each slide is a loop bulging out on the east side
-LOOP_R = 20
-th0 = math.atan2(15, -14)  # starts at the upper floor's +20 deg doorway
+LOOP_C = (R + 8, 0)  # each slide is a tight loop tucked against the east side
+LOOP_R = math.hypot(R + 8 - R * math.cos(math.radians(20)), R * math.sin(math.radians(20)))
+th0 = math.atan2(R * math.sin(math.radians(20)), R * math.cos(math.radians(20)) - (R + 8))  # starts at the upper floor's +20 deg doorway
 for i in (3, 2, 1):
     steps = 34
     for s in range(steps):

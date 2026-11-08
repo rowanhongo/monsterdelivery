@@ -311,3 +311,32 @@ bodies, heads, ears, horns, tails, eyes, and patterns.
   - **Floor 3:** Job Board to the west, Gear Room to the north-east.
   - **Roof:** the stork pad.
 - **Greybox:** `tools/blender/hq_greybox.py`.
+
+## D17 — Art pipeline: finished pieces into Studio; riggable monsters; pod growth (2026-11-08)
+
+- **Slides are tucked tight** against the tower. **Floor glass is one continuous wall** with
+  no panel lines, with only the doorways cut out.
+- **Studio gets finished pieces, not greyboxes** (the user's call). The HQ shell is
+  finished in Blender first, without pods or furniture, then imported. Pods and furniture
+  come after.
+  - **The caveat agreed alongside it:** before the HQ art is finished, do one quick
+    walk-test of the greybox in Studio. It is a throwaway import, never saved into the game,
+    to check walk times, bridge length, tube and slide feel and phone fps with a real
+    character. A distance that looks fine in Blender can feel long in play.
+- **Monsters must be riggable.** Babies need simple idle and carried animations. Giant
+  parents need a door-greeting animation, plus a body-type idle behind them: tentacles
+  wriggle, a bat parent flies inside a cave house, and so on.
+  - Build rule: each part of the Gumdrop plush kit is its own bone-friendly piece (body,
+    head, ears, limbs, tail, tentacles, wings), so an R15-free custom rig can drive it with
+    Roblox AnimationController and Bones. Parts are skinned to bones.
+- **Pods grow in fixed tiers.** Each tier is a pre-built pod model:
+
+  | Tier | Incubators | Crib slots | Pod radius |
+  |---|---|---|---|
+  | S | up to 2 | up to 6 | 16 |
+  | M | up to 4 | up to 10 | 20 |
+  | L | up to 6 | up to 15 | 24 |
+  | XL | 7+ | 16+ | 28 |
+
+  A pod grows outward, away from the tower, so its bridge entrance never moves. The pod
+  slots are spaced to fit XL from the start, so nothing ever overlaps.
