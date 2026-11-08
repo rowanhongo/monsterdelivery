@@ -588,12 +588,13 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
 - **Other islands** get their own hazard sets later: River with more logs, Lava with lava
   rocks.
 
-## D32 — Walk speed +15%, egg prompt clears (2026-11-09)
+## D32 â€” Walk speed +15%, egg prompt clears (2026-11-09)
 - Playtest with a friend: base loop felt great. Base WalkSpeed is now 18.4 (Roblox default 16 + 15%), applied by Session on every spawn from Tuning.Movement.
 - The "Again" banner ("Buy another egg") now moves on once you buy: from Again any step is accepted, so buying sets PlaceEgg.
-- Open question: replace eggs (feel gimmicky) — brainstorm in progress, not decided.
+- Open question: replace eggs (feel gimmicky) â€” brainstorm in progress, not decided.
 
-## D33 — Cocoons replace eggs; guide ends; speed 21 (2026-11-09)
+## D33 â€” Cocoons replace eggs; guide ends; speed 21 (2026-11-09)
 - Eggs felt gimmicky. Babies come from **cocoons** whose pattern matches the monster inside (so you can read what you will get). Cloud bubbles with a silhouette were the other option; cocoons chosen. Greybox: patterned capsule in place of the egg ball; same incubator timing.
 - Floating guide (banner + beam) is removed for good once the player buys their next item after the first delivery (Session.IntroDone, IntroStep 0).
 - Base WalkSpeed 21 (18.4 still felt slow in the friend playtest).
+- Built (greybox): util/Cocoon makes a capsule; shell = rarity colour, pattern colour + kind (stripes/spots/rings) from the species id; the crib baby uses the same pattern colour. Each counter stand holds one species' cocoon, so the species is fixed at purchase (Session.Eggs now holds species). Free first cocoon is still Minto. Service/remote names still say Egg; rename when the real art lands.
