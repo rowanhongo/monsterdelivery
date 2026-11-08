@@ -22,8 +22,17 @@ local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local log = Logger.new("TubeMenu")
 
 local WALK_AWAY = 14
-local FLOOR_COLOURS =
-	{ Palette.Core.PostboxTeal, Palette.Rarity.Rare, Palette.Feedback.Warn, Palette.Core.Butter }
+-- the bible colours, lifted a step brighter so the pills pop on the cream panel
+local function bright(c: Color3): Color3
+	local h, s, v = c:ToHSV()
+	return Color3.fromHSV(h, math.min(1, s * 1.1), math.min(1, v * 1.15))
+end
+local FLOOR_COLOURS = {
+	bright(Palette.Core.PostboxTeal),
+	bright(Palette.Rarity.Rare),
+	bright(Palette.Feedback.Warn),
+	bright(Palette.Core.Butter),
+}
 
 local TubeMenu = {}
 
@@ -92,6 +101,10 @@ local function open(current: number)
 		b.TextColor3 = if here then Palette.Core.MutedPlum else Palette.Core.InkPlum
 		b.Text = ("[%s]  %s"):format(f.Short, f.Name)
 		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 12)
+		local edge = Instance.new("UIStroke")
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color, edge.Thickness = Palette.Core.InkPlum, 3
+		edge.Parent = b
 		b.Activated:Connect(function()
 			choose(i, current)
 		end)
