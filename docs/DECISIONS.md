@@ -381,3 +381,26 @@ squeezed.
   turn through the north half of the core's slide well. You enter at 5° on the upper floor and
   leave at 175° on the floor below, where it ends. To go further down, you walk round to that
   floor's own slide entrance. The south half of the core is solid floor.
+
+## D21 — Greyboxes must feel like the final game; enclosed slides; working updraft (2026-11-08)
+
+- **Standing rule: greyboxes are as close as possible to the final feel.** If a mechanic is
+  part of the layout (the tube, the slides), the greybox makes it work, with a throwaway
+  script in the test folder if needed. A hollow shaft that drops you through the building is
+  not an acceptable greybox.
+- **Updraft tube:**
+  - A picker panel by the tube door offers every other floor (keys 1–4 on PC, a tap on mobile).
+  - The doorway is blocked until you choose.
+  - You are drawn in and lifted, then stepped out on your floor in about 1 s.
+- **Enclosed slides** stop the jump-down shortcut.
+  - Each floor's core is covered except one hatch, at 0–50°, which is that floor's own slide
+    entrance. You reach it through a door in the slide channel's wall at 25°.
+  - Each slide is a closed channel: the core wall outside, the tube glass inside, and the
+    floor above as its ceiling.
+  - It ends on the next floor down and exits through a door at 168°.
+  - Slides carry you automatically.
+  - Dropping into a hatch can only ever put you on that floor's slide.
+- **Leaderboards are on every floor,** not only Floor 1.
+- **Verified in Play:**
+  - The updraft from Floor 2 to Floor 3 lands on Floor 3.
+  - Dropping into Floor 3's hatch slides you to Floor 2's exit.
