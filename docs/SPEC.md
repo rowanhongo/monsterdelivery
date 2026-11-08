@@ -209,8 +209,9 @@ The user's standing rules:
 ## Hub: Cloud Post HQ (D13, replaces the Parcel Plaza)
 
 - **The tower.** A post-office tower above the clouds. Departments are on separate floors
-  (Egg Hatchery, Gear Room, Job Board), linked by a slide down and a pneumatic tube up. There
-  is no elevator.
+  (Egg Hatchery, Gear Room, Job Board), linked by one glass updraft tube in the centre. You
+  pick a floor from a menu (keys 1–4, click or tap) and it carries you up or down. There is
+  no elevator and no slides (D25).
 - **Cloud Pods.** Each player's Cloud Pod (incubators, crib, locker) docks to the tower and
   grows with upgrades. Pods can be customised and visited.
 - **The Drop.** A run starts with the Drop, a fall from the sky to the island. It ends with a

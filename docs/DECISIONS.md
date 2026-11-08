@@ -443,3 +443,25 @@ identical.
 
 Verified in Play: all four labels fit, and the icon starts 8 px right of the button, inside the
 panel.
+
+## D25 — Slides removed; the updraft tube is the only way between floors (2026-11-08)
+
+This replaces the slide parts of D16 and D19–D23.
+
+The user chose option 1. Reasons:
+
+- The tube already works both ways, and players always take the fastest route.
+- A slide needs a way in and a way out, so it can never be a clean full wall.
+- The slide channel cluttered half of every floor's core.
+- About 150 parts per hub for something players would mostly skip, against a 40 fps floor on
+  phones.
+- The Drop is already the game's thrill ride.
+
+**What changed:**
+
+- Each floor's core is a closed ring of floor around the glass tube, with no hatches,
+  channels or doors.
+- The Floor 2 egg counter is a full ring, open only at the tube door.
+
+**Verified in Play:** standing where the hatches were holds you on Floors 2, 3 and the Roof,
+and the updraft menu still opens.
