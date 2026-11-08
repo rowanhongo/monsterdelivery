@@ -536,3 +536,20 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
   - The board lists 3 houses.
   - The Drop and the stork are tweens.
   - FallGuard skips runners, and RouteRun returns island fallers to the start lane.
+
+## D29 — Routes are winding obby paths, one per house; hits stun with stars (2026-11-08)
+
+- **Every house has its own route,** generated from its Walking A seed
+  (`islandId*10000 + house*10 + 1`), so every level plays differently.
+- **A route is a raised path over the island floor** that weaves left and right. It is made
+  of safe pads (the checkpoints) and 7 sections. Each section is either:
+  - a road group (1–3 lanes of traffic), or
+  - an obby piece: gap hops, rising steps to a ledge, zig-zag beams, or pillar hops.
+- **A car hit or a fall onto the island floor:**
+  - stars spin round your head, and every client draws them (`Dizzy`);
+  - you can't move for 2 s, but you are not frozen in the air;
+  - then you land on the last pad before that obstacle.
+- **Confetti** (client parts in the bible colours) bursts when an egg hatches and when a baby
+  is delivered.
+- **Tooling note:** never edit files under `src/` with `sed -i`. Its temp file crashes Rojo
+  7.x mid-sync, and Studio silently keeps running old code.
