@@ -432,3 +432,14 @@ squeezed.
 - **"You are here" becomes the player's avatar headshot,** a round icon on the current floor's
   button (`Players:GetUserThumbnailAsync`, HeadShot).
 - **Verified in Play:** the menu lists `[4] Roof … [1] Floor 1` and shows the headshot icon.
+
+## D24 — Floor menu: the avatar sits beside the button, not on it (2026-11-08)
+
+All floor buttons stay the same size (260 px), with their text in the same place. The panel
+widens (300 → 350 px) to add a column on the right, and the avatar headshot sits there,
+beside the current floor's button. A marker that sits on top of a button reads as part of it
+and covers the label; beside it, it reads as "you are here" and keeps every tap target
+identical.
+
+Verified in Play: all four labels fit, and the icon starts 8 px right of the button, inside the
+panel.
