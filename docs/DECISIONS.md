@@ -404,3 +404,19 @@ squeezed.
 - **Verified in Play:**
   - The updraft from Floor 2 to Floor 3 lands on Floor 3.
   - Dropping into Floor 3's hatch slides you to Floor 2's exit.
+
+## D22 — Walk test 3: the tube is the main route; slides are a fun option; floor menu (2026-11-08)
+
+- **The updraft tube is the main way between floors, in both directions.** The slides stay as
+  a fun option going down.
+- **No exit doors beside the slides.** A slide's mouth opens straight onto its floor, inside the
+  core's open south half. The extra doorway beside it is closed. The entrance hatch stays,
+  because it is how you get onto the slide.
+- **The tube is sealed at the bottom** (Floor 1) as a safety net, even though nothing else
+  should let you fall.
+- **The floor selector is one prompt plus a menu.** Several prompts on one panel overlap and
+  jumble on screen. Instead there is a single "Choose floor" prompt that opens a paper-style
+  menu: four big buttons (one per floor, in that floor's colour, greyed "you are here" on the
+  current floor) and an X. Walking away closes it. The big buttons work for touch.
+- **Verified in Play:** the menu opens with 4 floor buttons, standing in the Floor 1 tube
+  holds you, and the Floor 3 → Floor 2 slide lets you walk out onto Floor 2.
