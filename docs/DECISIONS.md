@@ -420,3 +420,15 @@ squeezed.
   current floor) and an X. Walking away closes it. The big buttons work for touch.
 - **Verified in Play:** the menu opens with 4 floor buttons, standing in the Floor 1 tube
   holds you, and the Floor 3 → Floor 2 slide lets you walk out onto Floor 2.
+
+## D23 — Slide openings without door frames; floor menu with number keys and avatar headshot (2026-11-08)
+
+- **No doors on the slides at all.** The core wall is simply open over each floor's slide
+  hatch (0–50°, full height), and each slide mouth opens onto its floor below. There are no
+  frames or lintels.
+- **The floor menu shows its key in brackets,** for example `[2]  Floor 2  Hatchery`.
+  - Keys 1–4 (or the numpad) pick a floor while the menu is open, and Esc closes it.
+  - Mouse and tap still work.
+- **"You are here" becomes the player's avatar headshot,** a round icon on the current floor's
+  button (`Players:GetUserThumbnailAsync`, HeadShot).
+- **Verified in Play:** the menu lists `[4] Roof … [1] Floor 1` and shows the headshot icon.
