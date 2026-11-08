@@ -61,3 +61,49 @@ Units are studs.
    - the pod growth tiers
    - monster rigs (D17)
    - the core loop systems: Station/Data → CocoonShop → Incubator → Hatch → Crib → RouteRun
+
+## Build plan (7 days, solo with Claude)
+
+Added from the planning chat on 2026-11-09. Later decisions in DECISIONS.md win where they conflict.
+
+1. **Day 1:** foundations and lanes.
+2. **Day 2:** cocoons, incubator, crib and hatch, plus the seeded route generator.
+3. **Day 3:** the full delivery loop. That means the Route Board, the run timer, grades, the stamp, Tips, TUNG and the teleport back. **This day can't slip.**
+4. **Day 4:** progression.
+   - Islands and their unlock cost.
+   - Baby Book.
+   - Rebirths 1 to 4.
+   - Jobs and gear.
+   - Lost cocoons.
+   - Patches.
+   - Days Worked and the locker.
+5. **Day 5:** monetisation.
+   - Passes, products and the subscription.
+   - Gifts and the boost menu.
+   - Wacky Panel.
+   - Idempotent ProcessReceipt.
+6. **Day 6:**
+   - Party and group teleport.
+   - Team Cradle.
+   - Tutorial.
+   - Analytics funnel.
+   - Mobile pass.
+   - Audio.
+7. **Day 7:** a 12-client test, an exploit pass, balance, then publish.
+
+**If we fall behind, cut in this order:**
+
+1. Cosmetics and parcels.
+2. Wacky Panel.
+3. Lava.
+4. Team Missions.
+5. The 4th job.
+
+**Never cut:** the Day 3 loop, saving, receipt handling and the tutorial.
+
+**Flag to the user** if HQ art starts eating build days.
+
+**Where we are:**
+
+- The greybox core loop is done and has been playtested with a friend: cocoon, incubator, hatch, carry, drop, street route, deliver, stamp and Tips.
+- Not built yet: TUNG, saving, and the Day 4 and later systems.

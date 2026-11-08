@@ -603,3 +603,27 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
 - Every internal Egg name is now Cocoon (CocoonShop, LostCocoon, config/Cocoons, remotes, profile keys like LostCocoonsFound, step ids GetCocoon/PlaceCocoon). No saved data exists yet, so no migration.
 - Station Board faced into the pod; now faces out toward the bridge.
 - Each claimed pod shows its owner's avatar headshot floating 26 studs above the spawn pad (BillboardGui, world-sized), so you can spot your pod from the HQ.
+
+## Rejected (from the planning chat, added 2026-11-09)
+
+Do not reintroduce any of these:
+
+- stamina or sprint
+- auto-run or runner lanes (Subway Surfers style)
+- trading
+- a promotion ladder
+- weather in v1
+- non-baby parcel deliveries
+- streets that lock houses
+- Clear Road (it removed everything)
+- Auto-Burp
+- a second premium currency
+- selling rebirths
+- ads
+- pets (patches instead)
+- vehicles at launch
+- a company-name-change reveal
+- TUNG actually taking the baby
+- a "knock for your delivery" gag
+- 10-minute runs
+- Mythic or Cosmic Robux prices below 999 / 1,499
