@@ -72,7 +72,7 @@ bpy.ops.object.select_all(action="DESELECT")
 for j in merged:
     j.select_set(True)
 path = os.path.join(ROOT, "art", "hq", "hq_shell.fbx")
-bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_unit_scale=True, global_scale=1.0, object_types={"MESH"}, mesh_smooth_type="FACE")
+bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_unit_scale=True, global_scale=0.01, object_types={"MESH"}, mesh_smooth_type="FACE")
 for j in merged:
     print("RESULT", j.name, tris(j))
 print("RESULT meshes", len(merged), "tris", sum(tris(j) for j in merged))
