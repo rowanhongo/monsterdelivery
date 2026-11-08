@@ -286,3 +286,28 @@ bodies, heads, ears, horns, tails, eyes, and patterns.
 - **The suck-up tube.** Pick the destination floor at entry and go straight there, with no
   stops on the way.
 - **Look.** The HQ is super cute, and each floor is unique without being over-designed.
+
+## D16 — Cloud Post HQ layout rules (2026-11-08)
+
+- **Slides.** There is one slide per floor pair (Roof→3, 3→2, 2→1), so you can stop at any
+  floor. All three are on the east side, each its own loop. Pods keep out of the east sector.
+- **The tube** is wide and glass and fits 6. Everyone inside picks a floor, and the tube
+  drops each rider at their floor in order.
+- **Floors** are glass-walled, so you can see storks flying outside. The roof has a cute
+  railing.
+- **No falling anywhere.** Bridges, pods and balconies have railings plus invisible walls.
+  The only way off the HQ is the Drop chute.
+- **Pods.** 12 Cloud Pods sit level with Floor 2, at most 1.5 studs higher, staggered near
+  and far. Each is on a straight bridge 12 studs wide (four players) that meets a Floor 2
+  doorway exactly.
+- **Inside a pod,** from the entrance (which faces the tower): Station Board at the entrance,
+  then the spawn pad, the crib on the left, the locker on the right, and the incubator arc at
+  the back.
+- **Floor layouts:**
+  - **Floor 1:** hologram route table in the centre-south, Drop chute through the south
+    doorway, Team Egg to the west, leaderboards to the north.
+  - **Floor 2:** the Egg Shop is a ring counter around the tube, reachable from every
+    bridge.
+  - **Floor 3:** Job Board to the west, Gear Room to the north-east.
+  - **Roof:** the stork pad.
+- **Greybox:** `tools/blender/hq_greybox.py`.

@@ -1,9 +1,18 @@
-"""Cloud Post HQ greybox (D13, D15). 1 Blender unit = 1 Roblox stud. +Y is north, +Z is up.
+"""Cloud Post HQ greybox v2 (D13, D15, D16). 1 Blender unit = 1 Roblox stud. +Y north, +Z up.
 
 Live Blender: exec(open(r"<repo>/tools/blender/hq_greybox.py").read())
   Rebuilds only the "HQ_Greybox" collection; nothing else in the scene is touched.
 Headless: blender --background --factory-startup --python tools/blender/hq_greybox.py
-  Also renders art/test/hq_outside.png and art/test/hq_pod.png.
+  Also renders art/test/hq_outside.png, art/test/hq_floor2.png, art/test/hq_pod.png.
+
+Rules this layout follows (D16):
+- One slide per floor pair (Roof->3, 3->2, 2->1), all on the EAST side, each its own loop;
+  pods keep out of the east sector so the slides have room.
+- One wide glass tube in the centre (fits 6); riders pick a floor and are dropped in order.
+- Floors are glass-walled; storks fly outside. Nobody can fall: railings plus invisible walls.
+  The ONLY way off the HQ is the Drop chute.
+- 12 pods sit level with Floor 2 (+-1.5 studs at most), on straight 12-stud bridges (4 players
+  wide) that meet Floor 2's doorways exactly. Pods alternate near/far (staggered radius).
 """
 
 import math
@@ -33,38 +42,44 @@ def srgb(h):
     return tuple((x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4) for x in c) + (1,)
 
 
-def mat(hexcol):
-    name = "HQ_" + hexcol
+def mat(hexcol, alpha=1.0):
+    name = f"HQ_{hexcol}_{alpha}"
     m = bpy.data.materials.get(name)
     if m is None:
         m = bpy.data.materials.new(name)
-        m.diffuse_color = srgb(hexcol)
+        m.diffuse_color = srgb(hexcol)[:3] + (alpha,)
         m.use_nodes = True
         b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         b.inputs["Base Color"].default_value = srgb(hexcol)
-        b.inputs["Roughness"].default_value = 0.9
+        b.inputs["Roughness"].default_value = 0.9 if alpha == 1 else 0.05
+        if alpha < 1:
+            b.inputs["Alpha"].default_value = alpha
+            try:
+                m.surface_render_method = "BLENDED"
+            except Exception:
+                m.blend_method = "BLEND"
     return m
 
 
-def place(o, hexcol, name):
+def place(o, hexcol, name, alpha=1.0):
     for c in o.users_collection:
         c.objects.unlink(o)
     COLL.objects.link(o)
     o.name = name
-    o.data.materials.append(mat(hexcol))
+    o.data.materials.append(mat(hexcol, alpha))
     return o
 
 
-def box(name, loc, size, hexcol, rz=0.0):
+def box(name, loc, size, hexcol, rz=0.0, alpha=1.0):
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=(0, 0, rz))
     o = bpy.context.object
     o.scale = size
-    return place(o, hexcol, name)
+    return place(o, hexcol, name, alpha)
 
 
-def cyl(name, loc, r, h, hexcol, verts=32):
+def cyl(name, loc, r, h, hexcol, verts=32, alpha=1.0):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=h, location=loc)
-    return place(bpy.context.object, hexcol, name)
+    return place(bpy.context.object, hexcol, name, alpha)
 
 
 def blob(name, loc, scale, hexcol):
@@ -75,81 +90,161 @@ def blob(name, loc, scale, hexcol):
     return place(o, hexcol, name)
 
 
-KRAFT, RED, TEAL, CREAM, PLUM, BUTTER, PURPLE, PINK, CLOUD = (
-    "#E8B67A", "#E8505B", "#2BB3A3", "#FFF4E0", "#3B2A4A", "#FFD45C", "#A877FF", "#FF9EC4", "#FFFFFF",
+def ring_wall(name, z, r, h, hexcol, gaps=(), segs=48, alpha=1.0, thick=0.6):
+    """A circle of wall panels at radius r, skipping panels whose centre angle (deg) is within
+    a gap (centre_deg, half_width_deg)."""
+    for k in range(segs):
+        a = 360 * (k + 0.5) / segs
+        if any(abs(((a - g + 180) % 360) - 180) < w for g, w in gaps):
+            continue
+        ar = math.radians(a)
+        L = 2 * math.pi * r / segs + 0.2
+        box(f"{name}{k}", (r * math.cos(ar), r * math.sin(ar), z + h / 2), (thick, L, h), hexcol, ar, alpha)
+
+
+KRAFT, RED, TEAL, CREAM, PLUM, BUTTER, PURPLE, PINK, CLOUD, GLASS = (
+    "#E8B67A", "#E8505B", "#2BB3A3", "#FFF4E0", "#3B2A4A", "#FFD45C", "#A877FF", "#FF9EC4",
+    "#FFFFFF", "#BFEFFF",
 )
 
-BASE = 200  # tower sits 200 studs above the cloud layer's top
-FLOOR_H = 26
-R_TOWER = 34
-floors = [
-    ("F1_Mailroom", TEAL),
-    ("F2_Hatchery", PINK),
-    ("F3_JobsGear", PURPLE),
-    ("Roof_StorkPad", BUTTER),
-]
-for i, (name, accent) in enumerate(floors):
-    z = BASE + i * FLOOR_H
-    cyl(name + "_Deck", (0, 0, z), R_TOWER + (8 if i < 3 else 4), 2, CREAM, 48)  # walkable deck with balcony
-    cyl(name + "_Trim", (0, 0, z + 1.2), R_TOWER + (8 if i < 3 else 4) + 0.6, 0.6, accent, 48)
+BASE = 200
+FH = 26  # floor-to-floor height
+R = 44  # floor radius (glass wall)
+TUBE_R = 9  # fits 6 players
+SLIDE_DEG = 0  # east
+POD_COUNT = 12
+BRIDGE_W = 12  # 4 players abreast
+
+
+def zf(i):
+    return BASE + i * FH
+
+
+names = ["F1_Mailroom", "F2_Hatchery", "F3_JobsGear", "Roof"]
+accents = [TEAL, PINK, PURPLE, BUTTER]
+
+for i in range(4):
+    z = zf(i)
+    cyl(f"{names[i]}_Deck", (0, 0, z), R, 2, CREAM, 64)
+    cyl(f"{names[i]}_Trim", (0, 0, z + 1.1), R + 0.4, 0.4, accents[i], 64)
+    # glass walls with doorways: slide exit/entry on the east; F2 also has 12 bridge doorways
+    gaps = [(SLIDE_DEG + 20, 6), (SLIDE_DEG - 20, 6)]
+    if i == 1:
+        gaps += [(45 + p * 270 / (POD_COUNT - 1), 7) for p in range(POD_COUNT)]
+    if i == 0:
+        gaps += [(270, 7)]  # drop chute doorway (south)
     if i < 3:
-        # open-sided floor: a few pillars and a ceiling, so you can see out
-        for k in range(6):
-            a = math.radians(k * 60)
-            box(f"{name}_Pillar{k}", (R_TOWER * math.cos(a), R_TOWER * math.sin(a), z + FLOOR_H / 2), (2, 2, FLOOR_H - 2), KRAFT)
-cyl("Roof_Cap", (0, 0, BASE + 3 * FLOOR_H + 12), 12, 4, RED, 32)
+        ring_wall(f"{names[i]}_Glass", z + 1, R, FH - 2, GLASS, gaps, alpha=0.25)
+    else:
+        ring_wall("Roof_Railing", z + 1, R, 4, CREAM, gaps, thick=1)  # cute railing on the open roof
 
-# Floor 1: hologram route table, drop chute, team egg, leaderboards
-cyl("F1_HoloTable", (14, 10, BASE + 3), 7, 3, PLUM)
-cyl("F1_HoloIsland", (14, 10, BASE + 6), 6, 0.4, TEAL)
-cyl("F1_DropChute", (0, -(R_TOWER + 4), BASE + 4), 5, 8, RED)
-blob("F1_TeamEgg", (-16, 10, BASE + 8), (5, 5, 6.5), BUTTER)
-for k in range(4):
-    box(f"F1_Leaderboard{k}", (-18 + k * 9, 24, BASE + 7), (7, 1, 10), PLUM)
-# Floor 2: hatchery counter; Floor 3: job board + gear racks
-box("F2_HatcheryCounter", (0, 14, BASE + FLOOR_H + 3), (26, 5, 5), PINK)
-box("F3_JobBoard", (-12, 18, BASE + 2 * FLOOR_H + 6), (14, 1, 10), PLUM)
-box("F3_GearRack", (14, 12, BASE + 2 * FLOOR_H + 4), (10, 4, 7), BUTTER)
-# Roof: stork pad
-cyl("Roof_StorkPad", (0, -18, BASE + 3 * FLOOR_H + 1.5), 10, 1, TEAL)
+# Central glass tube, with a door on every floor (north side, facing the tube's queue)
+cyl("Tube_Glass", (0, 0, BASE + 1.5 * FH + 2), TUBE_R, 3 * FH + 8, GLASS, 32, alpha=0.3)
+for i in range(4):
+    box(f"Tube_Door_F{i + 1}", (0, TUBE_R + 0.5, zf(i) + 5), (8, 1, 8), TEAL)
+    box(f"Tube_Dial_F{i + 1}", (6, TUBE_R + 2, zf(i) + 4), (2, 1, 3), PLUM)  # floor picker
 
-# Suck-up tube (centre) and spiral slide (outside, Floor 2 down to Floor 1)
-cyl("Tube", (0, 0, BASE + 1.5 * FLOOR_H), 4, 3 * FLOOR_H + 6, "#9FE1CB", 24)
-for s in range(28):
-    t = s / 27
-    a = math.radians(-90 + 360 * t)
-    r = R_TOWER + 14
-    box(f"Slide{s}", (r * math.cos(a), r * math.sin(a), BASE + FLOOR_H - FLOOR_H * t + 1), (6, 4, 1), RED, a + math.pi / 2)
+# Slides: Roof->F3, F3->F2, F2->F1. Each is its own ramp on the east side, outside the glass:
+# enters through the upper floor's doorway at +20 deg, curls out and down, exits through the
+# lower floor's doorway at -20 deg.
+LOOP_C = (R + 14, 0)  # each slide is a loop bulging out on the east side
+LOOP_R = 20
+th0 = math.atan2(15, -14)  # starts at the upper floor's +20 deg doorway
+for i in (3, 2, 1):
+    steps = 34
+    for s in range(steps):
+        t = s / (steps - 1)
+        th = th0 - 2 * th0 * t  # sweeps round the far (east) side to the -20 deg doorway
+        x = LOOP_C[0] + LOOP_R * math.cos(th)
+        y = LOOP_C[1] + LOOP_R * math.sin(th)
+        z = zf(i) - FH * t + 1.5
+        box(f"Slide_{i + 1}to{i}_{s}", (x, y, z), (5, 8, 1), RED, th)
+        ox, oy = LOOP_C[0] + (LOOP_R + 4) * math.cos(th), LOOP_C[1] + (LOOP_R + 4) * math.sin(th)
+        box(f"Slide_{i + 1}to{i}_Rail{s}", (ox, oy, z + 2), (1, 5, 3), RED, th)
 
-# 12 Cloud Pods around Floor 2, at different heights; sizes show growth (S, M, L)
-sizes = [1.0, 1.3, 1.6]
-for p in range(12):
-    a = math.radians(p * 30 + 15)
-    r = 100 + (p % 3) * 12
-    z = BASE + FLOOR_H + [-8, 0, 8, 4][p % 4]
-    s = sizes[p % 3]
+# Floor 1 (Mailroom): hologram table (centre-south), drop chute (south doorway), team egg (west),
+# leaderboards (north, inside the glass)
+cyl("F1_HoloTable", (0, -24, zf(0) + 2.5), 9, 3, PLUM)
+cyl("F1_HoloIsland", (0, -24, zf(0) + 5.5), 8, 0.4, TEAL, alpha=0.6)
+cyl("F1_DropChute", (0, -(R + 6), zf(0) + 6), 6, 10, RED)
+blob("F1_TeamEgg", (-28, 0, zf(0) + 9), (6, 6, 8), BUTTER)
+cyl("F1_TeamPad", (-28, 0, zf(0) + 1.3), 10, 0.6, TEAL)
+for k in range(5):
+    a = math.radians(70 + k * 10)
+    box(f"F1_Leaderboard{k}", ((R - 3) * math.cos(a), (R - 3) * math.sin(a), zf(0) + 9), (1, 7, 12), PLUM, a)
+
+# Floor 2 (Hatchery): the Egg Shop is a ring counter around the tube, reachable from every bridge
+cyl("F2_HatcheryCounterRing", (0, 0, zf(1) + 2.5), TUBE_R + 9, 3, PINK, 48)
+cyl("F2_HatcheryCounterHole", (0, 0, zf(1) + 2.6), TUBE_R + 5, 3.4, CREAM, 48)
+for k in range(6):
+    a = math.radians(k * 60)
+    cyl(f"F2_EggDisplay{k}", ((TUBE_R + 7) * math.cos(a), (TUBE_R + 7) * math.sin(a), zf(1) + 5.5), 1.5, 3, BUTTER, 12)
+
+# Floor 3: Job Board (west half), Gear Room (north-east, clear of the slide doorways)
+box("F3_JobBoard", (-(R - 4), 0, zf(2) + 9), (1, 18, 12), PLUM)
+for k in range(3):
+    box(f"F3_JobDesk{k}", (-(R - 14), -12 + k * 12, zf(2) + 2.5), (6, 8, 3), PURPLE)
+for k in range(3):
+    a = math.radians(70 + k * 18)
+    box(f"F3_GearRack{k}", ((R - 6) * math.cos(a), (R - 6) * math.sin(a), zf(2) + 5), (3, 8, 8), BUTTER, a)
+
+# Roof: stork pad (south) where the stork drops you if you choose the roof; Air Race start later
+cyl("Roof_StorkPad", (0, -24, zf(3) + 1.4), 12, 0.6, TEAL)
+cyl("Roof_Cap", (0, 0, zf(3) + 12), 14, 3, RED, 32)
+
+# Cloud Pods: level with Floor 2. Alternating near/far for a staggered ring, max +-1.5 studs.
+for p in range(POD_COUNT):
+    deg = 45 + p * 270 / (POD_COUNT - 1)  # 45..315 deg; east kept clear for slides
+    a = math.radians(deg)
+    near = p % 2 == 0
+    pod_r = 16
+    centre = (R + 20 + pod_r) if near else (R + 44 + pod_r)
+    z = zf(1) + (0 if near else 1.5)
+    x, y = centre * math.cos(a), centre * math.sin(a)
+    tag = f"Pod{p + 1:02d}"
+    blob(f"{tag}_Cloud", (x, y, z - 5), (pod_r + 4, pod_r + 4, 6), CLOUD)
+    cyl(f"{tag}_Floor", (x, y, z), pod_r, 2, CREAM, 40)
+    ring_wall(f"{tag}_Rail", z + 1, pod_r, 3, PINK, [(deg + 180, 22)], segs=24, thick=0.8)
+    # inside a pod, from the entrance (facing the tower) to the back:
+    # entrance -> station board -> spawn pad -> crib (left) / locker (right) -> incubator arc (back)
+    ex, ey = math.cos(a), math.sin(a)  # outward
+    px, py = -ey, ex  # sideways
+    box(f"{tag}_StationBoard", (x - ex * (pod_r - 3) + px * 7, y - ey * (pod_r - 3) + py * 7, z + 4), (1, 5, 6), PLUM, a)
+    cyl(f"{tag}_Spawn", (x - ex * 3, y - ey * 3, z + 1.2), 3, 0.4, BUTTER, 24)
+    box(f"{tag}_Crib", (x + px * 9, y + py * 9, z + 2.5), (6, 9, 3), PINK, a)
+    box(f"{tag}_Locker", (x - px * 10, y - py * 10, z + 4), (3, 3, 6), PURPLE, a)
+    for k in range(4):
+        ka = a + (k - 1.5) * 0.32
+        cyl(f"{tag}_Inc{k}", (x + 10 * math.cos(ka), y + 10 * math.sin(ka), z + 2.5), 1.8, 3.5, BUTTER, 16)
+    # bridge: straight and radial, from Floor 2's doorway to the pod's entrance, 12 wide
+    r0, r1 = R, centre - pod_r
+    length = r1 - r0
+    mid = (r0 + r1) / 2
+    bz = (zf(1) + z) / 2
+    box(f"{tag}_Bridge", (mid * ex, mid * ey, bz), (length, BRIDGE_W, 1.5), CLOUD, a)
+    for side in (-1, 1):
+        box(f"{tag}_BridgeRail{side}", (mid * ex + px * side * BRIDGE_W / 2, mid * ey + py * side * BRIDGE_W / 2, bz + 2), (length, 0.6, 3), PINK, a)
+
+# Storks flying outside the glass (placeholders): body, wings, beak
+for k in range(5):
+    a = math.radians(k * 72 + 40)
+    r = 150 + 30 * (k % 2)
+    z = BASE + 20 + 15 * k
     x, y = r * math.cos(a), r * math.sin(a)
-    blob(f"Pod{p + 1:02d}_Cloud", (x, y, z - 4 * s), (16 * s, 16 * s, 5 * s), CLOUD)
-    cyl(f"Pod{p + 1:02d}_Floor", (x, y, z), 13 * s, 1.5, CREAM)
-    for k in range(int(2 + 2 * s)):  # incubators
-        ka = a + math.pi + (k - 1.5) * 0.35
-        cyl(f"Pod{p + 1:02d}_Inc{k}", (x + 8 * s * math.cos(ka), y + 8 * s * math.sin(ka), z + 2.5), 1.6, 3.5, BUTTER, 16)
-    box(f"Pod{p + 1:02d}_Crib", (x + 5 * math.cos(a), y + 5 * math.sin(a), z + 2), (7 * s, 4, 2.5), PINK, a)
-    box(f"Pod{p + 1:02d}_Locker", (x - 6 * math.sin(a), y + 6 * math.cos(a), z + 3.5), (2.5, 2.5, 6), PURPLE, a)
-    # cloud bridge to Floor 2's balcony
-    d = r - (R_TOWER + 8) - 13 * s
-    mid = R_TOWER + 8 + d / 2
-    box(f"Pod{p + 1:02d}_Bridge", (mid * math.cos(a), mid * math.sin(a), (z + BASE + FLOOR_H) / 2), (d, 5, 1), CLOUD, a)
+    blob(f"Stork{k}_Body", (x, y, z), (4, 2, 2), CLOUD)
+    box(f"Stork{k}_Wings", (x, y, z + 1), (2, 14, 0.5), CLOUD, a)
+    box(f"Stork{k}_Beak", (x + 4.5 * math.cos(a + math.pi / 2), y + 4.5 * math.sin(a + math.pi / 2), z), (3, 0.6, 0.6), BUTTER, a + math.pi / 2)
 
-# Cloud layer far below (hides the swap to the island)
+# Cloud layer far below
 for k in range(40):
     a = k * 2.399
-    r = 30 + (k * 37) % 330
+    r = 30 + (k * 37) % 360
     blob(f"CloudLayer{k}", (r * math.cos(a), r * math.sin(a), 0), (60, 45, 12), CLOUD)
 
-# 5-stud scale figure standing in Pod 1
-a = math.radians(15)
-cyl("ScalePlayer", (100 * math.cos(a), 100 * math.sin(a), BASE + FLOOR_H - 8 + 3.3), 1, 5, PLUM, 12)
+# Scale figures (5-stud players): one on a bridge, one at the hatchery counter
+a = math.radians(45)
+cyl("ScalePlayer_Bridge", ((R + 10) * math.cos(a), (R + 10) * math.sin(a), zf(1) + 3.3), 1, 5, PLUM, 12)
+cyl("ScalePlayer_Shop", (TUBE_R + 12, 0, zf(1) + 3.6), 1, 5, PLUM, 12)
 
 if HEADLESS:
     scene = bpy.context.scene
@@ -165,17 +260,30 @@ if HEADLESS:
     scene.render.engine = next((e for e in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE") if e in engines), engines[0])
     scene.view_settings.view_transform = "Standard"
 
-    def shoot(name, loc, rot, lens):
+    def shoot(name, loc, rot, lens, ortho=None):
         bpy.ops.object.camera_add(location=loc, rotation=rot)
-        scene.camera = bpy.context.object
-        scene.camera.data.lens = lens
-        scene.camera.data.clip_end = 5000
+        cam = bpy.context.object
+        scene.camera = cam
+        cam.data.clip_end = 5000
+        if ortho:
+            cam.data.type = "ORTHO"
+            cam.data.ortho_scale = ortho
+        else:
+            cam.data.lens = lens
         scene.render.resolution_x, scene.render.resolution_y = 1280, 720
         scene.render.filepath = os.path.join(OUT, name)
         bpy.ops.render.render(write_still=True)
 
-    shoot("hq_outside.png", (0, -330, 330), (math.radians(68), 0, 0), 30)
-    # from behind a player in Pod 1, looking at the tower
-    shoot("hq_pod.png", (128 * math.cos(a), 128 * math.sin(a), BASE + FLOOR_H + 6), (math.radians(84), 0, a + math.pi / 2), 22)
+    shoot("hq_outside.png", (0, -360, 330), (math.radians(64), 0, 0), 30)
+    # straight down onto Floor 2 with the floors above hidden: shows bridges meeting doorways
+    hidden = [o for o in COLL.objects if o.name.startswith(("F3_", "Roof", "Tube", "Slide_4", "Slide_3", "Stork"))]
+    for o in hidden:
+        o.hide_render = True
+    shoot("hq_floor2.png", (0, 0, zf(1) + 400), (0, 0, 0), 30, ortho=270)
+    for o in hidden:
+        o.hide_render = False
+    a = math.radians(45)
+    c = R + 20 + 16
+    shoot("hq_pod.png", ((c + 22) * math.cos(a), (c + 22) * math.sin(a), zf(1) + 14), (math.radians(78), 0, a + math.pi / 2), 22)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "hq_greybox.blend"))
     print("RESULT ok")
