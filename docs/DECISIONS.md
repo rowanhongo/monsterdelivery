@@ -319,7 +319,7 @@ bodies, heads, ears, horns, tails, eyes, and patterns.
 - **Studio gets finished pieces, not greyboxes** (the user's call). The HQ shell is
   finished in Blender first, without pods or furniture, then imported. Pods and furniture
   come after.
-  - **The caveat agreed alongside it:** before the HQ art is finished, do one quick
+  - **Recommended, pending the user:** before the HQ art is finished, do one quick
     walk-test of the greybox in Studio. It is a throwaway import, never saved into the game,
     to check walk times, bridge length, tube and slide feel and phone fps with a real
     character. A distance that looks fine in Blender can feel long in play.
