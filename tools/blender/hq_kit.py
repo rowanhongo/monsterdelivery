@@ -238,7 +238,8 @@ def group(name):
 SHELF_DECK = module("ShelfDeck", lambda bm: sector(bm, TUBE_R, R, 0, 30, -1, 1, 8))
 SHELF_RIM = module("ShelfRim", lambda bm: sector(bm, R - 1, R + 3, 0, 30, -5, 1.5, 8), bevel=0.8)
 SHELF_LIP = module("ShelfLip", lambda bm: sector(bm, R - 1, R + 4.2, 0, 30, -7, -4.6, 8), bevel=0.6)
-CORBEL = module("Corbel", lambda bm: prism(bm, [(F1W - 2, 0), (R - 2, 0), (R - 8, -6), (F1W + 2, -24)], -2.5, 2.5), bevel=0.8)
+F1_REACH = math.hypot(F1W, F1D) + 2  # brackets start past Floor 1's corners so none pierce its walls
+CORBEL = module("Corbel", lambda bm: prism(bm, [(F1_REACH, 0), (R - 2, 0), (R - 6, -5), (F1_REACH + 2, -16)], -2.5, 2.5), bevel=0.8)
 RAIL_SPAN = 30 - 2 * 6
 BAL_GLASS = module("BalconyGlass", lambda bm: sector(bm, R - 0.4, R + 0.2, 0, RAIL_SPAN, 0, 4.5, 6))
 BAL_RAIL = module("BalconyRail", lambda bm: sector(bm, R - 1, R + 1.2, 0, RAIL_SPAN, 0, 1.6, 6), bevel=0.5, smooth=True)
@@ -270,25 +271,18 @@ def wall_face(length, openings):
 
 
 WIN_W, WIN_SILL, WIN_H = 15, 2.5, 17.5
-DOOR_W, DOOR_H = 14, 16
 
 
 def win(cx):
     return (cx, WIN_W, WIN_SILL, WIN_H)
 
 
-def door(cx):
-    return (cx, DOOR_W, 0, DOOR_H)
-
-
 LONG, SHORT = 2 * HW, 2 * HD - 2 * T
 F1LONG, F1SHORT = 2 * F1W, 2 * F1D - 2 * T
 FACES = {
     "Long": [win(x) for x in (-42, -21, 0, 21, 42)],
-    "Long_Door": [win(x) for x in (-42, -21, 21, 42)] + [door(0)],
     "Long_Clock": [win(x) for x in (-42, 42)],
     "Short": [win(x) for x in (-24, 0, 24)],
-    "Short_Door": [win(-24), door(0), win(24)],
     "F1Long": [win(x) for x in (-36, -12, 12, 36)],
     "F1Short": [win(x) for x in (-21, 0, 21)],
 }
@@ -309,7 +303,6 @@ def frame(w, h, sill):
 
 
 WIN_FRAME = module("WindowFrame", frame(WIN_W, WIN_H, WIN_SILL), bevel=0.25)
-DOOR_FRAME = module("DoorFrame", frame(DOOR_W, DOOR_H, 0), bevel=0.25)
 WIN_GLASS = module("WindowGlass", lambda bm: box(bm, -WIN_W / 2, WIN_W / 2, -0.1, 0.1, WIN_SILL, WIN_SILL + WIN_H))
 
 
@@ -327,10 +320,8 @@ def place_walls(coll, tag, z, hw, hd, faces):
         for cx, w, sill, h in FACES[key]:
             a = math.radians(rz)
             px, py = x + cx * math.cos(a), y + cx * math.sin(a)
-            fr = DOOR_FRAME if sill == 0 else WIN_FRAME
-            inst(fr, coll, f"{tag}_Frame_{side}{cx}", WALNUT, rz, (px, py, z + 1))
-            if sill > 0:
-                inst(WIN_GLASS, coll, f"{tag}_Glass_{side}{cx}", GLASS, rz, (px, py, z + 1), alpha=0.22)
+            inst(WIN_FRAME, coll, f"{tag}_Frame_{side}{cx}", WALNUT, rz, (px, py, z + 1))
+            inst(WIN_GLASS, coll, f"{tag}_Glass_{side}{cx}", GLASS, rz, (px, py, z + 1), alpha=0.22)
 
 
 # ---- kit: floors ----
@@ -453,14 +444,26 @@ for k in range(12):
         inst(FINIAL, g, f"Balcony_Finial{k:02d}{side}", BUTTER, 0, (R * math.cos(d), R * math.sin(d), zf(1) + 9))
 
 # ---- the house storeys: Floor 2 and Floor 3 ----
-for i, faces in ((1, {"front": "Long_Door", "back": "Long_Door", "west": "Short_Door", "east": "Short_Door"}),
+# Floor 2 is open on all sides (only support columns), so the bridges and pods flow straight in
+COLUMN = module("Column", lambda bm: (bar(bm, 0, 0, 0, WALL_H, 1.8, 16), bar(bm, 0, 0, 0, 2.2, 2.8, 16), bar(bm, 0, 0, WALL_H - 2.6, 2.6, 3, 16)), bevel=0.4, smooth=True)
+for i, faces in ((1, None),
                  (2, {"front": "Long_Clock", "back": "Long", "west": "Short", "east": "Short"})):
     g = group(f"F{i + 1}")
     z = zf(i)
     tag = f"F{i + 1}"
     if i == 2:  # Floor 3's own slab; Floor 2 stands on the shelf deck
         inst(slab(HW, HD, [(0, 0, TUBE_R, -3, 3)], "F3"), g, "F3_Slab", WALNUT, 0, (0, 0, z))
-    place_walls(g, tag, z, HW, HD, faces)
+    if faces:
+        place_walls(g, tag, z, HW, HD, faces)
+    else:
+        xs = [-HW + 3 + k * (2 * HW - 6) / 4 for k in range(5)]
+        ys = [-HD + 3 + k * (2 * HD - 6) / 3 for k in range(4)]
+        spots = {(x, sy * (HD - 3)) for x in xs for sy in (-1, 1)} | {(sx * (HW - 3), y) for y in ys for sx in (-1, 1)}
+        for n, (x, y) in enumerate(sorted(spots)):
+            inst(COLUMN, g, f"{tag}_Column{n:02d}", KRAFT, 0, (x, y, z + 1))
+        for s_ in (-1, 1):  # walnut header beams under Floor 3's slab edge
+            inst(BLOCK, g, f"{tag}_HeaderFB{s_}", WALNUT, 0, (0, s_ * (HD - 1.5), z + FH - 2.6), (2 * HW, 3, 3.2))
+            inst(BLOCK, g, f"{tag}_HeaderWE{s_}", WALNUT, 0, (s_ * (HW - 1.5), 0, z + FH - 2.6), (3, 2 * HD - 6, 3.2))
     tiles(g, tag, z, HW, HD, lambda x, y: near_core(x, y))
     inst(CORE_RING, g, f"{tag}_CoreRing", KRAFT, 0, (0, 0, z))
     inst(CORE_EDGE, g, f"{tag}_CoreEdge", WALNUT, 0, (0, 0, z))
@@ -470,9 +473,9 @@ for i, faces in ((1, {"front": "Long_Door", "back": "Long_Door", "west": "Short_
     for s in (-1, 1):
         inst(BLOCK, g, f"{tag}_BeltFB{s}", WALNUT, 0, (0, s * (HD + 0.6), z + 1.5), (2 * HW + 2.4, 1.4, 3))
         inst(BLOCK, g, f"{tag}_BeltWE{s}", WALNUT, 0, (s * (HW + 0.6), 0, z + 1.5), (1.4, 2 * HD + 2.4, 3))
-    for k in range(4):
+    for k in range(4 if faces else 0):  # pilasters sit outside: inner faces hide in the wall
         sx, sy = (-1 if k < 2 else 1), (-1 if k % 2 else 1)
-        inst(BLOCK, g, f"{tag}_Corner{k}", WALNUT, 0, (sx * HW, sy * HD, z + 1 + WALL_H / 2), (4, 4, WALL_H))
+        inst(BLOCK, g, f"{tag}_Corner{k}", WALNUT, 0, (sx * (HW + 0.5), sy * (HD + 0.5), z + 1 + WALL_H / 2), (3, 3, WALL_H))
 
 g = group("F2")
 claw_walk(g, "F2_ClawsFront", zf(1), [(0, -(HD - 4)), (0, -(CORE_R + 3))])
@@ -560,7 +563,7 @@ for s in (-1, 1):
     inst(BLOCK, g, f"F1_BeltWE{s}", WALNUT, 0, (s * (F1W + 0.6), 0, z + 1.5), (1.4, 2 * F1D + 2.4, 3))
 for k in range(4):
     sx, sy = (-1 if k < 2 else 1), (-1 if k % 2 else 1)
-    inst(BLOCK, g, f"F1_Corner{k}", WALNUT, 0, (sx * F1W, sy * F1D, z + 1 + WALL_H / 2), (4, 4, WALL_H))
+    inst(BLOCK, g, f"F1_Corner{k}", WALNUT, 0, (sx * (F1W + 0.5), sy * (F1D + 0.5), z + 1 + WALL_H / 2), (3, 3, WALL_H))
 
 # ---- hanging below: chains, pinecone weights, pendulum ----
 g = group("Hangers")
@@ -579,6 +582,17 @@ inst(DIAL, g, "Pendulum_Bob", ORANGE, rot=(math.radians(90), 0, 0), loc=(0, 0, H
 inst(DIAL, g, "Pendulum_BobInset", BUTTER, rot=(math.radians(90), 0, 0), loc=(0, -1.2, HZ - 58), scale=(8, 8, 1))
 
 print("RESULT kit", len(KIT.objects), "modules,", sum(len(c.objects) for c in SHELL.children), "placed")
+
+
+def tris(me):
+    return sum(len(p.vertices) - 2 for p in me.polygons)
+
+
+placed = [o for c in SHELL.children for o in c.objects]
+print("RESULT tris placed", sum(tris(o.data) for o in placed if o.type == "MESH"))
+print("RESULT tris unique", sum(tris(m) for m in {o.data for o in placed if o.type == "MESH"}), "in", len({o.data for o in placed}), "meshes")
+for c in SHELL.children:
+    print("RESULT tris", c.name, sum(tris(o.data) for o in c.objects if o.type == "MESH"), "objects", len(c.objects))
 
 if HEADLESS:
     KIT.hide_render = True
