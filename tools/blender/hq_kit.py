@@ -416,7 +416,7 @@ def tube_door(bm):
     for s in (-1, 1):
         a = math.radians(DOOR_DEG + s * DOOR_GAP / 2)
         cube(bm, (TUBE_R + 0.2) * math.cos(a), (TUBE_R + 0.2) * math.sin(a), TDOOR_H / 2, 1.6, 1.6, TDOOR_H)
-    cube(bm, 0, -(TUBE_R + 0.2), TDOOR_H + 0.7, 2 * TUBE_R * math.sin(math.radians(DOOR_GAP / 2)) + 1.6, 1.6, 1.4)
+    cube(bm, 0, -(TUBE_R + 0.2) * math.cos(math.radians(DOOR_GAP / 2)), TDOOR_H + 0.7, 2 * TUBE_R * math.sin(math.radians(DOOR_GAP / 2)) + 1.6, 1.6, 1.4)
 
 
 TUBE_DOOR = module("TubeDoorFrame", tube_door)
