@@ -1,13 +1,14 @@
-"""Cloud Post HQ shell: a modular kit (no pods, no furniture).
+"""Cloud Post HQ shell, SHAPE PASS (D27): an office that borrows a cuckoo clock's silhouette.
 
-Every piece is ONE mesh in the "HQ_Kit" collection; every copy in the tower is an object that
-shares that mesh. Edit a module's builder below and every copy updates. Floors differ only by
-the THEMES table (colours + which accent module they use), so a new floor look never means
-regenerating the hub.
+The clock is only a shape (like a feeding bottle is only a shape for another game's tower):
+a carved house with a steep gable roof, a clock face on the front, the cuckoo door and balcony
+under the apex, standing on a round carved shelf, with chains, weights and a pendulum hanging
+below. Inside it is still an office.
 
-Layout numbers are the walk-tested ones (docs/STATUS.md). 1 unit = 1 stud, +Z up.
-Colours come only from the colour bible (docs/ART_DIRECTION.md).
+Floor 2 keeps its walk-tested shape exactly: round deck radius 80, tube, core ring, 12 bridge
+openings at 15 + 30k deg. Everything else is free.
 
+Modular: every repeated piece is one shared mesh in "HQ_Kit"; placed copies link to it.
 Headless: blender --background --factory-startup --python tools/blender/hq_kit.py
   -> art/hq/hq_shell.blend, art/hq/hq_shell_*.png
 """
@@ -25,33 +26,30 @@ HEADLESS = bpy.app.background
 if HEADLESS:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
-# ---- layout (walk-tested, D19-D25) ----
+# ---- layout ----
 BASE, FH, R = 200, 26, 80
 TUBE_R, CORE_R = 12, 26
-SEG = 12  # 30-degree segments
 POD_DEGS = [15 + 30 * p for p in range(12)]
-DROP_DEG = 270
-
-# ---- colour bible ----
-INK, CREAM, SHADE, KRAFT = "#3B2A4A", "#FFF4E0", "#F3DFC1", "#E8B67A"
-RED, TEAL, TEALD, BUTTER = "#E8505B", "#2BB3A3", "#1F8C80", "#FFD45C"
-BLUE, GREEN, ORANGE, GLASS = "#5AA9FF", "#6CCB5F", "#FFB23F", "#BFEFFF"
-
-# One row per floor: change a floor's look here only.
-THEMES = [
-    {"name": "F1_Mailroom", "band": TEAL, "lip": INK, "pillar": CREAM, "cap": TEAL, "floor": (CREAM, SHADE), "inlay": TEAL},
-    {"name": "F2_Hatchery", "band": GREEN, "lip": INK, "pillar": CREAM, "cap": GREEN, "floor": (CREAM, SHADE), "inlay": GREEN},
-    {"name": "F3_JobsGear", "band": BLUE, "lip": INK, "pillar": CREAM, "cap": BLUE, "floor": (CREAM, SHADE), "inlay": BLUE},
-    {"name": "Roof", "band": RED, "lip": INK, "pillar": CREAM, "cap": BUTTER, "floor": (KRAFT, "#D9A266"), "inlay": RED},
-]
-assert "#D9A266" not in ()  # roof plank shade: ParcelKraft darkened for the deck pattern only
 
 
 def zf(i):
     return BASE + i * FH
 
 
-# ---- materials ----
+HW, HD = 50, 40  # clock house half-width (x) and half-depth (y); front faces -y
+WALL_TOP = zf(3) + 1  # the house walls run Floor 2 -> Roof (attic floor)
+PITCH = 0.8  # roof rise per stud
+EAVE = 9  # roof overhang
+RIDGE = WALL_TOP + HW * PITCH
+F1W, F1D = 34, 26  # Floor 1 hangs below the shelf as the clock's lower box
+
+# ---- colour bible (+ Walnut, D27: the dark carved-wood trim) ----
+INK, CREAM, SHADE, KRAFT = "#3B2A4A", "#FFF4E0", "#F3DFC1", "#E8B67A"
+WALNUT = "#A8693F"
+RED, TEAL, TEALD, BUTTER = "#E8505B", "#2BB3A3", "#1F8C80", "#FFD45C"
+BLUE, ORANGE, GLASS = "#5AA9FF", "#FFB23F", "#BFEFFF"
+
+
 def srgb(h):
     h = h.lstrip("#")
     c = [int(h[i : i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -66,7 +64,7 @@ def mat(hexcol, alpha=1.0):
         m.use_nodes = True
         b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         b.inputs["Base Color"].default_value = srgb(hexcol)
-        b.inputs["Roughness"].default_value = 0.55 if alpha == 1 else 0.05
+        b.inputs["Roughness"].default_value = 0.6 if alpha == 1 else 0.05
         m.diffuse_color = srgb(hexcol)[:3] + (alpha,)
         if alpha < 1:
             b.inputs["Alpha"].default_value = alpha
@@ -77,7 +75,6 @@ def mat(hexcol, alpha=1.0):
     return m
 
 
-# ---- collections ----
 def fresh(name, parent):
     old = bpy.data.collections.get(name)
     if old:
@@ -93,28 +90,22 @@ def fresh(name, parent):
     return c
 
 
-SCENE = bpy.context.scene.collection
-KIT = fresh("HQ_Kit", SCENE)
-SHELL = fresh("HQ_Shell", SCENE)
-for m in list(bpy.data.meshes):
-    if m.name.startswith("KIT_") and m.users == 0:
-        bpy.data.meshes.remove(m)
+KIT = fresh("HQ_Kit", bpy.context.scene.collection)
+SHELL = fresh("HQ_Shell", bpy.context.scene.collection)
 
 
-# ---- mesh builders ----
+# ---- mesh helpers ----
 def sector(bm, r0, r1, a0, a1, z0, z1, steps=8):
-    """Closed annular sector (r0 may be 0 for a pie slice)."""
-    ring = []
-    for k in range(steps + 1):
-        a = math.radians(a0 + (a1 - a0) * k / steps)
-        ring.append((math.cos(a), math.sin(a)))
+    ring_ = [(math.cos(math.radians(a0 + (a1 - a0) * k / steps)), math.sin(math.radians(a0 + (a1 - a0) * k / steps))) for k in range(steps + 1)]
+
     def v(r, c, z):
         return bm.verts.new((r * c[0], r * c[1], z))
-    ob = [v(r1, c, z0) for c in ring]
-    ot = [v(r1, c, z1) for c in ring]
+
+    ob = [v(r1, c, z0) for c in ring_]
+    ot = [v(r1, c, z1) for c in ring_]
     if r0 > 0:
-        ib = [v(r0, c, z0) for c in ring]
-        it = [v(r0, c, z1) for c in ring]
+        ib = [v(r0, c, z0) for c in ring_]
+        it = [v(r0, c, z1) for c in ring_]
     else:
         cb, ct = bm.verts.new((0, 0, z0)), bm.verts.new((0, 0, z1))
     for k in range(steps):
@@ -134,8 +125,38 @@ def sector(bm, r0, r1, a0, a1, z0, z1, steps=8):
         bm.faces.new((ob[-1], cb, ct, ot[-1]))
 
 
+def ring(bm, r0, r1, z0, z1, steps=64):
+    for k in range(4):
+        sector(bm, r0, r1, k * 90, (k + 1) * 90, z0, z1, steps // 4)
+
+
+def cube(bm, cx, cy, cz, sx, sy, sz):
+    r = bmesh.ops.create_cube(bm, size=1)
+    bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=r["verts"])
+    bmesh.ops.translate(bm, vec=(cx, cy, cz), verts=r["verts"])
+
+
+def prism(bm, pts, y0, y1):
+    """Extrude a polygon given in the XZ plane between y0 and y1."""
+    a = [bm.verts.new((x, y0, z)) for x, z in pts]
+    b = [bm.verts.new((x, y1, z)) for x, z in pts]
+    n = len(pts)
+    bm.faces.new(a[::-1])
+    bm.faces.new(b)
+    for k in range(n):
+        bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+
+
+def bar(bm, x, y, z0, h, r, segs=12):
+    c = bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r, radius2=r, depth=h)
+    bmesh.ops.translate(bm, vec=(x, y, z0 + h / 2), verts=c["verts"])
+
+
+def ball(bm, r=1.0, u=24, v=12):
+    bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=r)
+
+
 def module(name, build, bevel=0.0, smooth=False):
-    """Build a kit mesh once. build(bm) fills a bmesh. Bevel gives the chunky simulator edge."""
     me = bpy.data.meshes.new(f"KIT_{name}")
     bm = bmesh.new()
     build(bm)
@@ -151,69 +172,69 @@ def module(name, build, bevel=0.0, smooth=False):
         bv.limit_method = "ANGLE"
         bv.angle_limit = math.radians(40)
         bpy.context.view_layer.objects.active = o
-        o.select_set(True)
         bpy.ops.object.modifier_apply(modifier="Bevel")
-        o.select_set(False)
     for p in me.polygons:
         p.use_smooth = smooth
     me.materials.append(None)
     return me
 
 
-def cube(bm, cx, cy, cz, sx, sy, sz):
-    r = bmesh.ops.create_cube(bm, size=1)
-    bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=r["verts"])
-    bmesh.ops.translate(bm, vec=(cx, cy, cz), verts=r["verts"])
+def inst(me, coll, name, color, rz=0.0, loc=(0, 0, 0), scale=(1, 1, 1), alpha=1.0, rot=None):
+    o = bpy.data.objects.new(name, me)
+    coll.objects.link(o)
+    o.location = loc
+    o.rotation_euler = rot if rot else (0, 0, math.radians(rz))
+    o.scale = scale
+    o.material_slots[0].link = "OBJECT"
+    o.material_slots[0].material = mat(color, alpha)
+    return o
 
 
-def tube_ring(bm, r0, r1, z0, z1, steps=48):
-    for k in range(4):
-        sector(bm, r0, r1, k * 90, (k + 1) * 90, z0, z1, steps // 4)
+def group(name):
+    c = bpy.data.collections.new(name)
+    SHELL.children.link(c)
+    return c
 
 
-# deck: 30-degree wedge, split into two tiles (15 deg each) so the floor reads as a pattern
-DECK_FULL_A = module("DeckTile_Full", lambda bm: sector(bm, 0, R, 0, 15, 0.6, 1, 4))
-DECK_HOLE_A = module("DeckTile_Holed", lambda bm: sector(bm, TUBE_R, R, 0, 15, 0.6, 1, 4))
-SLAB_FULL = module("DeckSlab_Full", lambda bm: sector(bm, 0, R - 0.5, 0, 30, -1.5, 0.6, 8))
-SLAB_HOLE = module("DeckSlab_Holed", lambda bm: sector(bm, TUBE_R, R - 0.5, 0, 30, -1.5, 0.6, 8))
-# band around the deck edge: chunky, overhangs the glass; ink lip under it gives the read
-BAND = module("EdgeBand", lambda bm: sector(bm, R - 0.5, R + 3.5, 0, 30, 0, 4, 8), bevel=0.8)
-LIP = module("EdgeLip", lambda bm: sector(bm, R - 0.5, R + 2.6, 0, 30, -2, 0, 8), bevel=0.4)
-INLAY = module("CoreInlay", lambda bm: sector(bm, CORE_R - 1.2, CORE_R, 0, 30, 0, 0.3, 6))
-# glass: one curved 30-deg pane; the doorway version leaves a 12-stud opening in the middle
-GLASS_H = FH - 5
+# ---- kit ----
+SHELF_DECK = module("ShelfDeck", lambda bm: sector(bm, TUBE_R, R, 0, 30, -1, 1, 8))
+SHELF_RIM = module("ShelfRim", lambda bm: sector(bm, R - 1, R + 3, 0, 30, -5, 1.5, 8), bevel=0.8)
+SHELF_LIP = module("ShelfLip", lambda bm: sector(bm, R - 1, R + 4.2, 0, 30, -7, -4.6, 8), bevel=0.6)
+CORBEL = module("Corbel", lambda bm: prism(bm, [(F1W - 2, 0), (R - 2, 0), (R - 8, -6), (F1W + 2, -26)], -2.5, 2.5), bevel=0.8)
+RAIL_SPAN = 30 - 2 * 6  # balcony rail between two bridge openings
+BAL_GLASS = module("BalconyGlass", lambda bm: sector(bm, R - 0.4, R + 0.2, 0, RAIL_SPAN, 0, 4.5, 6))
+BAL_RAIL = module("BalconyRail", lambda bm: sector(bm, R - 1, R + 1.2, 0, RAIL_SPAN, 0, 1.6, 6), bevel=0.5, smooth=True)
+POST = module("Post", lambda bm: cube(bm, 0, 0, 3.5, 2.6, 2.6, 7), bevel=0.5)
+FINIAL = module("Finial", lambda bm: ball(bm, 1.6), smooth=True)
+WALL = module("Block", lambda bm: cube(bm, 0, 0, 0, 1, 1, 1))
 
 
-def glass_door(bm):
-    half = math.degrees(math.asin(7 / R))
-    sector(bm, R - 0.6, R, 0, 15 - half, 0, GLASS_H, 4)
-    sector(bm, R - 0.6, R, 15 + half, 30, 0, GLASS_H, 4)
-    sector(bm, R - 0.6, R, 15 - half, 15 + half, 12, GLASS_H, 2)
+def window_frame(bm):
+    cube(bm, 0, 0, 0, 10, 1.6, 1.4)
+    cube(bm, 0, 0, 13, 11, 1.8, 1.8)
+    cube(bm, -5, 0, 6.5, 1.4, 1.6, 13)
+    cube(bm, 5, 0, 6.5, 1.4, 1.6, 13)
+    cube(bm, 0, -0.2, 7.5, 0.8, 1.4, 11)
 
 
-PANE = module("GlassPane", lambda bm: sector(bm, R - 0.6, R, 0, 30, 0, GLASS_H, 8))
-PANE_DOOR = module("GlassPane_Door", glass_door)
-# pillar at every 30 deg: chunky bevelled post with a cap and a foot
+WINDOW_FRAME = module("WindowFrame", window_frame, bevel=0.3)
+WINDOW_GLASS = module("WindowGlass", lambda bm: cube(bm, 0, 0, 6.5, 9, 0.3, 12))
+SHUTTER = module("Shutter", lambda bm: cube(bm, 0, 0, 6.5, 4.6, 0.8, 13), bevel=0.3)
 
 
-def arch(bm):
-    # doorway frame centred on +X: two posts and a thick lintel with a keystone
-    for s in (-1, 1):
-        cube(bm, R + 0.4, s * 7.2, 6, 2.4, 2.4, 12)
-    cube(bm, R + 0.4, 0, 13, 2.6, 17, 2.4)
-    cube(bm, R + 1.2, 0, 13.6, 1.6, 4, 3.6)
+def roof_slab(bm):
+    # one side of the gable: from the ridge (x=0) down past the wall to the eave, pitched
+    L = HW + EAVE
+    prism(bm, [(0, 0), (-L, -L * PITCH), (-L, -L * PITCH - 3), (0, -3)], -(HD + EAVE), HD + EAVE)
 
 
-ARCH = module("DoorArch", arch, bevel=0.4)
-ARCH_KEY = module("DoorKeystone", lambda bm: cube(bm, R + 2.1, 0, 13.6, 0.4, 2.6, 2.4), bevel=0.15)
-# tube: glass shaft + teal rib rings every half floor
-TUBE_TOP = zf(3) + 20
-TUBE_GLASS = module("TubeGlass", lambda bm: tube_ring(bm, TUBE_R - 0.5, TUBE_R, BASE, TUBE_TOP), smooth=True)
-TUBE_RIB = module("TubeRib", lambda bm: tube_ring(bm, TUBE_R - 0.2, TUBE_R + 1, 0, 1.4), bevel=0.3, smooth=True)
-TUBE_COLLAR = module("TubeCollar", lambda bm: tube_ring(bm, TUBE_R, TUBE_R + 2.2, 0, 3), bevel=0.6, smooth=True)
-# underside: a tapered keel that seals the tower bottom, in stacked tiers
-# roof crown: battlement blocks between pillars + the tube cap + a star spire
-CAP_DOME = module("TubeCapDome", lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=12, radius=1), smooth=True)
+ROOF = module("RoofSlab", roof_slab, bevel=0.6)
+GABLE = module("Gable", lambda bm: prism(bm, [(-HW, 0), (HW, 0), (0, HW * PITCH)], -1, 1))
+L_B = HW + EAVE
+BARGE = module("Bargeboard", lambda bm: prism(bm, [(0, 0.6), (-L_B, -L_B * PITCH + 0.6), (-L_B, -L_B * PITCH - 3.4), (0, -3.4)], -1.2, 1.2), bevel=0.4)
+RIDGE_CAP = module("RidgeCap", lambda bm: bar(bm, 0, 0, -(HD + EAVE + 1), 2 * (HD + EAVE + 1), 2.2, 16), smooth=True)
+DIAL = module("Dial", lambda bm: bar(bm, 0, 0, -0.5, 1, 1, 48), bevel=0.15, smooth=True)
+TICK = module("Tick", lambda bm: cube(bm, 0, 0, 0, 1.6, 0.8, 4), bevel=0.2)
 
 
 def star(bm):
@@ -221,209 +242,141 @@ def star(bm):
     for k in range(10):
         a = math.pi / 2 + k * math.pi / 5
         r = 6 if k % 2 == 0 else 2.6
-        pts.append((r * math.cos(a), 0, r * math.sin(a)))
-    f = [bm.verts.new(p) for p in pts]
-    face = bm.faces.new(f)
-    r = bmesh.ops.extrude_face_region(bm, geom=[face])
-    bmesh.ops.translate(bm, vec=(0, 2, 0), verts=[e for e in r["geom"] if isinstance(e, bmesh.types.BMVert)])
-    bmesh.ops.translate(bm, vec=(0, -1, 0), verts=bm.verts[:])
+        pts.append((r * math.cos(a), r * math.sin(a)))
+    prism(bm, pts, -1, 1)
+
+
+def link(bm):
+    cube(bm, 0, 0, 0, 0.9, 2.8, 4.2)
 
 
 STAR = module("Star", star, bevel=0.5)
-
-# ---- crib pieces (D26: the HQ is a giant round crib that is still a building) ----
-def bar(bm, x, h, r=1.2):
-    c = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=r, radius2=r, depth=h)
-    bmesh.ops.translate(bm, vec=(x, 0, h / 2), verts=c["verts"])
-
-
-SLAT_H = GLASS_H - 2.8
-SLAT = module("CribSlat", lambda bm: bar(bm, R + 1.1, SLAT_H), bevel=0.5, smooth=True)
-SLAT_ROOF = module("CribSlat_Roof", lambda bm: bar(bm, R + 1.1, 7), bevel=0.5, smooth=True)
-RAIL_TOP = module("CribTopRail", lambda bm: sector(bm, R - 0.4, R + 2.8, 0, 30, 0, 2.8, 8), bevel=1.2, smooth=True)
-POST = module("CribPost", lambda bm: bar(bm, R + 1.4, FH, 2.6), bevel=0.8, smooth=True)
-BALL = module("Ball", lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=1), smooth=True)
-CROWN_H = 30
-CANOPY_R = 44
-
-
-def gore(bm):
-    """One 30-degree panel of the canopy: apex at the top, scalloped hem at the bottom."""
-    apex = bm.verts.new((0, 0, CROWN_H))
-    hem, mid = [], []
-    for k in range(9):
-        t = k / 8
-        a = math.radians(30 * t)
-        dip = 3.5 * math.sin(math.pi * t)  # each panel's hem droops in the middle: the scallop
-        hem.append(bm.verts.new((CANOPY_R * math.cos(a), CANOPY_R * math.sin(a), -dip)))
-        mid.append(bm.verts.new((CANOPY_R * 0.55 * math.cos(a), CANOPY_R * 0.55 * math.sin(a), CROWN_H * 0.62)))
-    for k in range(8):
-        bm.faces.new((hem[k], hem[k + 1], mid[k + 1], mid[k]))
-        bm.faces.new((mid[k], mid[k + 1], apex))
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.8)
-
-
-GORE = module("CanopyGore", gore, smooth=True)
-HEM = module("CanopyHemBall", lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=1.4), smooth=True)
-POLE = module("CanopyPole", lambda bm: bar(bm, 0, 1, 2.2), smooth=True)
-BASE_DRAWER = module("CribBase", lambda bm: tube_ring(bm, 0.01, R + 3, -10, 0, 64), bevel=1.6, smooth=True)
-
-
-def claw(bm):
-    """Baby monster footprint (idea 7): a pad and three toes, flat inlay facing +X."""
-
-    def disc(x, y, rx, ry):
-        c = bmesh.ops.create_cone(bm, cap_ends=True, segments=14, radius1=1, radius2=1, depth=0.2)
-        bmesh.ops.scale(bm, vec=(rx, ry, 1), verts=c["verts"])
-        bmesh.ops.translate(bm, vec=(x, y, 0.1), verts=c["verts"])
-
-    disc(0, 0, 1.3, 1.5)
-    for dy, dx in ((-1.3, 1.6), (0, 2.1), (1.3, 1.6)):
-        disc(dx, dy, 0.55, 0.5)
-
-
-CLAW = module("ClawPrint", claw, smooth=True)
-
+LINK = module("ChainLink", link, bevel=0.35)
+CONE_WEIGHT = module("PineconeWeight", lambda bm: ball(bm, 1, 16, 10), smooth=True)
+SCALE_RING = module("WeightRing", lambda bm: ring(bm, 0.01, 1, 0, 1, 32), bevel=0.15, smooth=True)
+TUBE_GLASS = module("TubeGlass", lambda bm: ring(bm, TUBE_R - 0.5, TUBE_R, BASE, WALL_TOP + 1, 48), smooth=True)
+F1_BOTTOM = module("F1_Bottom", lambda bm: prism(bm, [(-F1W, 0), (F1W, 0), (F1W * 0.45, -16), (-F1W * 0.45, -16)], -F1D, F1D), bevel=0.8)
 
 # ---- assembly ----
-def inst(me, coll, name, color, rz_deg=0.0, loc=(0, 0, 0), scale=(1, 1, 1), alpha=1.0):
-    o = bpy.data.objects.new(name, me)
-    coll.objects.link(o)
-    o.location = loc
-    o.rotation_euler = (0, 0, math.radians(rz_deg))
-    o.scale = scale
-    o.material_slots[0].link = "OBJECT"
-    o.material_slots[0].material = mat(color, alpha)
-    return o
+# Floor 2: the round carved shelf the clock stands on (walk-tested shape, untouched)
+g = group("F2_Shelf")
+for k in range(12):
+    a = k * 30
+    inst(SHELF_DECK, g, f"Shelf_Deck{k:02d}", CREAM if k % 2 else SHADE, a, (0, 0, zf(1)))
+    inst(SHELF_RIM, g, f"Shelf_Rim{k:02d}", KRAFT, a, (0, 0, zf(1)))
+    inst(SHELF_LIP, g, f"Shelf_Lip{k:02d}", WALNUT, a, (0, 0, zf(1)))
+    inst(CORBEL, g, f"Shelf_Corbel{k:02d}", WALNUT, a, (0, 0, zf(1) - 1))
+    inst(BAL_GLASS, g, f"Balcony_Glass{k:02d}", GLASS, a + 21, (0, 0, zf(1) + 1), alpha=0.25)
+    inst(BAL_RAIL, g, f"Balcony_Rail{k:02d}", KRAFT, a + 21, (0, 0, zf(1) + 5.5))
+    for side in (-1, 1):
+        d = math.radians(15 + a + side * 6)
+        inst(POST, g, f"Balcony_Post{k:02d}{side}", WALNUT, 0, (R * math.cos(d), R * math.sin(d), zf(1) + 1))
+        inst(FINIAL, g, f"Balcony_Finial{k:02d}{side}", BUTTER, 0, (R * math.cos(d), R * math.sin(d), zf(1) + 9))
+
+# The clock house: Floor 2 + Floor 3 storeys, office windows with shutters
+g = group("House")
+H = WALL_TOP - zf(1)
+inst(WALL, g, "House_Walls", KRAFT, 0, (0, 0, zf(1) + H / 2), (2 * HW, 2 * HD, H))
+for zz in (zf(1) + 1, zf(2) - 1.5):
+    inst(WALL, g, f"House_Belt{zz}", WALNUT, 0, (0, 0, zz + 1), (2 * HW + 2.4, 2 * HD + 2.4, 3))
+for k in range(4):  # corner pilasters
+    sx, sy = (-1 if k < 2 else 1), (-1 if k % 2 else 1)
+    inst(WALL, g, f"House_Corner{k}", WALNUT, 0, (sx * HW, sy * HD, zf(1) + H / 2), (4, 4, H))
 
 
-def doors(i):
-    if i == 1:
-        return POD_DEGS
-    if i == 0:
-        return [DROP_DEG]
-    return []
-
-
-def angdiff(a, b):
-    return abs((a - b + 180) % 360 - 180)
-
-
-def claw_path(coll, tag, z, deg, r0, r1, color, step=6.5):
-    """Footprints walking outward along a radial line, alternating left and right."""
-    n = int((r1 - r0) / step)
-    a = math.radians(deg)
-    for k in range(n + 1):
-        r = r0 + k * step
-        side = 1.6 if k % 2 else -1.6
-        x = r * math.cos(a) - side * math.sin(a)
-        y = r * math.sin(a) + side * math.cos(a)
-        inst(CLAW, coll, f"{tag}_{k:02d}", color, deg, (x, y, z + 1))
-
-
-for i, th in enumerate(THEMES):
-    fc = bpy.data.collections.new(th["name"])
-    SHELL.children.link(fc)
-    z = zf(i)
-    tile = DECK_FULL_A if i == 0 else DECK_HOLE_A
-    for k in range(SEG):
-        inst(SLAB_FULL if i == 0 else SLAB_HOLE, fc, f"{th['name']}_Slab{k:02d}", SHADE, k * 30, (0, 0, z))
-    for k in range(SEG * 2):
-        inst(tile, fc, f"{th['name']}_Deck{k:02d}", th["floor"][k % 2], k * 15, (0, 0, z))
-    roof = i == 3
-    top = z + (8 if roof else GLASS_H)
-    for k in range(SEG):
-        a = k * 30
-        inst(BAND, fc, f"{th['name']}_Band{k:02d}", th["band"], a, (0, 0, z - 1.5))
-        inst(LIP, fc, f"{th['name']}_Lip{k:02d}", th["lip"], a, (0, 0, z - 1.5))
-        inst(INLAY, fc, f"{th['name']}_Inlay{k:02d}", th["inlay"], a, (0, 0, z + 1))
-        inst(RAIL_TOP, fc, f"{th['name']}_TopRail{k:02d}", th["band"], a, (0, 0, top - 1.8))
-        # corner posts run the full storey; on the roof they stop short and wear the big finials
-        if roof:
-            inst(POST, fc, f"Roof_Post{k:02d}", CREAM, a, (0, 0, z + 1), (1, 1, 10 / FH))
-            ar = math.radians(a)
-            inst(BALL, fc, f"Roof_Finial{k:02d}", BUTTER, 0, ((R + 1.4) * math.cos(ar), (R + 1.4) * math.sin(ar), z + 13.5), (4, 4, 4))
-        else:
-            inst(POST, fc, f"{th['name']}_Post{k:02d}", CREAM, a, (0, 0, z + 1))
-            door = (a + 15) in doors(i)
-            inst(PANE_DOOR if door else PANE, fc, f"{th['name']}_Glass{k:02d}", GLASS, a, (0, 0, z + 1), alpha=0.18)
-            if door:
-                frame = RED if i == 0 else th["band"]
-                inst(ARCH, fc, f"{th['name']}_Arch{k:02d}", frame, a + 15, (0, 0, z + 1))
-                inst(ARCH_KEY, fc, f"{th['name']}_Key{k:02d}", BUTTER, a + 15, (0, 0, z + 1))
-    # slats every 4.5 deg, leaving room for the posts and the doorways
-    for k in range(80):
-        a = k * 4.5
-        if angdiff(a, round(a / 30) * 30) < 3.5 or any(angdiff(a, d) < 7 for d in doors(i)):
+def windows(storey_z, face, count, skip=()):
+    """face: ('x', sign) or ('y', sign). Windows centred along the face."""
+    axis, sgn = face
+    span = 2 * (HD if axis == "x" else HW)
+    for n in range(count):
+        if n in skip:
             continue
-        inst(SLAT_ROOF if roof else SLAT, fc, f"{th['name']}_Slat{k:02d}", CREAM, a, (0, 0, z + 1))
-    # claw-print paths (idea 7): from the core ring to where each floor's players go
-    if i == 0:
-        claw_path(fc, "F1_ClawsDrop", z, DROP_DEG, CORE_R + 4, R - 6, INK)
-    elif i == 1:
-        for d in POD_DEGS:
-            claw_path(fc, f"F2_ClawsPod{d:03d}", z, d, CORE_R + 16, R - 6, INK)
-    elif i == 2:
-        claw_path(fc, "F3_ClawsJobs", z, 180, CORE_R + 4, R - 18, INK)
-    else:
-        claw_path(fc, "Roof_ClawsPad", z, 270, CORE_R + 4, 34, INK)
+        t = -span / 2 + span * (n + 0.5) / count
+        if axis == "y":
+            loc, rz = (t, sgn * (HD + 0.6), storey_z), 0
+        else:
+            loc, rz = (sgn * (HW + 0.6), t, storey_z), 90
+        tag = f"Win_{axis}{sgn}_{storey_z}_{n}"
+        inst(WINDOW_GLASS, g, tag + "_G", GLASS, rz, loc, alpha=0.45)
+        inst(WINDOW_FRAME, g, tag + "_F", WALNUT, rz, loc)
+        for s in (-1, 1):
+            off = 8 * s
+            sl = (loc[0] + (off if axis == "y" else 0), loc[1] + (off if axis == "x" else 0), loc[2])
+            inst(SHUTTER, g, f"{tag}_S{s}", TEAL, rz, sl)
 
-core = bpy.data.collections.new("Core")
-SHELL.children.link(core)
-inst(TUBE_GLASS, core, "Tube_Glass", GLASS, alpha=0.3)
-for k in range(int((TUBE_TOP - BASE) / (FH / 2))):
-    zz = BASE + 4 + k * FH / 2
-    if any(abs(zz - zf(i)) < 3 for i in range(4)):
-        continue
-    inst(TUBE_RIB, core, f"Tube_Rib{k:02d}", TEAL, 0, (0, 0, zz))
-for i in range(4):
-    inst(TUBE_COLLAR, core, f"Tube_Collar_F{i + 1}", THEMES[i]["band"], 0, (0, 0, zf(i) + 1))
-inst(TUBE_COLLAR, core, "Tube_TopCollar", RED, 0, (0, 0, TUBE_TOP - 1))
-inst(CAP_DOME, core, "Tube_CapDome", RED, 0, (0, 0, TUBE_TOP + 1), (TUBE_R + 2, TUBE_R + 2, 6))
-# canopy: a crib canopy on a pole rising out of the tube, panels alternating teal and cream
-CZ = TUBE_TOP + 22
-inst(POLE, core, "Canopy_Pole", CREAM, 0, (0, 0, TUBE_TOP + 4), (1, 1, CZ + CROWN_H - TUBE_TOP - 4))
-for k in range(SEG):
-    inst(GORE, core, f"Canopy_Gore{k:02d}", TEAL if k % 2 else CREAM, k * 30, (0, 0, CZ))
+
+for zz in (zf(1) + 6, zf(2) + 6):
+    windows(zz, ("y", 1), 5)
+    windows(zz, ("x", -1), 4)
+    windows(zz, ("x", 1), 4)
+windows(zf(1) + 6, ("y", -1), 5, skip=(2,))  # front: main doors in the middle on Floor 2
+inst(WALL, g, "House_FrontDoor", TEALD, 0, (0, -(HD + 0.8), zf(1) + 9), (14, 1, 16))
+inst(WALL, g, "House_FrontDoorFrame", WALNUT, 0, (0, -(HD + 1), zf(1) + 17.5), (18, 1.6, 2.4))
+
+# Clock face on the front, Floor 3 storey
+CZ = zf(2) + 13
+FRONT = -(HD)
+inst(DIAL, g, "Clock_Bezel", WALNUT, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 1, CZ), scale=(21, 21, 2))
+inst(DIAL, g, "Clock_Face", CREAM, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 2.4, CZ), scale=(18, 18, 1))
+for k in range(12):
     a = math.radians(k * 30)
-    inst(HEM, core, f"Canopy_HemBall{k:02d}", BUTTER, 0, (CANOPY_R * math.cos(a), CANOPY_R * math.sin(a), CZ - 1.5))
-inst(BALL, core, "Canopy_Top", BUTTER, 0, (0, 0, CZ + CROWN_H + 1), (3.5, 3.5, 3.5))
-inst(STAR, core, "Canopy_Star", BUTTER, 0, (0, 0, CZ + CROWN_H + 10))
-# base: the crib's chunky bottom drawer with big bun feet, floating on the clouds
-inst(BASE_DRAWER, core, "Crib_Base", TEAL, 0, (0, 0, BASE - 2.5))
-for k in range(6):
-    a = math.radians(k * 60 + 30)
-    inst(BALL, core, f"Crib_Foot{k}", KRAFT, 0, ((R - 14) * math.cos(a), (R - 14) * math.sin(a), BASE - 15), (11, 11, 8))
+    big = k % 3 == 0
+    inst(TICK, g, f"Clock_Tick{k:02d}", INK, rot=(0, a, 0), loc=(15 * math.sin(a), FRONT - 3.1, CZ + 15 * math.cos(a)), scale=(1.6 if big else 1, 1, 1.2 if big else 0.7))
+inst(WALL, g, "Clock_HandHour", INK, rot=(0, math.radians(60), 0), loc=(4.3, FRONT - 3.5, CZ + 2.5), scale=(1.8, 0.6, 10))
+inst(WALL, g, "Clock_HandMinute", INK, rot=(0, math.radians(-10), 0), loc=(-1.1, FRONT - 3.9, CZ + 6.5), scale=(1.2, 0.6, 14))
+inst(DIAL, g, "Clock_Pin", BUTTER, rot=(math.radians(90), 0, 0), loc=(0, FRONT - 4.3, CZ), scale=(1.8, 1.8, 1.2))
 
-# Hero sign on the roof: big extruded letters on a kraft board, facing south (the arrival view).
-sign = bpy.data.collections.new("Sign")
-SHELL.children.link(sign)
-SY, SZ = -30, zf(3) + 1 + 20
-board = module("SignBoard", lambda bm: cube(bm, 0, 0, 0, 92, 3, 16), bevel=1.6)
-inst(board, sign, "Sign_Board", INK, 0, (0, SY + 1, SZ))
-inst(board, sign, "Sign_Face", KRAFT, 0, (0, SY, SZ), (0.96, 0.6, 0.86))
-for k, x in enumerate((-30, 30)):
-    inst(POST, sign, f"Sign_Leg{k}", INK, -90, (x, SY + 1 + R + 1.4, zf(3) + 1), (1, 1, 0.75))
-bpy.ops.object.text_add(location=(0, SY - 2.2, SZ - 4.5), rotation=(math.radians(90), 0, 0))
-t = bpy.context.object
-t.data.body = "CLOUD POST"
-t.data.align_x = "CENTER"
-t.data.size = 11
-t.data.extrude = 1.2
-t.data.bevel_depth = 0.35
-t.data.bevel_resolution = 2
-for c in t.users_collection:
-    c.objects.unlink(t)
-sign.objects.link(t)
-t.name = "Sign_Letters"
-t.data.materials.append(mat(RED))
-t2 = t.copy()
-t2.data = t.data.copy()
-t2.data.materials.clear()
-t2.data.materials.append(mat(INK))
-t2.location = (0.5, SY - 1.2, SZ - 5.1)
-sign.objects.link(t2)
-t2.name = "Sign_LettersShadow"
+# Roof: steep gable, ridge front-to-back, carved bargeboards, cuckoo door + stork balcony
+g = group("Roof")
+inst(ROOF, g, "Roof_Left", TEAL, 0, (0, 0, RIDGE + 3))
+inst(ROOF, g, "Roof_Right", TEAL, 180, (0, 0, RIDGE + 3))
+inst(RIDGE_CAP, g, "Roof_Ridge", RED, rot=(math.radians(90), 0, 0), loc=(0, 0, RIDGE + 2.5))
+for yy, tag in ((-HD, "Front"), (HD, "Back")):
+    inst(GABLE, g, f"Gable_{tag}", KRAFT, 0, (0, yy, WALL_TOP))
+    out = -1 if yy < 0 else 1
+    for side in (0, 180):
+        inst(BARGE, g, f"Barge_{tag}{side}", RED, side, (0, yy + out * (EAVE + 0.5), RIDGE + 3.4))
+inst(WALL, g, "Gable_Beam", WALNUT, 0, (0, FRONT - 1, WALL_TOP + 1), (2 * HW + 4, 2.2, 3))
+DZ = WALL_TOP + 9
+inst(WALL, g, "Cuckoo_Door", TEALD, 0, (0, FRONT - 1.2, DZ + 7), (14, 1, 14))
+for s in (-1, 1):
+    inst(WALL, g, f"Cuckoo_DoorLeaf{s}", BUTTER, s * 25, (s * 9.5, FRONT - 4, DZ + 7), (6.5, 0.8, 13))
+inst(WALL, g, "Cuckoo_Balcony", WALNUT, 0, (0, FRONT - 9, DZ - 0.5), (30, 18, 2.4))
+inst(WALL, g, "Cuckoo_BalconyRail", KRAFT, 0, (0, FRONT - 17.5, DZ + 3), (30, 1.4, 1.4))
+for k in range(7):
+    inst(POST, g, f"Cuckoo_Spindle{k}", KRAFT, 0, (-14 + k * 28 / 6, FRONT - 17.5, DZ + 0.7), (0.5, 0.5, 0.33))
+inst(STAR, g, "Roof_Star", BUTTER, 0, loc=(0, FRONT - EAVE - 2, RIDGE + 11))
+
+# Floor 1: the clock's lower box, hanging under the shelf, tapering into a carved bottom
+g = group("F1_Box")
+inst(WALL, g, "F1_Walls", KRAFT, 0, (0, 0, zf(0) + 12), (2 * F1W, 2 * F1D, 26))
+inst(WALL, g, "F1_Belt", WALNUT, 0, (0, 0, zf(0) + 1), (2 * F1W + 2.4, 2 * F1D + 2.4, 3))
+inst(F1_BOTTOM, g, "F1_TaperedBottom", WALNUT, 0, (0, 0, zf(0) - 0.5))
+for n in range(4):
+    x = -F1W + 2 * F1W * (n + 0.5) / 4
+    for sgn in (-1, 1):
+        loc = (x, sgn * (F1D + 0.6), zf(0) + 4)
+        inst(WINDOW_GLASS, g, f"F1_Win{n}{sgn}_G", GLASS, 0, loc, alpha=0.45)
+        inst(WINDOW_FRAME, g, f"F1_Win{n}{sgn}_F", WALNUT, 0, loc)
+
+# Hanging below: two chains with pinecone weights + the pendulum
+g = group("Hangers")
+HZ = zf(0) - 16.5
+for x, length in ((-16, 62), (16, 88)):
+    n = int(length / 3.6)
+    for k in range(n):
+        inst(LINK, g, f"Chain{x}_{k:02d}", BUTTER if k % 2 else ORANGE, 90 * (k % 2), (x, 0, HZ - 2.1 - k * 3.6))
+    wz = HZ - length - 13
+    inst(CONE_WEIGHT, g, f"Weight{x}", WALNUT, 0, (x, 0, wz), (5.5, 5.5, 13))
+    for j, (dz, rr) in enumerate(((7, 5.2), (0, 6), (-7, 4.6))):
+        inst(SCALE_RING, g, f"Weight{x}_Ring{j}", ORANGE, 0, (x, 0, wz + dz), (rr, rr, 1.4))
+    inst(FINIAL, g, f"Weight{x}_Cap", ORANGE, 0, (x, 0, wz + 13.5), (1.4, 1.4, 1.2))
+inst(WALL, g, "Pendulum_Rod", ORANGE, 0, (0, 0, HZ - 26), (1.4, 1.4, 52))
+inst(DIAL, g, "Pendulum_Bob", ORANGE, rot=(math.radians(90), 0, 0), loc=(0, 0, HZ - 58), scale=(11, 11, 2))
+inst(DIAL, g, "Pendulum_BobInset", BUTTER, rot=(math.radians(90), 0, 0), loc=(0, -1.2, HZ - 58), scale=(8, 8, 1))
+
+g = group("Core")
+inst(TUBE_GLASS, g, "Tube_Glass", GLASS, alpha=0.3)
 
 print("RESULT kit", len(KIT.objects), "modules,", sum(len(c.objects) for c in SHELL.children), "placed")
 
@@ -435,28 +388,24 @@ if HEADLESS:
     world.use_nodes = True
     nt = world.node_tree
     bg = nt.nodes["Background"]
-    grad = nt.nodes.new("ShaderNodeTexGradient")
     coord = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    mr = nt.nodes.new("ShaderNodeMapRange")
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     nt.links.new(coord.outputs["Generated"], sep.inputs[0])
-    nt.links.new(coord.outputs["Generated"], sep.inputs[0])
+    mr.inputs["From Min"].default_value = -1
+    mr.inputs["From Max"].default_value = 1
+    nt.links.new(sep.outputs[2], mr.inputs["Value"])
+    nt.links.new(mr.outputs[0], ramp.inputs[0])
     cr = ramp.color_ramp
     cr.elements[0].position = 0.0
     cr.elements[0].color = srgb("#8FD3FF")
     cr.elements[1].position = 1.0
     cr.elements[1].color = srgb("#5AA9FF")
     for pos, col in ((0.42, "#FFF4E0"), (0.5, "#FFD9B0"), (0.62, "#8FD3FF")):
-        e = cr.elements.new(pos)
-        e.color = srgb(col)
-    mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.inputs["From Min"].default_value = -1
-    mr.inputs["From Max"].default_value = 1
-    nt.links.new(sep.outputs[2], mr.inputs["Value"])
-    nt.links.new(mr.outputs[0], ramp.inputs[0])
+        cr.elements.new(pos).color = srgb(col)
     nt.links.new(ramp.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = 1.0
-    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(62), 0, math.radians(-40)))
+    bpy.ops.object.light_add(type="SUN", rotation=(math.radians(58), 0, math.radians(-35)))
     sun = bpy.context.object
     sun.data.energy = 3.5
     sun.data.color = srgb("#FFE3A3")[:3]
@@ -466,8 +415,8 @@ if HEADLESS:
     scene.view_settings.view_transform = "Standard"
     for k in range(30):
         a = k * 2.399
-        r = 160 + (k * 53) % 420
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, location=(r * math.cos(a), r * math.sin(a), 60 + (k % 3) * 10))
+        r = 170 + (k * 53) % 420
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, location=(r * math.cos(a), r * math.sin(a), 40 + (k % 3) * 10))
         c = bpy.context.object
         c.scale = (55, 40, 14)
         bpy.ops.object.shade_smooth()
@@ -485,8 +434,8 @@ if HEADLESS:
         scene.render.filepath = os.path.join(OUT, name)
         bpy.ops.render.render(write_still=True)
 
-    shoot("hq_shell_hero.png", (-190, -360, 300), (0, 0, BASE + 50), 28)
-    shoot("hq_shell_low.png", (110, -250, BASE - 40), (0, 0, BASE + 40), 24)
-    shoot("hq_shell_eye.png", (0, -60, zf(1) + 6), (60, 40, zf(1) + 8), 18)
+    shoot("hq_shell_hero.png", (-230, -440, 330), (0, 0, 225), 28)
+    shoot("hq_shell_low.png", (140, -300, 170), (0, 0, 235), 24)
+    shoot("hq_shell_front.png", (0, -420, 240), (0, 0, 225), 26)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "hq_shell.blend"))
     print("RESULT ok")
