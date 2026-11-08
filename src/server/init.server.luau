@@ -23,7 +23,7 @@ local log = Logger.new("Server")
 
 -- Services whose init() others depend on. Data first: most services register a
 -- Data.onLoaded listener in their own init(). Policy next: Monetization asks it.
-local BOOT_ORDER = { "Data", "Policy", "Analytics", "Audio" }
+local BOOT_ORDER = { "Data", "Session", "Policy", "Analytics", "Audio" }
 
 type Module = { init: (() -> ())?, start: (() -> ())? }
 type Entry = { Name: string, Module: Module }

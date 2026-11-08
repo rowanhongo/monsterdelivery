@@ -496,3 +496,43 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
 - Big real windows (15 x 17.5) in hollow walls. Painted wood (Kraft walls, new Walnut trim)
   is allowed on the HQ. Colours and the golden-hour sky are approved.
 - Shell first: furniture, leaderboards, racks and counters come later.
+
+## D28 — The core loop greyboxed end to end; the HQ sits 700 up (2026-11-08)
+
+- **World height.** The HQ's pivot (its Blender origin) is at Y 500, so Floor 1 stands about
+  700 studs up. The islands sit at Y 0, below the user's cloud sheets (about Y 320), so the
+  Drop falls through the clouds. A sky-blue floor at Y -400 (5 x 5 tiles of 2048) means
+  looking down shows sky, not a baseplate. The baseplate is parked in ServerStorage.
+  Numbers: `config/WorldLayout`.
+- **Clouds read the same from above and below.** The user's cloud Beams had
+  LightInfluence 0.1 and showed the grey baseplate through them. They are now
+  LightInfluence 0, a little LightEmission, cream white, over the sky floor.
+- **The loop, as a first-time player plays it:**
+  1. Spawn in your Cloud Pod.
+  2. Walk the bridge to the Floor 2 egg counter; the first egg is free.
+  3. Put it in your incubator and let it warm for 10 s.
+  4. Press **E** to hatch: Minto, always, for the first hatch.
+  5. Pick the baby up from the crib.
+  6. Take the tube to Floor 1 and pick a house on the Route Board.
+  7. On the Drop hatch, "Shout: Sweet Town!": a scripted fall to the island.
+  8. Cross 15 lanes (safe lanes are the checkpoints; a car hit = 2 s dizzy and back to the
+     last safe lane).
+  9. Deliver at the door: grade = time / T, Tips = species Tips x grade.
+  10. The stork flies you home to your pod.
+  A guide banner and a line to the target lead every step (`config/IntroSteps`).
+- **Greybox rules.** Parts only, but final bible colours (`util/Greybox`). Eggs and babies
+  are spheres. Pods are part-built (52 x 52 deck, rim, bridge, incubator, crib, spawn pad,
+  Station Board). State lives in `Session` for the visit only; the Data service takes it
+  over when the loop is final.
+- **One system per module.** The modules are Session, Carry, Station (pods), EggShop,
+  Incubator, Crib, RouteZone (island and lanes), RouteRun (board, Drop, run, deliver,
+  stork) and Sky on the server, plus Tutorial, Hud, RunHud and Stamp on the client.
+- **Cars are data, driven on every client** from the shared server clock, so traffic agrees
+  without server streaming. Car hits are reported by the client (greybox trust); AntiCheat
+  checks them later.
+- **Greybox shortcuts to replace.**
+  - One fixed lane layout per island; the seeded generator replaces it.
+  - Warm times are 10 s (tutorial) and 20 s (the rest).
+  - The board lists 3 houses.
+  - The Drop and the stork are tweens.
+  - FallGuard skips runners, and RouteRun returns island fallers to the start lane.

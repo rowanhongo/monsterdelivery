@@ -47,6 +47,12 @@ local remotes: { [string]: Kind } = {
 	-- checks the rider is standing in the tube before carrying them.
 	TubeMenuOpened = "Event",
 	RideTube = "Event",
+
+	-- RouteRun (greybox loop, D28): server -> runner `RunStarted(T: number)` on landing and
+	-- `RunFinished(result: table)` at the door; client -> server `RouteHit()` when a car hits.
+	RunStarted = "Event",
+	RunFinished = "Event",
+	RouteHit = "Event",
 }
 Definitions.Remotes = remotes
 

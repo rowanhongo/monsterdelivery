@@ -12,6 +12,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
+local WorldLayout = require(ReplicatedStorage.Shared.config.WorldLayout)
 
 local log = Logger.new("Sky")
 
@@ -59,6 +60,27 @@ function Sky.init()
 		Glare = 0.15,
 		Haze = 0.6,
 	})
+	-- a sky-blue floor far below: looking down through the clouds shows sky, not a baseplate
+	local old = workspace:FindFirstChild("SkyFloor")
+	if old then
+		old:Destroy()
+	end
+	local floor = Instance.new("Folder")
+	floor.Name = "SkyFloor"
+	for i = -2, 2 do
+		for j = -2, 2 do -- 5 x 5 tiles of the 2048 part limit: sky to the horizon
+			local p = Instance.new("Part")
+			p.Name = "Tile"
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			p.CastShadow = false
+			p.Material = Enum.Material.SmoothPlastic
+			p.Color = Color3.fromRGB(143, 211, 255) -- the sky's horizon blue (#8FD3FF)
+			p.Size = Vector3.new(2048, 1, 2048)
+			p.Position = Vector3.new(i * 2048, WorldLayout.SKY_FLOOR_Y, j * 2048)
+			p.Parent = floor
+		end
+	end
+	floor.Parent = workspace
 	log:debug("applied")
 end
 

@@ -36,7 +36,12 @@ function FallGuard.start()
 		for _, player in Players:GetPlayers() do
 			local root = player.Character
 				and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			if root and not root.Anchored and root.Position.Y < floorY then
+			if
+				root
+				and not root.Anchored
+				and not player:GetAttribute("InRun")
+				and root.Position.Y < floorY
+			then
 				root.AssemblyLinearVelocity = Vector3.zero
 				root.CFrame = CFrame.new(spawnAt)
 				log:info("returned to HQ", { player = player.UserId })

@@ -31,18 +31,18 @@ local pivot: CFrame? = nil
 local function floorStand(floor: number): Vector3
 	local f = HqLayout.FLOORS[floor]
 	-- just outside the doorway (the shaft itself is open, you would fall), feet on the tiles (R6 root sits 3 above the feet)
-	local p = assert(pivot)
+	local p = assert(pivot, "tube has no HQ pivot")
 	return HqLayout.world(p, 0, -(HqLayout.TUBE_RADIUS + 5), f.Z + HqLayout.TILE_TOP + 3)
 end
 
 local function centreAt(floor: number): Vector3
 	local f = HqLayout.FLOORS[floor]
-	return HqLayout.world(assert(pivot), 0, 0, f.Z + HqLayout.TILE_TOP + 3)
+	return HqLayout.world(assert(pivot, "tube has no HQ pivot"), 0, 0, f.Z + HqLayout.TILE_TOP + 3)
 end
 
 -- Which floor the root is standing on, if it is inside (or right at) the tube.
 local function floorInTube(root: BasePart): number?
-	local p = assert(pivot)
+	local p = assert(pivot, "tube has no HQ pivot")
 	local here = p:PointToObjectSpace(root.Position) -- (-x, z, y) in Blender terms
 	if math.sqrt(here.X * here.X + here.Z * here.Z) > HqLayout.TUBE_RADIUS + REACH then
 		return nil
@@ -69,7 +69,7 @@ local function ride(player: Player, floor: number)
 		return
 	end
 	riding[player] = true
-	local p = assert(pivot)
+	local p = assert(pivot, "tube has no HQ pivot")
 	local face = HqLayout.world(p, 0, -100, 0) - HqLayout.world(p, 0, 0, 0) -- toward the doorway
 	local start, top = centreAt(from), centreAt(floor)
 	local look = Vector3.new(face.X, 0, face.Z).Unit
