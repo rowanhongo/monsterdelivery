@@ -53,8 +53,8 @@ If Connect says "Couldn't connect", check that the server is up:
 curl http://localhost:34873/api/rojo
 ```
 
-The place is not published yet, so Studio reports place ID 0. `default.project.json` has no
-`servePlaceIds` lock. Add the place ID there once the place is published.
+The place ID is 71845290407003. `default.project.json` locks Rojo to it with `servePlaceIds`
+(D18), so Rojo refuses to sync into any other place.
 
 ## Layout
 

@@ -340,3 +340,8 @@ bodies, heads, ears, horns, tails, eyes, and patterns.
 
   A pod grows outward, away from the tower, so its bridge entrance never moves. The pod
   slots are spaced to fit XL from the start, so nothing ever overlaps.
+
+## D18 — Place published: servePlaceIds locked (2026-11-08)
+
+The Monster Delivery place ID is **71845290407003**. `default.project.json` sets
+`servePlaceIds` to it, so Rojo refuses to sync this project into any other place.

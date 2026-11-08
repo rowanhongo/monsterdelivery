@@ -1,6 +1,9 @@
 {
   "name": "monster-delivery",
 
+  // Rojo only syncs into the Monster Delivery place (D18).
+  "servePlaceIds": [71845290407003],
+
   // Rojo 7.4+: with legacy scripts off, `*.server.luau` becomes a Script with
   // RunContext = Server and `*.client.luau` a Script with RunContext = Client. That is
   // what lets the one client Script live in ReplicatedStorage (a RunContext=Client
