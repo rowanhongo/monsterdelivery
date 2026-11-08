@@ -465,3 +465,17 @@ The user chose option 1. Reasons:
 
 **Verified in Play:** standing where the hatches were holds you on Floors 2, 3 and the Roof,
 and the updraft menu still opens.
+
+## D26: Cloud Post HQ is a giant round crib that is still a building (2026-11-08)
+
+- The HQ shell reads as a round crib from any island: cream slats all round each floor (glass
+  behind them, so nobody falls), chunky top rails in each floor's colour, full-height corner posts
+  with big butter ball finials on the roof, a teal-and-cream crib canopy on a pole rising out of
+  the tube (star on top), and a teal crib base with kraft bun feet under the tower.
+- Gender neutral: no pink anywhere on the HQ. Floor colours are Mailroom teal, Hatchery green
+  (`#6CCB5F`), Jobs and Gear blue, Roof red.
+- Inside: three-toed baby monster claw prints in Ink Plum lead from the core ring to where each
+  floor's players go (Drop chute, pod bridges, Job Board, stork pad).
+- No Baby Corp language (blocks, bottle tower, pacifier, rainbow arch).
+- Built as a modular kit (`tools/blender/hq_kit.py`): every piece is one shared mesh; floor looks
+  are one row in `THEMES`.

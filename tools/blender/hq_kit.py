@@ -35,12 +35,12 @@ DROP_DEG = 270
 # ---- colour bible ----
 INK, CREAM, SHADE, KRAFT = "#3B2A4A", "#FFF4E0", "#F3DFC1", "#E8B67A"
 RED, TEAL, TEALD, BUTTER = "#E8505B", "#2BB3A3", "#1F8C80", "#FFD45C"
-BLUE, PINK, PURPLE, ORANGE, GLASS = "#5AA9FF", "#FF6FA8", "#A877FF", "#FFB23F", "#BFEFFF"
+BLUE, GREEN, ORANGE, GLASS = "#5AA9FF", "#6CCB5F", "#FFB23F", "#BFEFFF"
 
 # One row per floor: change a floor's look here only.
 THEMES = [
     {"name": "F1_Mailroom", "band": TEAL, "lip": INK, "pillar": CREAM, "cap": TEAL, "floor": (CREAM, SHADE), "inlay": TEAL},
-    {"name": "F2_Hatchery", "band": PINK, "lip": INK, "pillar": CREAM, "cap": PINK, "floor": (CREAM, SHADE), "inlay": PINK},
+    {"name": "F2_Hatchery", "band": GREEN, "lip": INK, "pillar": CREAM, "cap": GREEN, "floor": (CREAM, SHADE), "inlay": GREEN},
     {"name": "F3_JobsGear", "band": BLUE, "lip": INK, "pillar": CREAM, "cap": BLUE, "floor": (CREAM, SHADE), "inlay": BLUE},
     {"name": "Roof", "band": RED, "lip": INK, "pillar": CREAM, "cap": BUTTER, "floor": (KRAFT, "#D9A266"), "inlay": RED},
 ]
@@ -194,9 +194,6 @@ def glass_door(bm):
 PANE = module("GlassPane", lambda bm: sector(bm, R - 0.6, R, 0, 30, 0, GLASS_H, 8))
 PANE_DOOR = module("GlassPane_Door", glass_door)
 # pillar at every 30 deg: chunky bevelled post with a cap and a foot
-PILLAR = module("Pillar", lambda bm: cube(bm, R + 1.4, 0, GLASS_H / 2, 4.5, 5, GLASS_H), bevel=1.0)
-PILLAR_CAP = module("PillarCap", lambda bm: cube(bm, R + 1.6, 0, 1.2, 6, 6.5, 2.4), bevel=0.8)
-PILLAR_FOOT = module("PillarFoot", lambda bm: cube(bm, R + 1.6, 0, 1.2, 6, 6.5, 2.4), bevel=0.8)
 
 
 def arch(bm):
@@ -215,18 +212,8 @@ TUBE_GLASS = module("TubeGlass", lambda bm: tube_ring(bm, TUBE_R - 0.5, TUBE_R, 
 TUBE_RIB = module("TubeRib", lambda bm: tube_ring(bm, TUBE_R - 0.2, TUBE_R + 1, 0, 1.4), bevel=0.3, smooth=True)
 TUBE_COLLAR = module("TubeCollar", lambda bm: tube_ring(bm, TUBE_R, TUBE_R + 2.2, 0, 3), bevel=0.6, smooth=True)
 # underside: a tapered keel that seals the tower bottom, in stacked tiers
-def keel(bm):
-    r = bmesh.ops.create_cone(bm, cap_ends=True, segments=64, radius1=8, radius2=R - 2, depth=46)
-    bmesh.ops.translate(bm, vec=(0, 0, -25), verts=r["verts"])
-
-
-KEEL = module("Keel", keel, bevel=1.5, smooth=True)
-KEEL_RING = module("KeelRing", lambda bm: tube_ring(bm, 0.01, 1, 0, 2.2, 64), bevel=0.6, smooth=True)
-KEEL_TIP = module("KeelTip", lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=1), smooth=True)
 # roof crown: battlement blocks between pillars + the tube cap + a star spire
-MERLON = module("Merlon", lambda bm: cube(bm, R + 0.5, 0, 2.5, 3.5, 7, 5), bevel=0.8)
 CAP_DOME = module("TubeCapDome", lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=12, radius=1), smooth=True)
-SPIRE = module("Spire", lambda bm: bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=3, radius2=0.6, depth=24), bevel=0.0, smooth=True)
 
 
 def star(bm):
@@ -244,6 +231,60 @@ def star(bm):
 
 STAR = module("Star", star, bevel=0.5)
 
+# ---- crib pieces (D26: the HQ is a giant round crib that is still a building) ----
+def bar(bm, x, h, r=1.2):
+    c = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=r, radius2=r, depth=h)
+    bmesh.ops.translate(bm, vec=(x, 0, h / 2), verts=c["verts"])
+
+
+SLAT_H = GLASS_H - 2.8
+SLAT = module("CribSlat", lambda bm: bar(bm, R + 1.1, SLAT_H), bevel=0.5, smooth=True)
+SLAT_ROOF = module("CribSlat_Roof", lambda bm: bar(bm, R + 1.1, 7), bevel=0.5, smooth=True)
+RAIL_TOP = module("CribTopRail", lambda bm: sector(bm, R - 0.4, R + 2.8, 0, 30, 0, 2.8, 8), bevel=1.2, smooth=True)
+POST = module("CribPost", lambda bm: bar(bm, R + 1.4, FH, 2.6), bevel=0.8, smooth=True)
+BALL = module("Ball", lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=12, radius=1), smooth=True)
+CROWN_H = 30
+CANOPY_R = 44
+
+
+def gore(bm):
+    """One 30-degree panel of the canopy: apex at the top, scalloped hem at the bottom."""
+    apex = bm.verts.new((0, 0, CROWN_H))
+    hem, mid = [], []
+    for k in range(9):
+        t = k / 8
+        a = math.radians(30 * t)
+        dip = 3.5 * math.sin(math.pi * t)  # each panel's hem droops in the middle: the scallop
+        hem.append(bm.verts.new((CANOPY_R * math.cos(a), CANOPY_R * math.sin(a), -dip)))
+        mid.append(bm.verts.new((CANOPY_R * 0.55 * math.cos(a), CANOPY_R * 0.55 * math.sin(a), CROWN_H * 0.62)))
+    for k in range(8):
+        bm.faces.new((hem[k], hem[k + 1], mid[k + 1], mid[k]))
+        bm.faces.new((mid[k], mid[k + 1], apex))
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.8)
+
+
+GORE = module("CanopyGore", gore, smooth=True)
+HEM = module("CanopyHemBall", lambda bm: bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=1.4), smooth=True)
+POLE = module("CanopyPole", lambda bm: bar(bm, 0, 1, 2.2), smooth=True)
+BASE_DRAWER = module("CribBase", lambda bm: tube_ring(bm, 0.01, R + 3, -10, 0, 64), bevel=1.6, smooth=True)
+
+
+def claw(bm):
+    """Baby monster footprint (idea 7): a pad and three toes, flat inlay facing +X."""
+
+    def disc(x, y, rx, ry):
+        c = bmesh.ops.create_cone(bm, cap_ends=True, segments=14, radius1=1, radius2=1, depth=0.2)
+        bmesh.ops.scale(bm, vec=(rx, ry, 1), verts=c["verts"])
+        bmesh.ops.translate(bm, vec=(x, y, 0.1), verts=c["verts"])
+
+    disc(0, 0, 1.3, 1.5)
+    for dy, dx in ((-1.3, 1.6), (0, 2.1), (1.3, 1.6)):
+        disc(dx, dy, 0.55, 0.5)
+
+
+CLAW = module("ClawPrint", claw, smooth=True)
+
+
 # ---- assembly ----
 def inst(me, coll, name, color, rz_deg=0.0, loc=(0, 0, 0), scale=(1, 1, 1), alpha=1.0):
     o = bpy.data.objects.new(name, me)
@@ -256,6 +297,30 @@ def inst(me, coll, name, color, rz_deg=0.0, loc=(0, 0, 0), scale=(1, 1, 1), alph
     return o
 
 
+def doors(i):
+    if i == 1:
+        return POD_DEGS
+    if i == 0:
+        return [DROP_DEG]
+    return []
+
+
+def angdiff(a, b):
+    return abs((a - b + 180) % 360 - 180)
+
+
+def claw_path(coll, tag, z, deg, r0, r1, color, step=6.5):
+    """Footprints walking outward along a radial line, alternating left and right."""
+    n = int((r1 - r0) / step)
+    a = math.radians(deg)
+    for k in range(n + 1):
+        r = r0 + k * step
+        side = 1.6 if k % 2 else -1.6
+        x = r * math.cos(a) - side * math.sin(a)
+        y = r * math.sin(a) + side * math.cos(a)
+        inst(CLAW, coll, f"{tag}_{k:02d}", color, deg, (x, y, z + 1))
+
+
 for i, th in enumerate(THEMES):
     fc = bpy.data.collections.new(th["name"])
     SHELL.children.link(fc)
@@ -265,24 +330,43 @@ for i, th in enumerate(THEMES):
         inst(SLAB_FULL if i == 0 else SLAB_HOLE, fc, f"{th['name']}_Slab{k:02d}", SHADE, k * 30, (0, 0, z))
     for k in range(SEG * 2):
         inst(tile, fc, f"{th['name']}_Deck{k:02d}", th["floor"][k % 2], k * 15, (0, 0, z))
+    roof = i == 3
+    top = z + (8 if roof else GLASS_H)
     for k in range(SEG):
         a = k * 30
         inst(BAND, fc, f"{th['name']}_Band{k:02d}", th["band"], a, (0, 0, z - 1.5))
         inst(LIP, fc, f"{th['name']}_Lip{k:02d}", th["lip"], a, (0, 0, z - 1.5))
         inst(INLAY, fc, f"{th['name']}_Inlay{k:02d}", th["inlay"], a, (0, 0, z + 1))
-        if i < 3:
-            door = (i == 1 and (a + 15) in POD_DEGS) or (i == 0 and a + 15 == DROP_DEG)
-            inst(PANE_DOOR if door else PANE, fc, f"{th['name']}_Glass{k:02d}", GLASS, a, (0, 0, z + 1), alpha=0.32)
-            inst(PILLAR, fc, f"{th['name']}_Pillar{k:02d}", th["pillar"], a, (0, 0, z + 1))
-            inst(PILLAR_CAP, fc, f"{th['name']}_PillarCap{k:02d}", th["cap"], a, (0, 0, z + GLASS_H - 1.5))
-            inst(PILLAR_FOOT, fc, f"{th['name']}_PillarFoot{k:02d}", INK, a, (0, 0, z + 2.5))
+        inst(RAIL_TOP, fc, f"{th['name']}_TopRail{k:02d}", th["band"], a, (0, 0, top - 1.8))
+        # corner posts run the full storey; on the roof they stop short and wear the big finials
+        if roof:
+            inst(POST, fc, f"Roof_Post{k:02d}", CREAM, a, (0, 0, z + 1), (1, 1, 10 / FH))
+            ar = math.radians(a)
+            inst(BALL, fc, f"Roof_Finial{k:02d}", BUTTER, 0, ((R + 1.4) * math.cos(ar), (R + 1.4) * math.sin(ar), z + 13.5), (4, 4, 4))
+        else:
+            inst(POST, fc, f"{th['name']}_Post{k:02d}", CREAM, a, (0, 0, z + 1))
+            door = (a + 15) in doors(i)
+            inst(PANE_DOOR if door else PANE, fc, f"{th['name']}_Glass{k:02d}", GLASS, a, (0, 0, z + 1), alpha=0.18)
             if door:
                 frame = RED if i == 0 else th["band"]
                 inst(ARCH, fc, f"{th['name']}_Arch{k:02d}", frame, a + 15, (0, 0, z + 1))
                 inst(ARCH_KEY, fc, f"{th['name']}_Key{k:02d}", BUTTER, a + 15, (0, 0, z + 1))
-        else:
-            inst(MERLON, fc, f"Roof_Merlon{k:02d}", RED, a + 15, (0, 0, z + 2))
-            inst(PILLAR_CAP, fc, f"Roof_Post{k:02d}", BUTTER, a, (0, 0, z + 2), (1, 1, 2.2))
+    # slats every 4.5 deg, leaving room for the posts and the doorways
+    for k in range(80):
+        a = k * 4.5
+        if angdiff(a, round(a / 30) * 30) < 3.5 or any(angdiff(a, d) < 7 for d in doors(i)):
+            continue
+        inst(SLAT_ROOF if roof else SLAT, fc, f"{th['name']}_Slat{k:02d}", CREAM, a, (0, 0, z + 1))
+    # claw-print paths (idea 7): from the core ring to where each floor's players go
+    if i == 0:
+        claw_path(fc, "F1_ClawsDrop", z, DROP_DEG, CORE_R + 4, R - 6, INK)
+    elif i == 1:
+        for d in POD_DEGS:
+            claw_path(fc, f"F2_ClawsPod{d:03d}", z, d, CORE_R + 16, R - 6, INK)
+    elif i == 2:
+        claw_path(fc, "F3_ClawsJobs", z, 180, CORE_R + 4, R - 18, INK)
+    else:
+        claw_path(fc, "Roof_ClawsPad", z, 270, CORE_R + 4, 34, INK)
 
 core = bpy.data.collections.new("Core")
 SHELL.children.link(core)
@@ -295,13 +379,21 @@ for k in range(int((TUBE_TOP - BASE) / (FH / 2))):
 for i in range(4):
     inst(TUBE_COLLAR, core, f"Tube_Collar_F{i + 1}", THEMES[i]["band"], 0, (0, 0, zf(i) + 1))
 inst(TUBE_COLLAR, core, "Tube_TopCollar", RED, 0, (0, 0, TUBE_TOP - 1))
-inst(CAP_DOME, core, "Tube_CapDome", RED, 0, (0, 0, TUBE_TOP + 1), (TUBE_R + 2, TUBE_R + 2, 8))
-inst(SPIRE, core, "Spire", CREAM, 0, (0, 0, TUBE_TOP + 18))
-inst(STAR, core, "Spire_Star", BUTTER, 0, (0, 0, TUBE_TOP + 36))
-inst(KEEL, core, "Keel", TEAL, 0, (0, 0, BASE - 1.5))
-for k, (zz, rr, col) in enumerate([(-8, 64, INK), (-20, 45, BUTTER), (-32, 27, INK)]):
-    inst(KEEL_RING, core, f"Keel_Ring{k}", col, 0, (0, 0, BASE + zz), (rr + 1.5, rr + 1.5, 1))
-inst(KEEL_TIP, core, "Keel_Tip", RED, 0, (0, 0, BASE - 48), (9, 9, 7))
+inst(CAP_DOME, core, "Tube_CapDome", RED, 0, (0, 0, TUBE_TOP + 1), (TUBE_R + 2, TUBE_R + 2, 6))
+# canopy: a crib canopy on a pole rising out of the tube, panels alternating teal and cream
+CZ = TUBE_TOP + 22
+inst(POLE, core, "Canopy_Pole", CREAM, 0, (0, 0, TUBE_TOP + 4), (1, 1, CZ + CROWN_H - TUBE_TOP - 4))
+for k in range(SEG):
+    inst(GORE, core, f"Canopy_Gore{k:02d}", TEAL if k % 2 else CREAM, k * 30, (0, 0, CZ))
+    a = math.radians(k * 30)
+    inst(HEM, core, f"Canopy_HemBall{k:02d}", BUTTER, 0, (CANOPY_R * math.cos(a), CANOPY_R * math.sin(a), CZ - 1.5))
+inst(BALL, core, "Canopy_Top", BUTTER, 0, (0, 0, CZ + CROWN_H + 1), (3.5, 3.5, 3.5))
+inst(STAR, core, "Canopy_Star", BUTTER, 0, (0, 0, CZ + CROWN_H + 10))
+# base: the crib's chunky bottom drawer with big bun feet, floating on the clouds
+inst(BASE_DRAWER, core, "Crib_Base", TEAL, 0, (0, 0, BASE - 2.5))
+for k in range(6):
+    a = math.radians(k * 60 + 30)
+    inst(BALL, core, f"Crib_Foot{k}", KRAFT, 0, ((R - 14) * math.cos(a), (R - 14) * math.sin(a), BASE - 15), (11, 11, 8))
 
 # Hero sign on the roof: big extruded letters on a kraft board, facing south (the arrival view).
 sign = bpy.data.collections.new("Sign")
@@ -311,7 +403,7 @@ board = module("SignBoard", lambda bm: cube(bm, 0, 0, 0, 92, 3, 16), bevel=1.6)
 inst(board, sign, "Sign_Board", INK, 0, (0, SY + 1, SZ))
 inst(board, sign, "Sign_Face", KRAFT, 0, (0, SY, SZ), (0.96, 0.6, 0.86))
 for k, x in enumerate((-30, 30)):
-    inst(PILLAR, sign, f"Sign_Leg{k}", INK, -90, (x, SY + 1 + R + 1.4, zf(3) + 1), (1, 1, 0.75))
+    inst(POST, sign, f"Sign_Leg{k}", INK, -90, (x, SY + 1 + R + 1.4, zf(3) + 1), (1, 1, 0.75))
 bpy.ops.object.text_add(location=(0, SY - 2.2, SZ - 4.5), rotation=(math.radians(90), 0, 0))
 t = bpy.context.object
 t.data.body = "CLOUD POST"
@@ -393,7 +485,7 @@ if HEADLESS:
         scene.render.filepath = os.path.join(OUT, name)
         bpy.ops.render.render(write_still=True)
 
-    shoot("hq_shell_hero.png", (-170, -330, 290), (0, 0, BASE + 35), 30)
+    shoot("hq_shell_hero.png", (-190, -360, 300), (0, 0, BASE + 50), 28)
     shoot("hq_shell_low.png", (110, -250, BASE - 40), (0, 0, BASE + 40), 24)
     shoot("hq_shell_eye.png", (0, -60, zf(1) + 6), (60, 40, zf(1) + 8), 18)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "hq_shell.blend"))
