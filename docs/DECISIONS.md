@@ -250,3 +250,17 @@ bodies, heads, ears, horns, tails, eyes, and patterns.
   accessory. Every Minto is a little different, but still clearly a Minto.
 
 **Tone:** fun, competitive and relaxing, like Fisch.
+
+## D14 — Rarity is per species; no per-hatch looks; Analytics is a core system; marketing plan (2026-11-08)
+
+- **Rarity is per species.** Every species has one fixed rarity (Minto is always Common),
+  the same as Adopt Me, Pet Simulator, Grow a Garden and Fisch. Variety comes from the
+  Shiny and Golden variants.
+- **No size or per-hatch look variation.** Babies are delivered, not kept, so variation would
+  not matter. The modular part kit from D13 is now only a fast way to build the 39 species.
+- **Analytics is a core system, built early.** It covers the funnel, D1 and D7 retention,
+  session length, where players quit, and purchases.
+- **The Drop, the stamp slam and the stork ride home must all be epic.** They are the
+  clip moments.
+- **Marketing plan:** `docs/MARKETING.md` (Hit Makers' five layers, including the Secret
+  Monster Hunt).
