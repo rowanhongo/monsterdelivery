@@ -41,6 +41,12 @@ local remotes: { [string]: Kind } = {
 	-- Audio: server -> clients, `SoundCue(soundId: string, params: table?)`. The server
 	-- only says what and where; each client plays it on its own SFX bus.
 	SoundCue = "Event",
+
+	-- Tube (HQ updraft): server -> owner `TubeMenuOpened(currentFloor: number)` when they use
+	-- the "Choose floor" prompt; client -> server `RideTube(floor: number)`, 1..4. The server
+	-- checks the rider is standing in the tube before carrying them.
+	TubeMenuOpened = "Event",
+	RideTube = "Event",
 }
 Definitions.Remotes = remotes
 
