@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Greybox = require(ReplicatedStorage.Shared.util.Greybox)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
+local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local WorldLayout = require(ReplicatedStorage.Shared.config.WorldLayout)
 local TownSpecies = require(ReplicatedStorage.Shared.content.species.town) :: any
@@ -101,6 +102,7 @@ local function wire(pod: any)
 			prompt.ActionText = "Place egg"
 			local sp = pickSpecies(inc.Rarity, inc.Tutorial)
 			Crib.add(player, pod, sp)
+			Net.fireAllClients("Confetti", pod.Incubator.Position + Vector3.new(0, 3, 0))
 			log:info("hatched", { player = player.UserId, species = sp.Id })
 		end
 	end)

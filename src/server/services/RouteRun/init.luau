@@ -70,7 +70,7 @@ end
 local function drop(player: Player)
 	local s = Session.get(player)
 	local root = rootOf(player)
-	local zone = RouteZone.get("town")
+	local zone = s and s.House and RouteZone.route("town", s.House)
 	if
 		s == nil
 		or root == nil
@@ -169,12 +169,15 @@ local function stork(player: Player)
 	root.CFrame = pod.Spawn
 end
 
-local function deliver(player: Player)
+local function deliver(player: Player, door: BasePart)
 	local run = runs[player]
 	local s = Session.get(player)
-	local zone = RouteZone.get("town")
+	local zone = run and RouteZone.route(run.Island, run.House)
 	if run == nil or s == nil or s.Carrying == nil or zone == nil or run.StartedAt == math.huge then
 		return
+	end
+	if door ~= zone.Door then
+		return -- someone else's house
 	end
 	local elapsed = os.clock() - run.StartedAt
 	local ratio = elapsed / zone.T
@@ -191,6 +194,7 @@ local function deliver(player: Player)
 	Carry.drop(player)
 	Session.addTips(player, tips)
 	runs[player] = nil
+	Net.fireAllClients("Confetti", door.Position + Vector3.new(0, 4, 2))
 	Net.fireClient("RunFinished", player, {
 		Grade = grade.Id,
 		Tips = tips,
@@ -211,29 +215,39 @@ local function deliver(player: Player)
 	Session.setStep(player, "Again", EggShop.counter())
 end
 
+-- Car hit or fell off: stars spin round your head (every client draws them, Dizzy), you
+-- stagger in place, then land back on the last safe pad before the obstacle.
 local function hit(player: Player)
 	local run = runs[player]
 	local root = rootOf(player)
-	local zone = RouteZone.get(run and run.Island or "town")
-	if run == nil or root == nil or zone == nil or run.Dizzy or run.StartedAt == math.huge then
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local zone = run and RouteZone.route(run.Island, run.House)
+	if
+		run == nil
+		or root == nil
+		or humanoid == nil
+		or zone == nil
+		or run.Dizzy
+		or run.StartedAt == math.huge
+	then
 		return
 	end
 	run.Dizzy = true
-	-- back to the last safe lane behind you (the route runs toward -Z)
 	local back = zone.Checkpoints[1]
-	for _, z in zone.Checkpoints do
-		if z >= root.Position.Z - 1 then
-			back = z
+	for _, cp in zone.Checkpoints do
+		if cp.Position.Z >= root.Position.Z - 1 then
+			back = cp
 		end
 	end
-	root.Anchored = true
+	Net.fireAllClients("Dizzy", player, DIZZY)
+	local speed, jump = humanoid.WalkSpeed, humanoid.JumpPower
+	humanoid.WalkSpeed, humanoid.JumpPower = 0, 0
 	task.wait(DIZZY)
-	root.CFrame = CFrame.lookAt(
-		Vector3.new(zone.Start.X, zone.Start.Y, back),
-		Vector3.new(zone.Start.X, zone.Start.Y, back - 10)
-	)
-	root.Anchored = false
-	root.AssemblyLinearVelocity = Vector3.zero
+	if runs[player] == run then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.CFrame = back
+	end
+	humanoid.WalkSpeed, humanoid.JumpPower = speed, jump
 	run.Dizzy = false
 end
 
@@ -274,15 +288,6 @@ local function buildHq(model: Model)
 			local s = Session.get(player)
 			if s and s.Carrying and runs[player] == nil then
 				s.House = h
-				local zone = RouteZone.get("town")
-				if zone then
-					(
-						(
-							zone.HouseSign:FindFirstChildOfClass("SurfaceGui") :: SurfaceGui
-						):FindFirstChild("Label") :: TextLabel
-					).Text =
-						house.Name
-				end
 				Session.setStep(player, "Drop", hatchPart)
 			end
 		end)
@@ -330,30 +335,36 @@ function RouteRun.start()
 	end
 	buildHq(model)
 	local zone = RouteZone.get("town")
-	if zone then
-		local pr = Greybox.prompt(zone.Door, "Deliver", "Front door")
+	if zone == nil then
+		return
+	end
+	for _, route in zone.Routes do
+		local pr = Greybox.prompt(route.Door, "Deliver", "Front door")
 		pr.Triggered:Connect(function(player)
-			task.spawn(deliver, player)
+			task.spawn(deliver, player, route.Door)
 		end)
-		-- fell off the island mid-run: back to the start lane
-		task.spawn(function()
-			while true do
-				task.wait(0.5)
-				for player, run in runs do
-					local root = rootOf(player)
-					if
-						root
-						and not root.Anchored
-						and run.StartedAt ~= math.huge
-						and root.Position.Y < zone.Start.Y - 30
-					then
-						root.AssemblyLinearVelocity = Vector3.zero
-						root.CFrame = zone.Start
+	end
+	-- off the edge onto the island floor (or out of the sky) counts as a hit
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			for player, run in runs do
+				local route = RouteZone.route(run.Island, run.House)
+				local root = rootOf(player)
+				if
+					route
+					and root
+					and not root.Anchored
+					and not run.Dizzy
+					and run.StartedAt ~= math.huge
+				then
+					if root.Position.Y < route.FloorY + 6 then -- standing on the island floor
+						task.spawn(hit, player)
 					end
 				end
 			end
-		end)
-	end
+		end
+	end)
 end
 
 return RouteRun

@@ -53,6 +53,10 @@ local remotes: { [string]: Kind } = {
 	RunStarted = "Event",
 	RunFinished = "Event",
 	RouteHit = "Event",
+	-- Vfx cues, server -> all clients: `Confetti(position: Vector3)` on a hatch or a delivery;
+	-- `Dizzy(player: Player, seconds: number)` draws stars round that player's head.
+	Confetti = "Event",
+	Dizzy = "Event",
 }
 Definitions.Remotes = remotes
 
