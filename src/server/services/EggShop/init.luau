@@ -14,6 +14,8 @@ local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local Rarities = require(ReplicatedStorage.Shared.config.Rarities)
+local Cocoon = require(ReplicatedStorage.Shared.util.Cocoon)
+local TownSpecies = require(ReplicatedStorage.Shared.content.species.town) :: any
 
 local Carry = require(script.Parent.Carry) :: any
 local Session = require(script.Parent.Session) :: any
@@ -26,13 +28,33 @@ local RING_R, Z = 38, 227.4
 
 local EggShop = {}
 
-local counter: BasePart? = nil
+local function speciesList(): { any }
+	return if TownSpecies.List
+		then TownSpecies.List
+		elseif TownSpecies.Species then TownSpecies.Species
+		else TownSpecies
+end
+
+local function pick(rarity: string, tutorial: boolean): any
+	local pool = {}
+	for _, sp in speciesList() do
+		if tutorial and sp.Tutorial then
+			return sp
+		end
+		if sp.Rarity == rarity and not sp.Tutorial then
+			table.insert(pool, sp)
+		end
+	end
+	return pool[math.random(1, math.max(1, #pool))]
+end
+
+local counter: BasePart? = nil -- the stand the guide points at
 
 function EggShop.counter(): BasePart?
 	return counter
 end
 
-local function take(player: Player, rarity: string)
+local function take(player: Player, species: any)
 	local s = Session.get(player)
 	if s == nil then
 		return
@@ -41,21 +63,21 @@ local function take(player: Player, rarity: string)
 		return -- hands full
 	end
 	local free = not s.FreeEggTaken
-	local price = (Rarities.ById :: any)[rarity].PriceTips or 0
+	local price = (Rarities.ById :: any)[species.Rarity].PriceTips or 0
 	if free then
-		rarity = "Common"
+		species = pick("Common", true) -- the tutorial's Minto cocoon (D10)
 		s.FreeEggTaken = true
 	elseif s.Tips < price then
-		log:debug("cannot afford", { player = player.UserId, rarity = rarity })
+		log:debug("cannot afford", { player = player.UserId, species = species.Id })
 		return
 	else
 		Session.addTips(player, -price)
 	end
-	table.insert(s.Eggs, rarity)
-	Carry.hold(player, "Egg", (Palette.Rarity :: any)[rarity], 2.4)
+	table.insert(s.Eggs, species)
+	Carry.holdCocoon(player, Cocoon.look(species), 3)
 	local pod = Station.pod(player)
 	Session.setStep(player, "PlaceEgg", pod and pod.Incubator)
-	log:info("egg", { player = player.UserId, rarity = rarity, free = free })
+	log:info("cocoon", { player = player.UserId, species = species.Id, free = free })
 end
 
 function EggShop.init() end
@@ -87,18 +109,20 @@ function EggShop.start()
 			Vector3.new(6.6, 0.3, 6.6),
 			Palette.Core.ParcelKraft
 		)
-		local egg = Greybox.ball(
+		-- each stand holds one species' cocoon; its pattern shows which monster is inside
+		local species = pick(rarity, false)
+		local egg = Cocoon.make(
 			f,
-			"Egg_" .. rarity,
-			(cf * CFrame.new(0, 5.6, 0)).Position,
-			3.4,
-			(Palette.Rarity :: any)[rarity]
+			"Cocoon_" .. species.Id,
+			cf * CFrame.new(0, 5.9, 0),
+			4,
+			Cocoon.look(species),
+			true
 		)
-		egg.Size = Vector3.new(3, 3.8, 3)
 		local price = (Rarities.ById :: any)[rarity].PriceTips
-		local pr = Greybox.prompt(egg, "Buy (" .. tostring(price) .. " Tips)", rarity .. " egg")
+		local pr = Greybox.prompt(egg, "Buy (" .. tostring(price) .. " Tips)", rarity .. " cocoon")
 		pr.Triggered:Connect(function(player)
-			take(player, rarity)
+			take(player, species)
 		end)
 		if i == 3 then
 			counter = egg
@@ -112,7 +136,7 @@ function EggShop.start()
 			HqLayout.world(pivot, 0, -100, Z + 10)
 		),
 		Vector2.new(18, 4),
-		"EGG COUNTER",
+		"COCOON COUNTER",
 		Palette.Core.Butter,
 		Palette.Core.InkPlum
 	)

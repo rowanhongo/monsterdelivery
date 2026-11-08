@@ -7,9 +7,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Cocoon = require(ReplicatedStorage.Shared.util.Cocoon)
 local Greybox = require(ReplicatedStorage.Shared.util.Greybox)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
-local Palette = require(ReplicatedStorage.Shared.config.Palette)
 
 local Carry = require(script.Parent.Carry) :: any
 local RouteRun = require(script.Parent.RouteRun) :: any
@@ -19,26 +19,10 @@ local Station = require(script.Parent.Station) :: any
 local log = Logger.new("Crib")
 
 local CRIB_SLOTS = 4
-local BABY_COLOURS = {
-	Palette.Core.PostboxTeal,
-	Palette.Core.Butter,
-	Palette.Feedback.Warn,
-	Palette.Rarity.Rare,
-	Palette.Feedback.Good,
-	Palette.Core.StampRed,
-}
 
 local Crib = {}
 
 local wired: { [number]: boolean } = {}
-
-local function colourOf(speciesId: string): Color3
-	local h = 0
-	for i = 1, #speciesId do
-		h = (h * 31 + string.byte(speciesId, i)) % 1000
-	end
-	return BABY_COLOURS[h % #BABY_COLOURS + 1]
-end
 
 local function layout(pod: any, s: any)
 	for i, b in s.Crib do
@@ -82,7 +66,7 @@ function Crib.add(player: Player, pod: any, species: any)
 		return
 	end
 	wire(pod)
-	local color = colourOf(species.Id)
+	local color = Cocoon.look(species).Pattern -- matches its cocoon (D33)
 	local ball = Greybox.ball(
 		pod.Folder,
 		"Baby_" .. species.Name,

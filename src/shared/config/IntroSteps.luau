@@ -10,10 +10,10 @@ export type Step = { Id: string, Text: string }
 local IntroSteps: { Step } = {
 	{
 		Id = "GetEgg",
-		Text = "Cross the bridge to the HQ and grab your free egg at the Egg Counter!",
+		Text = "Cross the bridge to the HQ and grab your free cocoon at the Cocoon Counter!",
 	},
-	{ Id = "PlaceEgg", Text = "Take it home: put the egg in your pod's incubator." },
-	{ Id = "Warming", Text = "Your egg is warming up..." },
+	{ Id = "PlaceEgg", Text = "Take it home: put the cocoon in your pod's incubator." },
+	{ Id = "Warming", Text = "Your cocoon is warming up..." },
 	{ Id = "Hatch", Text = "It's wiggling! Press E to hatch it." },
 	{ Id = "PickUp", Text = "A baby! Pick it up from your crib." },
 	{
@@ -23,7 +23,7 @@ local IntroSteps: { Step } = {
 	{ Id = "Drop", Text = "Stand on the Drop hatch and shout where you're going!" },
 	{ Id = "Run", Text = "Get to the house! Dodge the cars and don't fall in the water." },
 	{ Id = "Deliver", Text = "Hand the baby to its family at the door!" },
-	{ Id = "Again", Text = "Delivered! Buy another egg at the counter and go again." },
+	{ Id = "Again", Text = "Delivered! Buy another cocoon at the counter and go again." },
 }
 
 return IntroSteps
