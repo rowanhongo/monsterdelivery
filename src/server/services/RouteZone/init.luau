@@ -1,14 +1,22 @@
 --!strict
--- RouteZone  (server service)  GREYBOX (D28, D29)
+-- RouteZone  (server service)  GREYBOX (D28, D29, D30)
 --
--- OWNS: The playable routes on each island, built from parts. Every house has its own route,
---   generated from its seed (config/Generator: islandId*10000 + house*10 + 1 for Walking A),
---   so every level plays differently. A route is a raised, winding path over the island
---   floor: safe pads (the checkpoints), road groups with traffic, and obby sections (gap
---   jumps, rising steps, narrow beams, pillar hops). Falling off onto the island floor or
---   being hit by a car sends you back to the last pad (RouteRun).
---   Cars are DATA (attributes: CentreX, Span, Dir, Speed, Phase); every client drives them
---   from the shared server clock (RunHud).
+-- OWNS: The playable routes on each island, built from parts. Every house has its own route
+--   from its seed (config/Generator: islandId*10000 + house*10 + 1, Walking A), so every
+--   level plays differently. Each route lives in its own folder (Route_<house>); during a
+--   run the runner's client hides the other routes, so you only ever see your own (RunHud).
+--
+--   A route is a raised path over the island floor that winds left and right AT THE PADS
+--   ONLY: every obstacle section runs dead straight, the way a Roblox obby reads. Sections:
+--     Road      1-3 lanes of traffic
+--     Hops      square platforms, the same 4-stud gap every time
+--     Stairs    up 3-4 steps, a landing, and back down (never a blind drop)
+--     Beam      one straight 4-wide beam
+--     Pillars   round tops in a straight line, small height changes
+--     Sweeper   a spinning bar on a big pad: hop over it
+--   Bright goo lies on the floor under every jump section: falling is obviously bad.
+--   Chevrons on each pad point the way. Cars and sweepers are DATA driven on every client
+--   from the server clock (RunHud); a hit or a fall sends you to the last pad (RouteRun).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,15 +31,18 @@ local log = Logger.new("RouteZone")
 local HOUSES = 3 -- greybox: the board's three houses each get a route
 local CORRIDOR = 110 -- studs between neighbouring routes
 local FLOOR_DROP = 10 -- the island floor sits this far under the route
-local SECTIONS = 7 -- obstacle groups per route, a pad between each
+local SECTIONS = 7
 local WALK = 18
+local GAP = 4 -- every jump in the game is this long: learn it once
 local C = Palette.Core
 local CAR_COLOURS =
 	{ C.StampRed, C.PostboxTeal, Palette.Rarity.Rare, Palette.Feedback.Warn, C.Butter }
 local OBBY_COLOURS = { C.Butter, C.PostboxTeal, Palette.Feedback.Warn, Palette.Rarity.Rare }
+local GOO = Palette.Rarity.Epic -- bright, reads as "don't touch"
 
 export type Route = {
 	House: number,
+	Folder: Folder,
 	Start: CFrame,
 	Door: BasePart,
 	Checkpoints: { CFrame }, -- each safe pad, start first; route runs toward -Z
@@ -53,22 +64,6 @@ function RouteZone.route(island: string, house: number): Route?
 	return z and z.Routes[house]
 end
 
--- A raised block whose top is at `top`, standing on the island floor.
-local function block(
-	f: Instance,
-	name: string,
-	x: number,
-	z: number,
-	sx: number,
-	sz: number,
-	top: number,
-	floorY: number,
-	color: Color3
-): Part
-	local h = top - floorY
-	return Greybox.part(f, name, CFrame.new(x, floorY + h / 2, z), Vector3.new(sx, h, sz), color)
-end
-
 local function buildRoute(
 	f: Folder,
 	house: number,
@@ -81,12 +76,63 @@ local function buildRoute(
 	local Y = origin.Y
 	local x, z = origin.X, origin.Z
 	local checkpoints: { CFrame } = {}
-	local seconds = 0 -- estimate of the fastest clean run, for T
-	local cars = f:FindFirstChild("Cars") :: Folder
+	local seconds = 0 -- the fastest clean run, for T
+	local cars = Instance.new("Folder")
+	cars.Name = "Cars"
+	cars.Parent = f
+
+	local function block(
+		nm: string,
+		bx: number,
+		bz: number,
+		sx: number,
+		sz: number,
+		top: number,
+		color: Color3
+	): Part
+		local h = top - floorY
+		return Greybox.part(
+			f,
+			nm,
+			CFrame.new(bx, floorY + h / 2, bz),
+			Vector3.new(sx, h, sz),
+			color
+		)
+	end
+
+	local function goo(fromZ: number, toZ: number)
+		local len = fromZ - toZ
+		Greybox.part(
+			f,
+			"Goo",
+			CFrame.new(x, floorY + 0.15, (fromZ + toZ) / 2),
+			Vector3.new(20, 0.3, len),
+			GOO
+		)
+	end
+
+	local function chevron(cz: number)
+		for i = 0, 1 do
+			local p = CFrame.new(x, Y + 0.2, cz - i * 2.2)
+			for _, s in { -1, 1 } do
+				Greybox.part(
+					f,
+					"Arrow",
+					p * CFrame.Angles(0, math.rad(s * 40), 0) * CFrame.new(s * 1.1, 0, 0),
+					Vector3.new(3, 0.2, 0.7),
+					C.CreamPaper,
+					{
+						CanCollide = false,
+					}
+				)
+			end
+		end
+	end
 
 	local function pad()
 		local depth = 14
-		block(f, "Pad", x, z - depth / 2, 24, depth, Y, floorY, pal.Ground)
+		block("Pad", x, z - depth / 2, 24, depth, Y, pal.Ground)
+		chevron(z - depth / 2 + 1)
 		table.insert(
 			checkpoints,
 			CFrame.lookAt(Vector3.new(x, Y + 3, z - depth / 2), Vector3.new(x, Y + 3, z - depth))
@@ -95,141 +141,147 @@ local function buildRoute(
 		seconds += depth / WALK
 	end
 
-	local function road(lanes: number)
-		for i = 1, lanes do
-			local lz = z - 5
-			block(f, "Road", x, lz, 40, 10, Y, floorY, pal.Lane)
-			Greybox.part(
-				f,
-				"Line",
-				CFrame.new(x, Y + 0.05, lz - 4.8),
-				Vector3.new(40, 0.1, 0.4),
-				C.CreamPaper
-			)
-			local dir = if rng:NextNumber() < 0.5 then 1 else -1
-			local speed = rng:NextNumber(12, 22)
-			local count = rng:NextInteger(1, 2)
-			for c = 1, count do
-				local car = Greybox.part(
-					cars,
-					"Car",
-					CFrame.new(x, Y + 2, lz),
-					Vector3.new(7, 3.5, 5),
-					CAR_COLOURS[rng:NextInteger(1, #CAR_COLOURS)],
-					{
-						CanCollide = false,
-					}
-				)
-				car:SetAttribute("CentreX", x)
-				car:SetAttribute("Span", 54)
-				car:SetAttribute("Dir", dir)
-				car:SetAttribute("Speed", speed)
-				car:SetAttribute("Phase", (c - 1) / count + rng:NextNumber(0, 0.2))
-				local roof = Greybox.part(
-					car,
-					"Roof",
-					car.CFrame * CFrame.new(0, 2.4, 0),
-					Vector3.new(4, 1.4, 4.4),
-					C.CreamPaper,
-					{
-						CanCollide = false,
-						Anchored = false,
-						Massless = true,
-					}
-				)
-				local w = Instance.new("WeldConstraint")
-				w.Part0, w.Part1 = car, roof
-				w.Parent = roof
-			end
-			z -= 10
-			seconds += 10 / WALK + 1.2
-		end
-	end
-
-	local obby = {
-		-- gap jumps: square platforms, a jumpable gap between, wandering sideways
-		function()
-			for i = 1, rng:NextInteger(3, 5) do
-				z -= 5
-				local px = x + rng:NextNumber(-4, 4)
-				block(
+	local sections = {
+		Road = function()
+			for _ = 1, rng:NextInteger(1, 3) do
+				local lz = z - 5
+				block("Road", x, lz, 40, 10, Y, pal.Lane)
+				Greybox.part(
 					f,
-					"Hop",
-					px,
-					z - 3.5,
-					7,
-					7,
-					Y + rng:NextNumber(0, 2),
-					floorY,
-					OBBY_COLOURS[i % #OBBY_COLOURS + 1]
+					"Line",
+					CFrame.new(x, Y + 0.05, lz - 4.8),
+					Vector3.new(40, 0.1, 0.4),
+					C.CreamPaper
 				)
-				z -= 7
-				seconds += 12 / WALK + 0.4
+				local dir = if rng:NextNumber() < 0.5 then 1 else -1
+				local speed = rng:NextNumber(10, 18)
+				local count = rng:NextInteger(1, 2)
+				for c = 1, count do
+					local car = Greybox.part(
+						cars,
+						"Car",
+						CFrame.new(x, Y + 2, lz),
+						Vector3.new(7, 3.5, 5),
+						CAR_COLOURS[rng:NextInteger(1, #CAR_COLOURS)],
+						{
+							CanCollide = false,
+						}
+					)
+					car:SetAttribute("CentreX", x)
+					car:SetAttribute("Span", 54)
+					car:SetAttribute("Dir", dir)
+					car:SetAttribute("Speed", speed)
+					car:SetAttribute("Phase", (c - 1) / count + rng:NextNumber(0, 0.2))
+					local roof = Greybox.part(
+						car,
+						"Roof",
+						car.CFrame * CFrame.new(0, 2.4, 0),
+						Vector3.new(4, 1.4, 4.4),
+						C.CreamPaper,
+						{
+							CanCollide = false,
+							Anchored = false,
+							Massless = true,
+						}
+					)
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1 = car, roof
+					w.Parent = roof
+				end
+				z -= 10
+				seconds += 10 / WALK + 1.2
 			end
-			z -= 5
 		end,
-		-- rising steps up to a ledge, then a drop back to the path
-		function()
-			local n = rng:NextInteger(3, 5)
-			for i = 1, n do
-				block(f, "Step", x, z - 4, 10, 8, Y + i * 1.6, floorY, OBBY_COLOURS[(i % 2) + 1])
+		Hops = function()
+			local z0 = z
+			for i = 1, rng:NextInteger(3, 5) do
+				z -= GAP
+				block("Hop", x, z - 4, 8, 8, Y, OBBY_COLOURS[i % #OBBY_COLOURS + 1])
 				z -= 8
+				seconds += 12 / WALK + 0.3
 			end
-			block(f, "Ledge", x, z - 5, 10, 10, Y + n * 1.6, floorY, C.CreamPaper)
+			z -= GAP
+			goo(z0, z)
+		end,
+		Stairs = function()
+			local n = rng:NextInteger(3, 4)
+			for i = 1, n do
+				block("Step", x, z - 3, 12, 6, Y + i * 1.5, OBBY_COLOURS[(i % 2) + 1])
+				z -= 6
+			end
+			block("Landing", x, z - 5, 12, 10, Y + n * 1.5, C.CreamPaper)
 			z -= 10
-			seconds += (n * 8 + 10) / WALK + 0.3 * n
-		end,
-		-- narrow beams that zig-zag
-		function()
-			local side = if rng:NextNumber() < 0.5 then -1 else 1
-			for i = 1, rng:NextInteger(2, 3) do
-				local bx = x + side * 3
-				block(f, "Beam", bx, z - 7, 2.6, 14, Y + 1.5, floorY, C.Walnut)
-				block(f, "BeamJoin", bx, z - 14.5, 9, 3, Y + 1.5, floorY, C.ParcelKraft)
-				side = -side
-				z -= 16
-				seconds += 16 / WALK + 0.3
+			for i = n - 1, 1, -1 do
+				block("Step", x, z - 3, 12, 6, Y + i * 1.5, OBBY_COLOURS[(i % 2) + 1])
+				z -= 6
 			end
+			seconds += ((2 * n - 1) * 6 + 10) / WALK + 0.2 * n
 		end,
-		-- pillar hops: round tops at different heights
-		function()
-			for i = 1, rng:NextInteger(4, 6) do
-				z -= 4
-				local px = x + (if i % 2 == 0 then 5 else -5)
-				local top = Y + rng:NextNumber(0.5, 3.5)
+		Beam = function()
+			local len = rng:NextInteger(18, 26)
+			goo(z, z - len)
+			block("Beam", x, z - len / 2, 4, len, Y, C.Walnut)
+			z -= len
+			seconds += len / WALK + 0.3
+		end,
+		Pillars = function()
+			local z0 = z
+			for i = 1, rng:NextInteger(4, 5) do
+				z -= GAP
+				local top = Y + (i % 2) * 1.2
 				Greybox.disc(
 					f,
 					"Pillar",
-					Vector3.new(px, (top + floorY) / 2, z - 3),
-					6,
+					Vector3.new(x, (top + floorY) / 2, z - 3.5),
+					7,
 					top - floorY,
 					OBBY_COLOURS[i % #OBBY_COLOURS + 1]
 				)
-				z -= 6
-				seconds += 10 / WALK + 0.4
+				z -= 7
+				seconds += 11 / WALK + 0.3
 			end
-			z -= 4
+			z -= GAP
+			goo(z0, z)
+		end,
+		Sweeper = function()
+			local depth = 24
+			block("SweepPad", x, z - depth / 2, 24, depth, Y, C.CreamPaper)
+			local hub = Vector3.new(x, Y + 1.2, z - depth / 2)
+			Greybox.disc(f, "SweepHub", hub, 2.4, 2.4, C.StampRed)
+			local bar = Greybox.part(
+				cars,
+				"Sweeper",
+				CFrame.new(hub),
+				Vector3.new(22, 1, 1),
+				C.StampRed,
+				{ CanCollide = false }
+			)
+			bar:SetAttribute("Speed", rng:NextNumber(1.6, 2.4)) -- radians per second
+			bar:SetAttribute("Dir", if rng:NextNumber() < 0.5 then 1 else -1)
+			z -= depth
+			seconds += depth / WALK + 1
 		end,
 	}
+	local order = { "Road", "Hops", "Stairs", "Beam", "Pillars", "Sweeper" }
 
 	pad()
 	local start = checkpoints[1]
-	for s = 1, SECTIONS do
-		-- wind: each section starts a little to one side, so the path snakes
-		x = math.clamp(x + rng:NextNumber(-12, 12), origin.X - 30, origin.X + 30)
-		if rng:NextNumber() < 0.45 then
-			road(rng:NextInteger(1, 3))
-		else
-			obby[rng:NextInteger(1, #obby)]()
+	local last = ""
+	for _ = 1, SECTIONS do
+		local kind = order[rng:NextInteger(1, #order)]
+		if kind == last then -- never the same section twice in a row
+			kind = order[(table.find(order, kind) :: number) % #order + 1]
 		end
-		x = math.clamp(x + rng:NextNumber(-8, 8), origin.X - 30, origin.X + 30)
+		last = kind
+		sections[kind]()
 		pad()
-		if s == SECTIONS then
-			break
-		end
+		-- wind: the next section starts to one side (the pad below is wide enough to turn on)
+		local nx = math.clamp(x + rng:NextNumber(-9, 9), origin.X - 30, origin.X + 30)
+		block("Turn", (x + nx) / 2, z + 7, 24 + math.abs(nx - x), 14, Y, pal.Ground)
+		x = nx
 	end
 	-- the house lot
-	block(f, "Lot", x, z - 15, 40, 30, Y, floorY, pal.Ground)
+	block("Lot", x, z - 15, 40, 30, Y, pal.Ground)
 	local hz = z - 20
 	Greybox.part(f, "HouseBody", CFrame.new(x, Y + 7, hz), Vector3.new(18, 14, 14), C.CreamPaper)
 	local roofL = Greybox.part(
@@ -262,6 +314,7 @@ local function buildRoute(
 	seconds += 20 / WALK
 	return {
 		House = house,
+		Folder = f,
 		Start = start,
 		Door = door,
 		Checkpoints = checkpoints,
@@ -273,17 +326,17 @@ end
 
 local function build(id: string, cfg: any, houseNames: { string }): Zone
 	local f = Greybox.folder(workspace, "Island_" .. id)
-	local cars = Instance.new("Folder")
-	cars.Name = "Cars"
-	cars.Parent = f
 	local pal = (Palette.Island :: any)[id]
 	local start = cfg.Start :: Vector3
 	local floorY = start.Y - FLOOR_DROP
 	local routes = {}
 	local farZ = start.Z
 	for h = 1, HOUSES do
+		local rf = Instance.new("Folder")
+		rf.Name = "Route_" .. h
+		rf.Parent = f
 		local origin = Vector3.new(start.X + (h - 2) * CORRIDOR, start.Y, start.Z + 7)
-		local r, endZ = buildRoute(f, h, houseNames[h] or "", origin, pal, floorY)
+		local r, endZ = buildRoute(rf, h, houseNames[h] or "", origin, pal, floorY)
 		routes[h] = r
 		farZ = math.min(farZ, endZ)
 		log:info(
@@ -310,7 +363,7 @@ local function build(id: string, cfg: any, houseNames: { string }): Zone
 		pal.Accent1
 	)
 	local rng = Random.new(10011)
-	for i = 0, 17 do
+	for _ = 0, 17 do
 		local p = Vector3.new(
 			start.X + rng:NextNumber(-width / 2, width / 2),
 			floorY - 30 - rng:NextNumber(0, 10),

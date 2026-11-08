@@ -553,3 +553,18 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
   is delivered.
 - **Tooling note:** never edit files under `src/` with `sed -i`. Its temp file crashes Rojo
   7.x mid-sync, and Studio silently keeps running old code.
+
+## D30 — Obby reads like a Roblox obby; you only see your own route (2026-11-08)
+
+- The first obby pass was not fun or intuitive (user playtest). The rules now:
+  - **Every section runs dead straight.** The path only turns on the pads.
+  - **One jump length everywhere:** a 4-stud gap, so you learn it once.
+  - **Stairs go up and come back down.** There is no blind drop.
+  - **Beams are 4 wide.**
+  - **Bright goo** (Epic purple) lies under every jump section, so falling is obviously bad.
+  - **Cream chevrons on every pad** point the way.
+  - **A new Sweeper section:** a spinning bar on a big pad that you hop over.
+  - **No section repeats** twice in a row.
+- **Which route is mine:** each route lives in `Route_<house>`. During your run your client
+  hides the other routes (look and collision), so only yours exists for you. They come back
+  when you deliver.

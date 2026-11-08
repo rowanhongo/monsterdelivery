@@ -22,14 +22,49 @@ local target = 0
 local lastHit = 0
 local timer: TextLabel? = nil
 
+local sweepers: { BasePart } = {}
+
 local function collectCars()
 	table.clear(cars)
+	table.clear(sweepers)
 	for _, isl in workspace:GetChildren() do
-		local folder = isl.Name:sub(1, 7) == "Island_" and isl:FindFirstChild("Cars")
-		if folder then
-			for _, c in folder:GetChildren() do
-				if c:IsA("BasePart") and c.Name == "Car" then
-					table.insert(cars, c)
+		if isl.Name:sub(1, 7) == "Island_" then
+			for _, d in isl:GetDescendants() do
+				if d:IsA("BasePart") and d.Parent and d.Parent.Name == "Cars" then
+					if d.Name == "Car" then
+						table.insert(cars, d)
+					elseif d.Name == "Sweeper" then
+						table.insert(sweepers, d)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- During a run only your own route exists for you: the others vanish (look and collision).
+local hidden: { [BasePart]: boolean } = {}
+local function showOnly(house: number?)
+	for p in hidden do
+		p.LocalTransparencyModifier = 0
+		p.CanCollide = p:GetAttribute("WasCollide") == true
+	end
+	table.clear(hidden)
+	if house == nil then
+		return
+	end
+	for _, isl in workspace:GetChildren() do
+		if isl.Name:sub(1, 7) == "Island_" then
+			for _, rf in isl:GetChildren() do
+				if rf.Name:sub(1, 6) == "Route_" and rf.Name ~= "Route_" .. house then
+					for _, d in rf:GetDescendants() do
+						if d:IsA("BasePart") then
+							d:SetAttribute("WasCollide", d.CanCollide)
+							d.LocalTransparencyModifier = 1
+							d.CanCollide = false
+							hidden[d] = true
+						end
+					end
 				end
 			end
 		end
@@ -48,6 +83,10 @@ local function drive()
 		local x = cx + dir * (t - 0.5) * span
 		local p = car.Position
 		car.CFrame = CFrame.lookAt(Vector3.new(x, p.Y, p.Z), Vector3.new(x + dir, p.Y, p.Z))
+	end
+	for _, bar in sweepers do
+		local a = now * (bar:GetAttribute("Speed") :: number) * (bar:GetAttribute("Dir") :: number)
+		bar.CFrame = CFrame.new(bar.Position) * CFrame.Angles(0, a % (math.pi * 2), 0)
 	end
 end
 
@@ -70,17 +109,32 @@ local function checkHit()
 			return
 		end
 	end
+	for _, bar in sweepers do
+		local d = bar.CFrame:PointToObjectSpace(p)
+		if
+			math.abs(d.X) < bar.Size.X / 2 + 0.5
+			and math.abs(d.Z) < 1.6
+			and d.Y < 2.4
+			and d.Y > -1
+		then
+			lastHit = os.clock()
+			Net.fire("RouteHit")
+			return
+		end
+	end
 end
 
 function RunHud.init()
-	Net.on("RunStarted", function(T)
+	Net.on("RunStarted", function(T, house)
 		running, startedAt, target = true, os.clock(), tonumber(T) or 0
+		showOnly(if type(house) == "number" then house else nil)
 		if timer then
 			timer.Parent.Visible = true
 		end
 	end)
 	Net.on("RunFinished", function()
 		running = false
+		showOnly(nil)
 		if timer then
 			timer.Parent.Visible = false
 		end

@@ -106,7 +106,7 @@ local function drop(player: Player)
 	root.Anchored = false
 	root.AssemblyLinearVelocity = Vector3.zero
 	runs[player].StartedAt = os.clock()
-	Net.fireClient("RunStarted", player, zone.T)
+	Net.fireClient("RunStarted", player, zone.T, s.House)
 	Session.setStep(player, "Run", zone.Door)
 	log:info("drop", { player = player.UserId, house = s.House })
 end
