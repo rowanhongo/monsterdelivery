@@ -205,3 +205,20 @@ The user's standing rules:
 - Never bulk-upload Roblox assets.
 - Delete unused code.
 - No Co-Authored-By trailer on commits.
+
+## Hub: Cloud Post HQ (D13, replaces the Parcel Plaza)
+
+- **The tower.** A post-office tower above the clouds. Departments are on separate floors
+  (Egg Hatchery, Gear Room, Job Board), linked by a slide down and a pneumatic tube up. There
+  is no elevator.
+- **Cloud Pods.** Each player's Cloud Pod (incubators, crib, locker) docks to the tower and
+  grows with upgrades. Pods can be customised and visited.
+- **The Drop.** A run starts with the Drop, a fall from the sky to the island. It ends with a
+  fast stork ride back up.
+- **Special Instructions.** Each run has an optional mood-based Special Instruction. Doing it
+  earns Stars, which buy cosmetic storks.
+- **Procedural babies.** Babies are built from a modular part kit. Species are fixed
+  combinations, and each hatch adds a seeded variation.
+- **Performance floor.** 40 fps on a low-end phone. Islands seen from the sky are cheap
+  backdrops, and the playable route is a small separate zone.
+- **Later: Air Race events.**

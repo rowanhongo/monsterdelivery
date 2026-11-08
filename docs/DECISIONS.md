@@ -201,3 +201,52 @@ This replaces parts of D11.
 - **Plaza radius is 150 studs** (about 17 s across at walk speed 18).
 - **Greybox:** `tools/blender/plaza_greybox.py`. Renders: `art/test/plaza_top_v2.png` and
   `art/test/plaza_eye_v2.png`.
+
+## D13 — Cloud Post HQ replaces the Parcel Plaza; the Drop; Special Instructions; procedural babies (2026-11-08)
+
+The user rejected the ring-of-pens hub (D11 and D12): it is iteration on Grow a Garden and
+Steal a Brainrot, not innovation.
+
+**Hub: Cloud Post HQ.** A post-office tower floating above the clouds, with open floors,
+balconies and cloud bridges. It must not copy Boss Baby (no suits, no business babies).
+
+- **Your Cloud Pod is your home.** It is a floating nursery that docks to the tower, holding
+  your incubators, crib and locker. It **grows as you buy incubators and crib slots**. It
+  starts with simple customisation, with more added later so players want to show their pods
+  off. Players visit each other's pods by cloud bridge.
+- **Departments are on different floors:** Egg Hatchery, Gear Room, Job Board.
+- **No elevator** (it would feel slow). A slide goes down and a pneumatic tube sucks you up;
+  the tube may work in both directions. This is still to be tuned.
+- **The Drop.** You start a delivery by jumping into a mail chute or onto a parachute and
+  falling to the island. You come back on a fast stork ride.
+
+**The islands below must not make the map huge.** Plan, held to a 40 fps floor on a
+low-end phone:
+
+- The island seen below the clouds is a cheap baked low-poly backdrop, not the playable map.
+- The playable route lives in its own small zone. The cloud layer hides the swap during the
+  Drop, and the stork ride hides it on the way back.
+- Routes are just lanes, and only the current run's lanes are built.
+- The world streams (StreamingEnabled).
+- Performance budgets come before art: part count, no shadows on small props, and
+  low-triangle meshes.
+
+**Special Instructions are optional.** Each parcel carries a note driven by the baby's mood:
+sleepy (3 jumps at most), hungry (grab 3 snacks), giggly (2 spring pads), scaredy (no hits),
+curious (find the lost sock), show-off (wave at a neighbour).
+
+- Completing one earns **Stars** (not just extra Tips).
+- Stars buy **storks**, cosmetic rides for the return flight that players show off.
+- The baby reacts at the door: a happy dance if it was done, a pout if not.
+
+**Later: Air Race events.** Stork races in the sky, kart-racer style.
+
+**Procedural babies** (a Fisch-style tip from the user). There is a kit of modular parts:
+bodies, heads, ears, horns, tails, eyes, and patterns.
+
+- Each of the 39 species per island is a fixed, recognisable combination from the kit, so
+  the Baby Book still has 39 clear entries.
+- Each hatch adds small seeded variation: size, colour shade, freckles or spots, and a rare
+  accessory. Every Minto is a little different, but still clearly a Minto.
+
+**Tone:** fun, competitive and relaxing, like Fisch.
