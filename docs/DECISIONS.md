@@ -371,3 +371,13 @@ squeezed.
 - **The walk test lives in Studio as `workspace.WalkTest_HQ`** (parts only, no upload). It is
   never saved into the game: delete it after testing and re-enable the original
   SpawnLocation.
+
+## D20 — Walk test 2: pods must never touch; one slide per floor (2026-11-08)
+
+- **Pods never touch.** Floors grow to radius 80, and pod near edges move to radius 140. The
+  nearest corners of neighbouring starter pods are now 22 studs apart, and bridges are 60
+  studs long (about 3.3 s at walk speed 18). An XL pod (52 × 106) still fits.
+- **Each slide stops at its own floor.** It is not one continuous chute. Each slide is a half
+  turn through the north half of the core's slide well. You enter at 5° on the upper floor and
+  leave at 175° on the floor below, where it ends. To go further down, you walk round to that
+  floor's own slide entrance. The south half of the core is solid floor.
