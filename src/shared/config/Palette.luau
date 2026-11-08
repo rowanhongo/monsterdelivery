@@ -21,6 +21,7 @@ Palette.Core = {
 	TealPressed = hex("#1F8C80"),
 	Butter = hex("#FFD45C"), -- Tips, highlights
 	MutedPlum = hex("#8A7590"), -- secondary text
+	Walnut = hex("#A8693F"), -- dark carved-wood trim on the HQ (D27)
 }
 
 Palette.Feedback = {

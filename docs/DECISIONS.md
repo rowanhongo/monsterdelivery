@@ -479,3 +479,20 @@ and the updraft menu still opens.
 - No Baby Corp language (blocks, bottle tower, pacifier, rainbow arch).
 - Built as a modular kit (`tools/blender/hq_kit.py`): every piece is one shared mesh; floor looks
   are one row in `THEMES`.
+
+## D27: The HQ is an office in a cuckoo clock's silhouette (2026-11-08)
+
+Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths, modular kit).
+
+- The clock is only a shape and a vibe; inside it is an office. Outline: a house with a steep
+  teal gable roof (red trim), a clock face on the front (decoration only, no gameplay), the
+  cuckoo doors opening onto a balcony that is the stork pad, standing on a round carved shelf,
+  with two chains, pinecone weights and a pendulum hanging below.
+- Floor 2 keeps its walk-tested shape (round deck radius 80, tube, core ring, 12 bridges): it
+  is the shelf, with the house (110 x 84) standing on it. Floor 3 is the house's upper storey,
+  the Roof is the attic, and Floor 1 is a 96 x 76 box hanging under the shelf.
+- The tube runs through the centre of every floor, sealed on Floor 1. The Drop is a hatch south
+  of the tube on Floor 1; the chute leaves through the carved bottom beside the pendulum.
+- Big real windows (15 x 17.5) in hollow walls. Painted wood (Kraft walls, new Walnut trim)
+  is allowed on the HQ. Colours and the golden-hour sky are approved.
+- Shell first: furniture, leaderboards, racks and counters come later.

@@ -61,6 +61,7 @@ Any new colour is added there first, with a reason.
 | TealPressed | `#1F8C80` | pressed or hover state of teal |
 | Butter | `#FFD45C` | Tips coins, highlights, stars |
 | MutedPlum | `#8A7590` | secondary text, captions |
+| Walnut | `#A8693F` | dark carved-wood trim on the HQ (D27) |
 
 ### Feedback
 
