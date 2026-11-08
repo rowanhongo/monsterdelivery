@@ -568,3 +568,22 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
 - **Which route is mine:** each route lives in `Route_<house>`. During your run your client
   hides the other routes (look and collision), so only yours exists for you. They come back
   when you deliver.
+
+## D31 — Routes are streets, not floating platforms (2026-11-08)
+
+- **The look.** The user wants routes to feel like roads, rivers or lava rocks. Obby
+  platforms become real things: dumpsters, bridges and so on, even in greybox. A route is
+  now a ground-level street that bends at the sidewalk pads.
+- **Hazards span 100 studs** so they cannot be walked round. Hedges line the path between
+  them.
+- **Sweet Town's sections:**
+  - **Road:** cars.
+  - **Logs:** a river crossed on drifting logs. The client carries you with the log.
+  - **Bridge:** a narrow plank bridge over a river.
+  - **Dumpsters:** a flooded street crossed on dumpster lids, with 4-stud gaps.
+  - **Hurdles:** low fences across the street to jump.
+  - **Spring:** a pad that bounces you over a wall.
+- **The fall hazard is the water.** So is stepping off the street onto the grass, which sits
+  2 lower. Either one means stars, then back to the sidewalk before that section.
+- **Other islands** get their own hazard sets later: River with more logs, Lava with lava
+  rocks.

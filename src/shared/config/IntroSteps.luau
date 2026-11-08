@@ -21,7 +21,7 @@ local IntroSteps: { Step } = {
 		Text = "Ride the updraft to Floor 1 and pick a house on the Route Board.",
 	},
 	{ Id = "Drop", Text = "Stand on the Drop hatch and shout where you're going!" },
-	{ Id = "Run", Text = "Get to the house! Jump the gaps and dodge the cars." },
+	{ Id = "Run", Text = "Get to the house! Dodge the cars and don't fall in the water." },
 	{ Id = "Deliver", Text = "Hand the baby to its family at the door!" },
 	{ Id = "Again", Text = "Delivered! Buy another egg at the counter and go again." },
 }

@@ -358,7 +358,7 @@ function RouteRun.start()
 					and not run.Dizzy
 					and run.StartedAt ~= math.huge
 				then
-					if root.Position.Y < route.FloorY + 6 then -- standing on the island floor
+					if root.Position.Y < route.WaterY then -- in the water, or off the street onto the grass
 						task.spawn(hit, player)
 					end
 				end

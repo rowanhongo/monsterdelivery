@@ -31,7 +31,7 @@ local function collectCars()
 		if isl.Name:sub(1, 7) == "Island_" then
 			for _, d in isl:GetDescendants() do
 				if d:IsA("BasePart") and d.Parent and d.Parent.Name == "Cars" then
-					if d.Name == "Car" then
+					if d.Name == "Car" or d.Name == "Log" then
 						table.insert(cars, d)
 					elseif d.Name == "Sweeper" then
 						table.insert(sweepers, d)
@@ -44,6 +44,8 @@ end
 
 -- During a run only your own route exists for you: the others vanish (look and collision).
 local hidden: { [BasePart]: boolean } = {}
+local logWas: { [BasePart]: Vector3 } = {}
+local lastLaunch = 0
 local function showOnly(house: number?)
 	for p in hidden do
 		p.LocalTransparencyModifier = 0
@@ -84,6 +86,34 @@ local function drive()
 		local p = car.Position
 		car.CFrame = CFrame.lookAt(Vector3.new(x, p.Y, p.Z), Vector3.new(x + dir, p.Y, p.Z))
 	end
+	-- a log you stand on carries you with it
+	local root = Players.LocalPlayer.Character
+		and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root and not root.Anchored then
+		local params = RaycastParams.new()
+		params.FilterDescendantsInstances = { Players.LocalPlayer.Character :: Model }
+		local hit = workspace:Raycast(root.Position, Vector3.new(0, -4, 0), params)
+		local under = hit and hit.Instance
+		if under and under.Name == "Log" then
+			local before = logWas[under]
+			if before then
+				root.CFrame += under.Position - before
+			end
+		elseif under and under:GetAttribute("Launch") and os.clock() - lastLaunch > 0.6 then
+			lastLaunch = os.clock()
+			local v = root.AssemblyLinearVelocity
+			root.AssemblyLinearVelocity = Vector3.new(
+				v.X,
+				under:GetAttribute("Launch") :: number,
+				v.Z
+			) + root.CFrame.LookVector * 14
+		end
+	end
+	for _, car in cars do
+		if car.Name == "Log" then
+			logWas[car] = car.Position
+		end
+	end
 	for _, bar in sweepers do
 		local a = now * (bar:GetAttribute("Speed") :: number) * (bar:GetAttribute("Dir") :: number)
 		bar.CFrame = CFrame.new(bar.Position) * CFrame.Angles(0, a % (math.pi * 2), 0)
@@ -98,6 +128,9 @@ local function checkHit()
 	end
 	local p = root.Position
 	for _, car in cars do
+		if car.Name ~= "Car" then
+			continue
+		end
 		local d = car.CFrame:PointToObjectSpace(p)
 		if
 			math.abs(d.X) < car.Size.X / 2 + 1
