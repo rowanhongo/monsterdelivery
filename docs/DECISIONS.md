@@ -264,3 +264,25 @@ bodies, heads, ears, horns, tails, eyes, and patterns.
   clip moments.
 - **Marketing plan:** `docs/MARKETING.md` (Hit Makers' five layers, including the Secret
   Monster Hunt).
+
+## D15 — Cloud Post HQ details: carriers, landings, stork flight, hologram routes (2026-11-08)
+
+- **12 Cloud Pods per server**, one per player.
+- **Floors.** Floor 2 is the Egg Hatchery, level with the pods. A spiral slide goes down to
+  Floor 1, the Mailroom.
+- **The Route Board is a hologram table.** It shows a top-down view of the island, and you
+  pick a house and route on it.
+- **The Drop chute fires you out with the baby.** You see it launch.
+- **Carriers.** The baby rides in a carrier (a basket, a backpack, and so on). Carriers are
+  upgraded and swapped with Stars.
+- **Runs feel alive.** Besides obstacles and TUNG, you pass other players who are
+  delivering, and friendly NPC monsters greet you. *Implication:* route zones on an island
+  are shared space where other runners are visible, likely without collision between them.
+  This must stay inside the performance budget (D13).
+- **Stork ride home.** The stork lands beside you and you mount it. Hold Jump (Space) or the
+  mobile Fly button to fly. The ride is fast and must not take long.
+- **Landing styles for the Drop.** Superhero, ballerina and more. Each is priced in Stars
+  at its own cost. **Star packs** can be bought with Robux.
+- **The suck-up tube.** Pick the destination floor at entry and go straight there, with no
+  stops on the way.
+- **Look.** The HQ is super cute, and each floor is unique without being over-designed.
