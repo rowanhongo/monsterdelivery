@@ -592,3 +592,8 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
 - Playtest with a friend: base loop felt great. Base WalkSpeed is now 18.4 (Roblox default 16 + 15%), applied by Session on every spawn from Tuning.Movement.
 - The "Again" banner ("Buy another egg") now moves on once you buy: from Again any step is accepted, so buying sets PlaceEgg.
 - Open question: replace eggs (feel gimmicky) — brainstorm in progress, not decided.
+
+## D33 — Cocoons replace eggs; guide ends; speed 21 (2026-11-09)
+- Eggs felt gimmicky. Babies come from **cocoons** whose pattern matches the monster inside (so you can read what you will get). Cloud bubbles with a silhouette were the other option; cocoons chosen. Greybox: patterned capsule in place of the egg ball; same incubator timing.
+- Floating guide (banner + beam) is removed for good once the player buys their next item after the first delivery (Session.IntroDone, IntroStep 0).
+- Base WalkSpeed 21 (18.4 still felt slow in the friend playtest).

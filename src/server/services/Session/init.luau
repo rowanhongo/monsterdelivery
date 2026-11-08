@@ -28,6 +28,7 @@ export type State = {
 	Pod: number?,
 	Step: number,
 	FreeEggTaken: boolean,
+	IntroDone: boolean?,
 }
 
 local Session = {}
@@ -73,7 +74,18 @@ function Session.setStep(player: Player, id: string, target: Instance?)
 	if s == nil or i == nil then
 		return
 	end
-	if i >= s.Step or id == "Again" or id == "GetEgg" or s.Step == stepIndex.Again then
+	if s.IntroDone then
+		return -- D33: the guide is gone for good once the first loop is finished
+	end
+	if s.Step == stepIndex.Again and id ~= "Again" then
+		-- They bought the next egg after their first delivery: the tutorial is over.
+		s.IntroDone = true
+		s.Step = 0
+		player:SetAttribute("IntroStep", 0)
+		Session.point(player, nil)
+		return
+	end
+	if i >= s.Step or id == "Again" or id == "GetEgg" then
 		s.Step = i
 		player:SetAttribute("IntroStep", i)
 	end

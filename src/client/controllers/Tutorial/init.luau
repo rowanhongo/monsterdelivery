@@ -31,7 +31,7 @@ local function refresh()
 	local root = player.Character
 		and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if beam and a0 and a1 then
-		if part and part:IsA("BasePart") and root then
+		if step and part and part:IsA("BasePart") and root then
 			a0.Parent = root
 			a1.Parent = part
 			beam.Enabled = true

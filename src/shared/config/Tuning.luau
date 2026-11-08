@@ -18,7 +18,7 @@ Tuning.EggShop = {
 }
 
 Tuning.Movement = {
-	WalkSpeed = 18.4, -- studs/second (Roblox 16 + 15%, D32), base, before rebirth/job/VIP bonuses
+	WalkSpeed = 21, -- studs/second (D33: 18.4 still felt slow), base, before rebirth/job/VIP bonuses
 	-- No stamina.
 }
 
