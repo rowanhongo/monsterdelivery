@@ -44,24 +44,16 @@ Units are studs.
 | Roof | stork pad |
 | Leaderboards | on every floor |
 
-## In flight right now (clean up before moving on)
+## In flight right now
 
-- **Studio (place 71845290407003):**
-  - `workspace.WalkTest_HQ` is the throwaway walk-test build: about 1,400 parts plus a
-    RunContext=Client test script `WalkTestClient` (updraft and floor menu).
-  - The original `workspace.SpawnLocation` is **disabled** for the test.
-  - **To clean up:** delete `WalkTest_HQ`, then set `SpawnLocation.Enabled = true`.
-  - **Do not save the place while the test folder is in it.**
-- **Blender:**
-  - The open session has an `HQ_Greybox` collection from `tools/blender/hq_greybox.py`.
-    That script is **out of date**: it still has slides, floor radius 44 and pods at
-    100–160. It needs updating to the final layout above.
+- Walk test cleaned up (WalkTest_HQ deleted, SpawnLocation re-enabled).
+- `tools/blender/hq_greybox.py` matches the final layout (renders in `art/test/hq_*.png`).
 - **Rojo:** a `rojo serve` on port 34873 may still be running in the background.
 
 ## Next steps (agreed order)
 
-1. Clean up the walk test (see above).
-2. Update `tools/blender/hq_greybox.py` to the final layout.
+1. ~~Clean up the walk test.~~ Done.
+2. ~~Update `tools/blender/hq_greybox.py`.~~ Done.
 3. Finish the HQ shell art in Blender: cute, each floor unique, no pods or furniture yet.
    Then import it into Studio as a finished piece (D17).
 4. Later:
