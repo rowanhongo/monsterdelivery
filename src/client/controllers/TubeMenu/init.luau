@@ -58,7 +58,7 @@ local function open(current: number)
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(300, 92 + #HqLayout.FLOORS * 62)
+	panel.Size = UDim2.fromOffset(360, 92 + #HqLayout.FLOORS * 62)
 	panel.BackgroundColor3 = Palette.Core.CreamPaper
 	panel.Parent = sg
 	Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 16)
@@ -85,17 +85,41 @@ local function open(current: number)
 		local here = i == current
 		local b = Instance.new("TextButton")
 		b.Position = UDim2.new(0, 16, 0, 60 + (#HqLayout.FLOORS - i) * 62)
-		b.Size = UDim2.new(1, -32, 0, 54)
+		b.Size = UDim2.new(1, -92, 0, 54)
 		b.BackgroundColor3 = if here then Palette.Core.PaperShade else FLOOR_COLOURS[i]
 		b.AutoButtonColor = not here
 		b.Font, b.TextSize = Enum.Font.FredokaOne, 24
 		b.TextColor3 = if here then Palette.Core.MutedPlum else Palette.Core.InkPlum
-		b.Text = ("[%s]  %s%s"):format(f.Short, f.Name, if here then "  (here)" else "")
+		b.Text = ("[%s]  %s"):format(f.Short, f.Name)
 		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 12)
 		b.Activated:Connect(function()
 			choose(i, current)
 		end)
 		b.Parent = panel
+		if here then
+			-- you are here: your avatar's headshot in its own column beside the button (D23, D24)
+			local face = Instance.new("ImageLabel")
+			face.AnchorPoint = Vector2.new(1, 0)
+			face.Position = UDim2.new(1, -16, 0, 60 + (#HqLayout.FLOORS - i) * 62)
+			face.Size = UDim2.fromOffset(54, 54)
+			face.BackgroundColor3 = Palette.Core.PaperShade
+			Instance.new("UICorner", face).CornerRadius = UDim.new(1, 0)
+			local ring = Instance.new("UIStroke", face)
+			ring.Color, ring.Thickness = Palette.Core.InkPlum, 2
+			face.Parent = panel
+			task.spawn(function()
+				local ok, img = pcall(
+					Players.GetUserThumbnailAsync,
+					Players,
+					player.UserId,
+					Enum.ThumbnailType.HeadShot,
+					Enum.ThumbnailSize.Size150x150
+				)
+				if ok and face.Parent then
+					face.Image = img
+				end
+			end)
+		end
 	end
 	sg.Parent = player:WaitForChild("PlayerGui")
 	gui = sg
