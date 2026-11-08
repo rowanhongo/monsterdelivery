@@ -345,3 +345,29 @@ bodies, heads, ears, horns, tails, eyes, and patterns.
 
 The Monster Delivery place ID is **71845290407003**. `default.project.json` sets
 `servePlaceIds` to it, so Rojo refuses to sync this project into any other place.
+
+## D19 — Walk test 1 results: bigger floors and pods, slide moves inside, updraft tube (2026-11-08)
+
+The user walked the parts-built greybox in Studio. The layout feel was good, but the pods were
+squeezed.
+
+- **Floors are 1.5× bigger:** radius 44 → 66.
+- **Starter pods are 1.6× bigger:** 52 × 52 studs.
+- **Pods grow outward only.** They get deeper, never wider (XL is 52 wide × 106 deep), so
+  neighbours never get closer.
+- **12 pods every 30° around the full circle.** The near edge is at radius 115, so bridges are
+  about 49 studs long (about 3 s at walk speed 18).
+- **The slides move inside the tower.** One helter-skelter spirals down the core around the
+  tube, with a landing on every floor: step off or keep sliding. This freed the east side,
+  which was the real cause of the squeeze.
+- **Slides, not stairs.**
+  - The updraft tube already goes up.
+  - Stairs are slow and cause two-way jams.
+  - Slides are hands-free on mobile and are clip moments.
+  - The final slide must carry the player automatically (not a ramp to walk down), because
+    steering a slide is fiddly on mobile.
+- **The updraft tube:** you select your floor before entering, and you cannot step in until
+  you have chosen. Then an updraft carries you up to that floor.
+- **The walk test lives in Studio as `workspace.WalkTest_HQ`** (parts only, no upload). It is
+  never saved into the game: delete it after testing and re-enable the original
+  SpawnLocation.
