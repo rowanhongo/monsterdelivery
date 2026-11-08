@@ -587,3 +587,8 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
   2 lower. Either one means stars, then back to the sidewalk before that section.
 - **Other islands** get their own hazard sets later: River with more logs, Lava with lava
   rocks.
+
+## D32 — Walk speed +15%, egg prompt clears (2026-11-09)
+- Playtest with a friend: base loop felt great. Base WalkSpeed is now 18.4 (Roblox default 16 + 15%), applied by Session on every spawn from Tuning.Movement.
+- The "Again" banner ("Buy another egg") now moves on once you buy: from Again any step is accepted, so buying sets PlaceEgg.
+- Open question: replace eggs (feel gimmicky) — brainstorm in progress, not decided.

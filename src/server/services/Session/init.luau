@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local IntroSteps = require(ReplicatedStorage.Shared.config.IntroSteps)
+local Tuning = require(ReplicatedStorage.Shared.config.Tuning)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 
 local log = Logger.new("Session")
@@ -72,7 +73,7 @@ function Session.setStep(player: Player, id: string, target: Instance?)
 	if s == nil or i == nil then
 		return
 	end
-	if i >= s.Step or id == "Again" or id == "GetEgg" then
+	if i >= s.Step or id == "Again" or id == "GetEgg" or s.Step == stepIndex.Again then
 		s.Step = i
 		player:SetAttribute("IntroStep", i)
 	end
@@ -94,6 +95,11 @@ end
 function Session.init()
 	Players.PlayerAdded:Connect(function(player)
 		Session.get(player)
+		-- Base walk speed (D32); every spawn, since a new Humanoid starts at 16.
+		player.CharacterAdded:Connect(function(char)
+			local h = char:WaitForChild("Humanoid") :: Humanoid
+			h.WalkSpeed = Tuning.Movement.WalkSpeed
+		end)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		local s = states[player]
