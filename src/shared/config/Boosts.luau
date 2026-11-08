@@ -31,12 +31,12 @@ Boosts.ById = {
 		Effect = "ShinyAtDoorChance",
 		Value = 0.05, -- 5% the baby turns Shiny at the door
 	},
-	EggMagnet = {
-		Id = "EggMagnet",
-		Name = "Egg Magnet",
+	CocoonMagnet = {
+		Id = "CocoonMagnet",
+		Name = "Cocoon Magnet",
 		Kind = "Reward",
-		Effect = "LostEggChance",
-		Value = 0.12, -- lost egg chance on a Secret run becomes 12% (from 3%)
+		Effect = "LostCocoonChance",
+		Value = 0.12, -- lost cocoon chance on a Secret run becomes 12% (from 3%)
 	},
 	DeliveryCopter = {
 		Id = "DeliveryCopter",

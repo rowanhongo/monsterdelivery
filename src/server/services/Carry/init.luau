@@ -1,9 +1,9 @@
 --!strict
 -- Carry  (server service)  GREYBOX (D28)
 --
--- OWNS: The thing a player carries above their head (an egg on the way home, a baby on the
+-- OWNS: The thing a player carries above their head (a cocoon on the way home, a baby on the
 --   way to the house). One item at a time; everyone sees it. Greybox items are spheres in
---   the egg's rarity colour or the baby's colour.
+--   the cocoon's rarity colour or the baby's colour.
 
 local Players = game:GetService("Players")
 

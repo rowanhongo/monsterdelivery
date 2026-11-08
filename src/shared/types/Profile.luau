@@ -14,17 +14,17 @@ local Profile = {}
 
 Profile.SCHEMA_VERSION = 1
 
--- An egg the player owns but has not placed. `Island` + `Rarity` decide what can hatch.
-export type EggItem = {
+-- A cocoon the player owns but has not placed. `Island` + `Rarity` decide what can hatch.
+export type CocoonItem = {
 	Id: string, -- unique per player, e.g. "e17"
-	EggId: string, -- shared/config/Eggs key, e.g. "town_rare"
-	Source: string, -- "Shop" | "Locker" | "LostEgg" | "Reward" | "Robux" | "Gift"
+	CocoonId: string, -- shared/config/Cocoons key, e.g. "town_rare"
+	Source: string, -- "Shop" | "Locker" | "LostCocoon" | "Reward" | "Robux" | "Gift"
 	AcquiredAt: number, -- unix seconds
 }
 
--- An egg sitting in an incubator.
+-- A cocoon sitting in an incubator.
 export type IncubatorSlot = {
-	Egg: EggItem,
+	Cocoon: CocoonItem,
 	PlacedAt: number, -- unix seconds
 	ReadyAt: number, -- unix seconds; PlacedAt + warm time (halved with 2x Warm Speed)
 }
@@ -44,7 +44,7 @@ export type RouteRecord = {
 	BestSTime: number?, -- seconds, best time that earned S (what S+ has to beat)
 	BestGrade: string?,
 	Completed: boolean,
-	FirstSRewarded: boolean, -- Secret routes: the one-time Legendary egg
+	FirstSRewarded: boolean, -- Secret routes: the one-time Legendary cocoon
 	FirstSPlusRolled: boolean, -- Secret routes: the one-time 5% Shiny Legendary roll
 }
 
@@ -54,7 +54,7 @@ export type ProfileData = {
 	Tips: number,
 	Rebirths: number,
 
-	Eggs: { EggItem },
+	Cocoons: { CocoonItem },
 	NextItemId: number,
 	Incubators: {
 		Owned: number, -- how many incubator slots are bought/unlocked
@@ -81,7 +81,7 @@ export type ProfileData = {
 		SPlusCount: number,
 		TungBurped: number,
 		TungBurpsTotal: number,
-		LostEggsFound: number,
+		LostCocoonsFound: number,
 		ShinyHatched: number,
 		GoldenHatched: number,
 		TwinsHatched: number,
@@ -131,7 +131,7 @@ export type ProfileData = {
 export type ClientProfile = {
 	Tips: number,
 	Rebirths: number,
-	Eggs: { EggItem },
+	Cocoons: { CocoonItem },
 	Incubators: { Owned: number, Slots: { [string]: IncubatorSlot } },
 	Crib: { Capacity: number, Babies: { Baby } },
 	SpeedUps: { Day: number, FreeUsed: number, Paid: number },

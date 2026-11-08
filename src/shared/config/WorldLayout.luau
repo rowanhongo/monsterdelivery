@@ -37,7 +37,7 @@ WorldLayout.Islands = {
 }
 
 -- Greybox timings for the first-time player (the real numbers live in config/Rarities and
--- config/Tuning; the tutorial egg is fast on purpose so the first loop takes minutes).
+-- config/Tuning; the tutorial cocoon is fast on purpose so the first loop takes minutes).
 WorldLayout.Tutorial = {
 	WarmSeconds = 10,
 	DropSeconds = 3.2,

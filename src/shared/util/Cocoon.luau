@@ -1,7 +1,7 @@
 --!strict
 -- util/Cocoon  GREYBOX (D33)
 --
--- Babies come from cocoons, not eggs. A cocoon's PATTERN matches the monster inside, so
+-- Babies come from cocoons, not cocoons. A cocoon's PATTERN matches the monster inside, so
 -- you can read what you will hatch: the shell is the rarity colour, the pattern is the
 -- baby's own colour, and the pattern kind (stripes, spots, rings) comes from the species.
 -- The baby sphere in the crib uses the same colour (Cocoon.look), so the two always match.

@@ -1,11 +1,11 @@
 --!strict
 -- config/Rarities
 --
--- The seven egg rarities, in order. Every egg, species and reward keys off these ids.
+-- The seven cocoon rarities, in order. Every cocoon, species and reward keys off these ids.
 --
 -- Units: prices in Tips or Robux; WarmSeconds in seconds of real time in an incubator;
 -- TipsMin/TipsMax is the range a species of this rarity pays per delivery (before grade,
--- variant and boosts). How each rarity appears in the Egg Shop is in config/Eggs.
+-- variant and boosts). How each rarity appears in the Cocoon Shop is in config/Cocoons.
 
 export type RarityId = "Common" | "Rare" | "Epic" | "Legendary" | "Mythic" | "Cosmic" | "Secret"
 
@@ -100,7 +100,7 @@ Rarities.ById = {
 		TipsMax = 2_500_000,
 		Color = Color3.fromRGB(60, 230, 230),
 	},
-	-- Never sold: Secret eggs come only from lost eggs on Secret runs.
+	-- Never sold: Secret cocoons come only from lost cocoons on Secret runs.
 	Secret = {
 		Id = "Secret",
 		HasAura = true,

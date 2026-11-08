@@ -29,9 +29,9 @@ Grades.Order = {
 
 -- One-time route rewards.
 Grades.Rewards = {
-	-- First S on each Secret route: one Legendary egg (of that island), once.
+	-- First S on each Secret route: one Legendary cocoon (of that island), once.
 	FirstSecretS = { Rarity = "Legendary" },
-	-- First S+ on each SECRET route: one 5% roll for a Shiny Legendary egg, once per
+	-- First S+ on each SECRET route: one 5% roll for a Shiny Legendary cocoon, once per
 	-- Secret route. Walking routes get no roll (D7).
 	FirstSecretSPlusShinyLegendaryChance = 0.05,
 }

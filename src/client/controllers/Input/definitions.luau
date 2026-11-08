@@ -35,7 +35,7 @@ export type ActionDefinition = {
 Definitions.CONTEXT_NAME = "Gameplay"
 
 Definitions.Actions = {
-	-- Hatch a warm egg, pick up a baby, use a Route Board, open a door. "Press E".
+	-- Hatch a warm cocoon, pick up a baby, use a Route Board, open a door. "Press E".
 	{
 		Name = "Interact",
 		Type = Enum.InputActionType.Bool,

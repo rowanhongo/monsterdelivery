@@ -1,7 +1,7 @@
 --!strict
 -- Hatch  (server service)
 --
--- OWNS: Pressing E on a warm egg: picks the species and rolls Shiny/Golden at hatch time, then moves the baby to the crib.
+-- OWNS: Pressing E on a warm cocoon: picks the species and rolls Shiny/Golden at hatch time, then moves the baby to the crib.
 --
 -- STUB. Wiring shape only; no game logic yet. See docs/SPEC.md.
 --   init()   wiring: connect signals, bind remotes. Must not yield.

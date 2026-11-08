@@ -598,3 +598,8 @@ Supersedes the crib look in D26 (kept: no pink, gender neutral, claw-print paths
 - Floating guide (banner + beam) is removed for good once the player buys their next item after the first delivery (Session.IntroDone, IntroStep 0).
 - Base WalkSpeed 21 (18.4 still felt slow in the friend playtest).
 - Built (greybox): util/Cocoon makes a capsule; shell = rarity colour, pattern colour + kind (stripes/spots/rings) from the species id; the crib baby uses the same pattern colour. Each counter stand holds one species' cocoon, so the species is fixed at purchase (Session.Eggs now holds species). Free first cocoon is still Minto. Service/remote names still say Egg; rename when the real art lands.
+
+## D34 — Cocoon naming everywhere; pod signs; owner icon (2026-11-09)
+- Every internal Egg name is now Cocoon (CocoonShop, LostCocoon, config/Cocoons, remotes, profile keys like LostCocoonsFound, step ids GetCocoon/PlaceCocoon). No saved data exists yet, so no migration.
+- Station Board faced into the pod; now faces out toward the bridge.
+- Each claimed pod shows its owner's avatar headshot floating 26 studs above the spawn pad (BillboardGui, world-sized), so you can spot your pod from the HQ.

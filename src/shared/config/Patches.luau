@@ -99,9 +99,9 @@ Patches.ById = {
 	SecretKeeper = {
 		Id = "SecretKeeper",
 		Name = "Secret Keeper",
-		Stat = "LostEggsFound",
+		Stat = "LostCocoonsFound",
 		Threshold = 1,
-		Description = "Find a lost egg.",
+		Description = "Find a lost cocoon.",
 	},
 	Twins = {
 		Id = "Twins",

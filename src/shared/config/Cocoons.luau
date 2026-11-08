@@ -1,32 +1,32 @@
 --!strict
--- config/Eggs
+-- config/Cocoons
 --
--- Every egg item, and how the Egg Shop stocks them.
+-- Every cocoon item, and how the Cocoon Shop stocks them.
 --
--- An egg is ISLAND x RARITY: it hatches a random species of that rarity from that
+-- A cocoon is ISLAND x RARITY: it hatches a random species of that rarity from that
 -- island (shared/content/species). So "town_rare" hatches one of Sweet Town's 9 Rares. Prices and warm times come from config/Rarities.
 --
 -- THE SHOP: restocks every 5 minutes on the UTC clock (util/Clock.restockIndex), the same
--- in every server. Each restock rolls 6 eggs: each slot rolls a rarity from SlotWeights
+-- in every server. Each restock rolls 6 cocoons: each slot rolls a rarity from SlotWeights
 -- and an island from all launch islands (the stock is global, so it cannot depend on one
--- player's unlocks). A player may only BUY eggs for islands they have unlocked: the server
+-- player's unlocks). A player may only BUY cocoons for islands they have unlocked: the server
 -- refuses the rest and the UI greys them out (D7). On top, a restock has a 1-in-100 chance to include a
--- Mythic and 1-in-500 a Cosmic. Secret eggs are never stocked.
+-- Mythic and 1-in-500 a Cosmic. Secret cocoons are never stocked.
 
 local Rarities = require(script.Parent.Rarities)
 
-export type Egg = {
+export type Cocoon = {
 	Id: string,
 	Island: string, -- config/Islands id
 	Rarity: Rarities.RarityId,
-	InShop: boolean, -- can the Egg Shop ever stock it
+	InShop: boolean, -- can the Cocoon Shop ever stock it
 }
 
-local Eggs = {}
+local Cocoons = {}
 
-Eggs.Shop = {
-	-- The restock period itself is config/Tuning.EggShop.RestockSeconds (util/Clock reads it).
-	EggsPerRestock = 6,
+Cocoons.Shop = {
+	-- The restock period itself is config/Tuning.CocoonShop.RestockSeconds (util/Clock reads it).
+	CocoonsPerRestock = 6,
 	-- Per-slot rarity weights for the 6 slots, in percent.
 	SlotWeights = {
 		{ Value = "Common", Weight = 60 },
@@ -34,26 +34,26 @@ Eggs.Shop = {
 		{ Value = "Epic", Weight = 10 },
 		{ Value = "Legendary", Weight = 2 },
 	},
-	-- Per-RESTOCK chances that a Mythic / Cosmic egg is added to the stock.
+	-- Per-RESTOCK chances that a Mythic / Cosmic cocoon is added to the stock.
 	MythicChancePerRestock = 1 / 100,
 	CosmicChancePerRestock = 1 / 500,
 }
 
--- Rolled when the egg HATCHES, not when bought.
-Eggs.Variants = {
+-- Rolled when the cocoon HATCHES, not when bought.
+Cocoons.Variants = {
 	ShinyChance = 0.05, -- 5%
 	ShinyTipsMultiplier = 2,
 	GoldenChance = 0.01, -- 1%
 	GoldenTipsMultiplier = 5,
 }
 
--- Speed-ups finish any one egg instantly.
-Eggs.SpeedUps = {
+-- Speed-ups finish any one cocoon instantly.
+Cocoons.SpeedUps = {
 	FreePerUtcDay = 2,
 	-- Extra speed-ups are the "SpeedUp" developer product (config/Products), 39 Robux.
 }
 
-Eggs.ById = {
+Cocoons.ById = {
 	town_common = { Id = "town_common", Island = "town", Rarity = "Common", InShop = true },
 	town_rare = { Id = "town_rare", Island = "town", Rarity = "Rare", InShop = true },
 	town_epic = { Id = "town_epic", Island = "town", Rarity = "Epic", InShop = true },
@@ -82,12 +82,12 @@ Eggs.ById = {
 	lava_mythic = { Id = "lava_mythic", Island = "lava", Rarity = "Mythic", InShop = true },
 	lava_cosmic = { Id = "lava_cosmic", Island = "lava", Rarity = "Cosmic", InShop = true },
 	lava_secret = { Id = "lava_secret", Island = "lava", Rarity = "Secret", InShop = false },
-} :: { [string]: Egg }
+} :: { [string]: Cocoon }
 
--- The Team Egg (Team Missions): warms in 30 s and hatches Twins of a Common-Epic species.
-Eggs.TeamEgg = {
+-- The Team Cocoon (Team Missions): warms in 30 s and hatches Twins of a Common-Epic species.
+Cocoons.TeamCocoon = {
 	WarmSeconds = 30,
 	Rarities = { "Common", "Rare", "Epic" } :: { Rarities.RarityId },
 }
 
-return Eggs
+return Cocoons

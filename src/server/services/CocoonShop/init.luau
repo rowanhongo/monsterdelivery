@@ -1,10 +1,10 @@
 --!strict
--- EggShop  (server service)  GREYBOX (D28)
+-- CocoonShop  (server service)  GREYBOX (D28)
 --
--- OWNS: The egg counter on Floor 2: a ring at radius 38 round the tube (D19 layout) with six
---   eggs on it. A first-time player's first egg is free (the tutorial's Minto egg, D10);
---   after that eggs cost their rarity's Tips price. The greybox stock is fixed; the 5-minute
---   UTC restock (config/Eggs) replaces it later. Buying puts the egg in your hands (Carry).
+-- OWNS: The cocoon counter on Floor 2: a ring at radius 38 round the tube (D19 layout) with six
+--   cocoons on it. A first-time player's first cocoon is free (the tutorial's Minto cocoon, D10);
+--   after that cocoons cost their rarity's Tips price. The greybox stock is fixed; the 5-minute
+--   UTC restock (config/Cocoons) replaces it later. Buying puts the cocoon in your hands (Carry).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,12 +21,12 @@ local Carry = require(script.Parent.Carry) :: any
 local Session = require(script.Parent.Session) :: any
 local Station = require(script.Parent.Station) :: any
 
-local log = Logger.new("EggShop")
+local log = Logger.new("CocoonShop")
 
 local STOCK = { "Common", "Rare", "Common", "Epic", "Common", "Rare" }
 local RING_R, Z = 38, 227.4
 
-local EggShop = {}
+local CocoonShop = {}
 
 local function speciesList(): { any }
 	return if TownSpecies.List
@@ -50,7 +50,7 @@ end
 
 local counter: BasePart? = nil -- the stand the guide points at
 
-function EggShop.counter(): BasePart?
+function CocoonShop.counter(): BasePart?
 	return counter
 end
 
@@ -59,36 +59,36 @@ local function take(player: Player, species: any)
 	if s == nil then
 		return
 	end
-	if #s.Eggs > 0 or s.Carrying or Carry.holding(player) then
+	if #s.Cocoons > 0 or s.Carrying or Carry.holding(player) then
 		return -- hands full
 	end
-	local free = not s.FreeEggTaken
+	local free = not s.FreeCocoonTaken
 	local price = (Rarities.ById :: any)[species.Rarity].PriceTips or 0
 	if free then
 		species = pick("Common", true) -- the tutorial's Minto cocoon (D10)
-		s.FreeEggTaken = true
+		s.FreeCocoonTaken = true
 	elseif s.Tips < price then
 		log:debug("cannot afford", { player = player.UserId, species = species.Id })
 		return
 	else
 		Session.addTips(player, -price)
 	end
-	table.insert(s.Eggs, species)
+	table.insert(s.Cocoons, species)
 	Carry.holdCocoon(player, Cocoon.look(species), 3)
 	local pod = Station.pod(player)
-	Session.setStep(player, "PlaceEgg", pod and pod.Incubator)
+	Session.setStep(player, "PlaceCocoon", pod and pod.Incubator)
 	log:info("cocoon", { player = player.UserId, species = species.Id, free = free })
 end
 
-function EggShop.init() end
+function CocoonShop.init() end
 
-function EggShop.start()
+function CocoonShop.start()
 	local model = HqLayout.findModel() or workspace:WaitForChild(HqLayout.MODEL_NAME, 30) :: Model?
 	if model == nil then
 		return
 	end
 	local pivot = model:GetPivot()
-	local f = Greybox.folder(model, "EggCounter")
+	local f = Greybox.folder(model, "CocoonCounter")
 	for i, rarity in STOCK do
 		-- six stands spread round the front half of the ring, either side of the tube door
 		local a = math.rad(-90 + (i - 3.5) * 26)
@@ -111,7 +111,7 @@ function EggShop.start()
 		)
 		-- each stand holds one species' cocoon; its pattern shows which monster is inside
 		local species = pick(rarity, false)
-		local egg = Cocoon.make(
+		local cocoon = Cocoon.make(
 			f,
 			"Cocoon_" .. species.Id,
 			cf * CFrame.new(0, 5.9, 0),
@@ -120,12 +120,12 @@ function EggShop.start()
 			true
 		)
 		local price = (Rarities.ById :: any)[rarity].PriceTips
-		local pr = Greybox.prompt(egg, "Buy (" .. tostring(price) .. " Tips)", rarity .. " cocoon")
+		local pr = Greybox.prompt(cocoon, "Buy (" .. tostring(price) .. " Tips)", rarity .. " cocoon")
 		pr.Triggered:Connect(function(player)
 			take(player, species)
 		end)
 		if i == 3 then
-			counter = egg
+			counter = cocoon
 		end
 	end
 	Greybox.sign(
@@ -142,11 +142,11 @@ function EggShop.start()
 	)
 	-- a first-timer's prompt says it's free
 	Players.PlayerAdded:Connect(function(player)
-		Session.setStep(player, "GetEgg", counter)
+		Session.setStep(player, "GetCocoon", counter)
 	end)
 	for _, p in Players:GetPlayers() do
-		Session.setStep(p, "GetEgg", counter)
+		Session.setStep(p, "GetCocoon", counter)
 	end
 end
 
-return EggShop
+return CocoonShop

@@ -6,8 +6,8 @@
 --
 --   * the UTC DAY NUMBER  -> Days Worked, the daily Locker, 2 free speed-ups per day,
 --                            Club daily perks
---   * the RESTOCK INDEX   -> the Egg Shop restocks every 5 minutes on the UTC clock, and
---                            every server rolls the same 6 eggs for the same index
+--   * the RESTOCK INDEX   -> the Cocoon Shop restocks every 5 minutes on the UTC clock, and
+--                            every server rolls the same 6 cocoons for the same index
 --
 -- SERVER: os.time() (the server's clock is authoritative; the spec says "server clock").
 -- CLIENT: workspace:GetServerTimeNow(), which is the server's clock as the client best
@@ -37,15 +37,15 @@ function Clock.utcDay(at: number?): number
 end
 
 -- Which 5-minute restock window `at` falls in. Every server shares this index, which is
--- what makes the Egg Shop stock identical everywhere (the stock is rolled from it).
+-- what makes the Cocoon Shop stock identical everywhere (the stock is rolled from it).
 function Clock.restockIndex(at: number?): number
-	return math.floor((at or Clock.now()) / Tuning.EggShop.RestockSeconds)
+	return math.floor((at or Clock.now()) / Tuning.CocoonShop.RestockSeconds)
 end
 
 -- Seconds until the next restock, for the shop's countdown.
 function Clock.secondsUntilRestock(at: number?): number
 	local now = at or Clock.now()
-	local period = Tuning.EggShop.RestockSeconds
+	local period = Tuning.CocoonShop.RestockSeconds
 	return period - (now % period)
 end
 

@@ -1,7 +1,7 @@
 --!strict
 -- Job  (server service)
 --
--- OWNS: Jobs (Runner, Bodyguard, Egg Hunter, Lucky Charmer): buying, equipping, job levels from delivery counts.
+-- OWNS: Jobs (Runner, Bodyguard, Cocoon Hunter, Lucky Charmer): buying, equipping, job levels from delivery counts.
 --
 -- STUB. Wiring shape only; no game logic yet. See docs/SPEC.md.
 --   init()   wiring: connect signals, bind remotes. Must not yield.

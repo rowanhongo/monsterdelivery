@@ -211,8 +211,8 @@ local function deliver(player: Player, door: BasePart)
 	stork(player)
 	player:SetAttribute("InRun", nil)
 	s.House = nil
-	local EggShop = require(script.Parent.EggShop) :: any
-	Session.setStep(player, "Again", EggShop.counter())
+	local CocoonShop = require(script.Parent.CocoonShop) :: any
+	Session.setStep(player, "Again", CocoonShop.counter())
 end
 
 -- Car hit or fell off: stars spin round your head (every client draws them, Dizzy), you

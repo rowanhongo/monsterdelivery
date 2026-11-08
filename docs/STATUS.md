@@ -38,8 +38,8 @@ Units are studs.
 | Pod near edge | radius 140; neighbouring corners at least 22 apart |
 | Bridges | 12 wide, 60 long, pink rails plus invisible walls |
 | Pod interior | spawn pad near the entrance, crib on one side, locker on the other, incubators at the back, Station Board at the entrance |
-| Floor 1 | hologram route table (south), Drop chute (south doorway), Team Egg, leaderboards |
-| Floor 2 | egg counter ring at radius 38 around the tube |
+| Floor 1 | hologram route table (south), Drop chute (south doorway), Team Cocoon, leaderboards |
+| Floor 2 | cocoon counter ring at radius 38 around the tube |
 | Floor 3 | Job Board (west), Gear racks |
 | Roof | stork pad |
 | Leaderboards | on every floor |
@@ -60,4 +60,4 @@ Units are studs.
    - pods and furniture
    - the pod growth tiers
    - monster rigs (D17)
-   - the core loop systems: Station/Data → EggShop → Incubator → Hatch → Crib → RouteRun
+   - the core loop systems: Station/Data → CocoonShop → Incubator → Hatch → Crib → RouteRun

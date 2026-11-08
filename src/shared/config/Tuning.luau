@@ -13,7 +13,7 @@ Tuning.Server = {
 	MaxPartySize = 4, -- you + up to 3 friends
 }
 
-Tuning.EggShop = {
+Tuning.CocoonShop = {
 	RestockSeconds = 5 * 60, -- on the UTC clock; util/Clock.restockIndex uses this
 }
 
@@ -38,14 +38,14 @@ Tuning.Tung = {
 	BurpBonusTips = 0,
 }
 
-Tuning.LostEgg = {
+Tuning.LostCocoon = {
 	SecretRunChance = 0.03, -- per Secret run
-	-- With Egg Magnet it becomes 0.12 (config/Boosts). Egg Hunter / gear add on top.
+	-- With Cocoon Magnet it becomes 0.12 (config/Boosts). Cocoon Hunter / gear add on top.
 }
 
 -- Tips = species Tips x grade x variant x (1 + 0.05 x rebirths) x 2x pass x Club 1.4
 --        x Golden Bottle 3 + TUNG bonus; then x2 again with the 19-Robux Double Tips.
--- (Multipliers live with their owners: Grades, Eggs.Variants, Rebirths, Products, Boosts.)
+-- (Multipliers live with their owners: Grades, Cocoons.Variants, Rebirths, Products, Boosts.)
 Tuning.Tips = {
 	-- Timed 2x Tips (Locker reward) stacks as another x2 while active.
 	TimedDoubleMultiplier = 2,
@@ -76,11 +76,11 @@ Tuning.BabyBook = {
 	},
 }
 
--- The tutorial (D10): the first hatch is always Minto (Sweet Town Common); the second egg
+-- The tutorial (D10): the first hatch is always Minto (Sweet Town Common); the second cocoon
 -- the tutorial gives is a Rare, so the second baby already feels special.
 Tuning.Tutorial = {
 	FirstSpeciesId = "town_minto",
-	SecondEggRarity = "Rare",
+	SecondCocoonRarity = "Rare",
 }
 
 Tuning.DaysWorked = {

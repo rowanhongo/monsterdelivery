@@ -63,24 +63,24 @@ Gear.ById = {
 		Effect = "BarricadeBurps",
 		Value = 1, -- placeholder: one burp breaks a barricade
 	},
-	EggRadar = {
-		Id = "EggRadar",
-		Name = "Egg Radar",
-		Job = "EggHunter",
+	CocoonRadar = {
+		Id = "CocoonRadar",
+		Name = "Cocoon Radar",
+		Job = "CocoonHunter",
 		Tier = 1,
 		CostTips = 2_000,
 		RebirthsRequired = 0,
-		Effect = "LostEggChance",
+		Effect = "LostCocoonChance",
 		Value = 0.03, -- placeholder: +3 points for one Secret run
 	},
 	LuckyMap = {
 		Id = "LuckyMap",
 		Name = "Lucky Map",
-		Job = "EggHunter",
+		Job = "CocoonHunter",
 		Tier = 2,
 		CostTips = 20_000,
 		RebirthsRequired = 3,
-		Effect = "LostEggChance",
+		Effect = "LostCocoonChance",
 		Value = 0.08, -- placeholder
 	},
 	LuckyRattle = {

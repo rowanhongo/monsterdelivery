@@ -9,7 +9,7 @@
 -- in DECISIONS.md as an interpretation to confirm.
 --
 -- Units: CostTips in Tips; Runner = walk speed fraction; Bodyguard = extra seconds on the
--- BURP window; Egg Hunter = added lost-egg chance (absolute, 0.01 = +1 point); Lucky
+-- BURP window; Cocoon Hunter = added lost-cocoon chance (absolute, 0.01 = +1 point); Lucky
 -- Charmer = added Shiny chance (absolute).
 
 export type Job = {
@@ -44,13 +44,13 @@ Jobs.ById = {
 		EffectByLevel = { 0, 0.3, 0.6 },
 		Gear = { "BurpBooster", "MegaBurp" },
 	},
-	EggHunter = {
-		Id = "EggHunter",
-		Name = "Egg Hunter",
+	CocoonHunter = {
+		Id = "CocoonHunter",
+		Name = "Cocoon Hunter",
 		CostTips = 25_000,
-		Effect = "LostEggChance",
+		Effect = "LostCocoonChance",
 		EffectByLevel = { 0, 0.01, 0.03 },
-		Gear = { "EggRadar", "LuckyMap" },
+		Gear = { "CocoonRadar", "LuckyMap" },
 	},
 	LuckyCharmer = {
 		Id = "LuckyCharmer",

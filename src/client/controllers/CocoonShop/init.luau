@@ -1,7 +1,7 @@
 --!strict
--- LostEgg  (server service)
+-- CocoonShop  (client controller)
 --
--- OWNS: Lost eggs found on Secret runs (3%, 12% with Egg Magnet) that hatch Secret species.
+-- OWNS: The Cocoon Shop screen: current stock, restock countdown, buy buttons.
 --
 -- STUB. Wiring shape only; no game logic yet. See docs/SPEC.md.
 --   init()   wiring: connect signals, bind remotes. Must not yield.
@@ -11,14 +11,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 
-local log = Logger.new("LostEgg")
+local log = Logger.new("CocoonShop")
 
-local LostEgg = {}
+local CocoonShop = {}
 
-function LostEgg.init() end
+function CocoonShop.init() end
 
-function LostEgg.start()
+function CocoonShop.start()
 	log:debug("started")
 end
 
-return LostEgg
+return CocoonShop

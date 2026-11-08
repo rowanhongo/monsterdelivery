@@ -184,12 +184,33 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	local board = Greybox.sign(
 		f,
 		"StationBoard",
-		frame * CFrame.new(half - 8, 5, -half + 4) * CFrame.Angles(0, math.rad(180), 0),
+		frame * CFrame.new(half - 8, 5, -half + 4), -- faces out of the pod, toward the bridge
 		Vector2.new(10, 4),
 		"Free pod",
 		C.CreamPaper,
 		C.InkPlum
 	)
+	-- owner's headshot floating high over the pod, so you can spot yours from the HQ (D34)
+	local mark = Greybox.part(f, "OwnerMark", spawnCf * CFrame.new(0, 26, 0), Vector3.one, C.CreamPaper, {
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+	})
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "OwnerIcon"
+	bb.Size = UDim2.fromScale(12, 12) -- studs, so it shrinks with distance like the world
+	bb.LightInfluence = 0
+	bb.Enabled = false
+	local img = Instance.new("ImageLabel")
+	img.Name = "Headshot"
+	img.Size = UDim2.fromScale(1, 1)
+	img.BackgroundColor3 = C.Butter
+	Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
+	local stroke = Instance.new("UIStroke", img)
+	stroke.Color, stroke.Thickness = C.InkPlum, 4
+	img.Parent = bb
+	bb.Parent = mark
 	f.Parent = root
 	return {
 		Index = k,
@@ -220,6 +241,18 @@ function Station.sendHome(player: Player)
 	end
 end
 
+local function setIcon(pod: Pod, player: Player?)
+	local bb = pod.Folder:FindFirstChild("OwnerIcon", true) :: BillboardGui?
+	if bb == nil then
+		return
+	end
+	bb.Enabled = player ~= nil
+	local img = bb:FindFirstChild("Headshot") :: ImageLabel
+	img.Image = if player
+		then "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150"
+		else ""
+end
+
 local function claim(player: Player)
 	local used: { [Pod]: boolean } = {}
 	for _, p in owners do
@@ -229,6 +262,7 @@ local function claim(player: Player)
 		if not used[pod] then
 			owners[player] = pod
 			boardLabel(pod).Text = player.DisplayName .. "'s pod"
+			setIcon(pod, player)
 			player:SetAttribute("Pod", pod.Index)
 			player.CharacterAdded:Connect(function(character)
 				local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
@@ -266,6 +300,7 @@ function Station.start()
 		local pod = owners[player]
 		if pod then
 			boardLabel(pod).Text = "Free pod"
+			setIcon(pod, nil)
 		end
 		owners[player] = nil
 	end)

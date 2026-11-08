@@ -9,10 +9,10 @@ export type Step = { Id: string, Text: string }
 
 local IntroSteps: { Step } = {
 	{
-		Id = "GetEgg",
+		Id = "GetCocoon",
 		Text = "Cross the bridge to the HQ and grab your free cocoon at the Cocoon Counter!",
 	},
-	{ Id = "PlaceEgg", Text = "Take it home: put the cocoon in your pod's incubator." },
+	{ Id = "PlaceCocoon", Text = "Take it home: put the cocoon in your pod's incubator." },
 	{ Id = "Warming", Text = "Your cocoon is warming up..." },
 	{ Id = "Hatch", Text = "It's wiggling! Press E to hatch it." },
 	{ Id = "PickUp", Text = "A baby! Pick it up from your crib." },

@@ -35,7 +35,7 @@ local function toClientProfile(data: ProfileData): ClientProfile
 	return {
 		Tips = data.Tips,
 		Rebirths = data.Rebirths,
-		Eggs = data.Eggs,
+		Cocoons = data.Cocoons,
 		Incubators = data.Incubators,
 		Crib = data.Crib,
 		SpeedUps = data.SpeedUps,
@@ -76,7 +76,7 @@ function replicator.init(api: DataApi)
 	end)
 
 	-- DEFERRED so the push carries any grants other onLoaded listeners make on join
-	-- (Days Worked, a daily Club egg) whatever order they registered in.
+	-- (Days Worked, a daily Club cocoon) whatever order they registered in.
 	api.onLoaded(function(player)
 		task.defer(replicator.push, player)
 	end)

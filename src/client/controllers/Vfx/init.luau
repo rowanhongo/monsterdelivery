@@ -3,7 +3,7 @@
 --
 -- OWNS: Client-side visual effects. The server only cues (Confetti, Dizzy); clients draw.
 --   Confetti: a burst of small paper squares in the bible colours that flutter down
---     (an egg hatching, a delivery).
+--     (a cocoon hatching, a delivery).
 --   Dizzy: a ring of butter stars spinning round a player's head while they are stunned.
 --   Greybox (D29): plain parts, client-only, cleaned up by Debris.
 

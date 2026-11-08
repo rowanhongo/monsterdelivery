@@ -44,7 +44,7 @@ local function wire(pod: any)
 		if mine == nil or mine.Index ~= pod.Index or s == nil or #s.Crib == 0 then
 			return
 		end
-		if s.Carrying or #s.Eggs > 0 then
+		if s.Carrying or #s.Cocoons > 0 then
 			return -- hands full
 		end
 		local baby = table.remove(s.Crib, 1)

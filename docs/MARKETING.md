@@ -16,7 +16,7 @@ must-play. Each layer below has a **game** side (what we build) and a **marketin
 ## 1. MAYA: new on top of familiar
 
 **Game:**
-- The familiar parts are Crossy Road lanes, hatching eggs and filling a collection book.
+- The familiar parts are Crossy Road lanes, hatching cocoons and filling a collection book.
 - The new parts are:
   - the Drop from the sky
   - carrying a baby to its giant parent
@@ -52,7 +52,7 @@ must-play. Each layer below has a **game** side (what we build) and a **marketin
 **Marketing:**
 - Early access for small YouTubers and TikTokers, and a creator code that gives a free stork.
 - **The Secret Monster Hunt.** Each island's Secret monster (Sweet Town's is Lollipoof) comes
-  only from a lost egg: 3% per Secret run, 12% with the Egg Magnet.
+  only from a lost cocoon: 3% per Secret run, 12% with the Cocoon Magnet.
   - Nobody is told what it looks like until someone finds one.
   - Creators film "hunting the Secret monster", and the first finds become clips and
     thumbnails.
@@ -62,8 +62,8 @@ must-play. Each layer below has a **game** side (what we build) and a **marketin
 
 **Game:** give players reasons to return.
 - The 30-day Locker calendar, and Days Worked.
-- Eggs that warm while you're away, so there's a hatch waiting when you come back.
-- The Egg Shop restocks every 5 minutes.
+- Cocoons that warm while you're away, so there's a hatch waiting when you come back.
+- The Cocoon Shop restocks every 5 minutes.
 - Special Instructions make each run different.
 - Stars buy storks, so there's always something to aim for.
 
@@ -78,7 +78,7 @@ The data decides what gets tuned. Nothing ships blind.
 
 **Marketing:**
 - Weekend timing for updates and events.
-- A limited-time egg with every update.
+- A limited-time cocoon with every update.
 
 ## 5. Seen everywhere at once
 
@@ -89,7 +89,7 @@ The data decides what gets tuned. Nothing ships blind.
 - TUNG ambushes, BURP fails, and the reveal of a Secret monster.
 
 **Mystery to theorise about:** who TUNG really is, what's at the top of the tower, and where
-lost eggs come from.
+lost cocoons come from.
 
 **Marketing:**
 - Short clips on TikTok, YouTube Shorts and Reels in the same week.

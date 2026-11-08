@@ -1,7 +1,7 @@
 --!strict
 -- Rng
 --
--- Seeded randomness. Routes, obstacle schedules and Egg Shop stock must come out the same
+-- Seeded randomness. Routes, obstacle schedules and Cocoon Shop stock must come out the same
 -- on every server and every client for the same seed, so nothing that has to agree may
 -- use math.random (one global stream, shared with every other caller). Each use builds
 -- its own Random from a seed.

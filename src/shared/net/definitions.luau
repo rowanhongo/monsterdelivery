@@ -22,11 +22,11 @@ local Definitions = {}
 export type Kind = "Function" | "Event"
 
 local remotes: { [string]: Kind } = {
-	-- EXAMPLE of how an entry is added (commented out until EggShop exists):
+	-- EXAMPLE of how an entry is added (commented out until CocoonShop exists):
 	--
-	--   -- Buy one egg from the current stock: `BuyEgg(slot: number)`, slot 1..6.
+	--   -- Buy one cocoon from the current stock: `BuyCocoon(slot: number)`, slot 1..6.
 	--   -- Server checks the slot is in this restock, the player can afford it, and has room.
-	--   BuyEgg = "Function",
+	--   BuyCocoon = "Function",
 
 	-- Data: the client asks for its own profile at start (the push below can land before
 	-- the client is listening). Contentless: the server knows who is asking.

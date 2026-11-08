@@ -16,16 +16,16 @@ Baby Book.
 
 ## Core loop
 
-Egg Shop → incubator → press **E** to hatch → crib → pick up baby → Route Board → route →
+Cocoon Shop → incubator → press **E** to hatch → crib → pick up baby → Route Board → route →
 grade stamp + Tips → teleport back to your station.
 
 **Tips** is the only currency.
 
-## Egg Shop and eggs
+## Cocoon Shop and cocoons
 
-- Restocks every 5 minutes on the UTC clock, the same stock in every server. 6 eggs per
-  restock. Eggs are tagged by island.
-- A player can only buy eggs for islands they have unlocked. The server enforces it; the UI
+- Restocks every 5 minutes on the UTC clock, the same stock in every server. 6 cocoons per
+  restock. Cocoons are tagged by island.
+- A player can only buy cocoons for islands they have unlocked. The server enforces it; the UI
   greys the others out.
 
 | Rarity | Tips price | Robux | Warm time | Restock odds | Species Tips range |
@@ -36,10 +36,10 @@ grade stamp + Tips → teleport back to your station.
 | Legendary | 25,000 | – | 45 min | 2% | 30,000–70,000 |
 | Mythic | 150,000 | 999 | 2 h | 1 in 100 restocks | 200k–450k |
 | Cosmic | 1,000,000 | 1,499 | 4 h | 1 in 500 restocks | 1M–2.5M |
-| Secret | – | – | 8 h | lost eggs only | 5M+ |
+| Secret | – | – | 8 h | lost cocoons only | 5M+ |
 
 - **Shiny** 5% (×2 Tips) and **Golden** 1% (×5 Tips), rolled at hatch time.
-- **Speed-ups** finish any egg instantly: 2 free per UTC day, extra ones 39 Robux.
+- **Speed-ups** finish any cocoon instantly: 2 free per UTC day, extra ones 39 Robux.
 
 ## Station upgrades
 
@@ -60,7 +60,7 @@ grade stamp + Tips → teleport back to your station.
   different houses unlocks the island's **Big Delivery**.
 - 39 species per island: 12 Common, 9 Rare, 9 Epic, 6 Legendary, 1 Mythic, 1 Cosmic,
   1 Secret. Mythic, Cosmic and Secret babies drop **auras** (ported from Anime Nexus later).
-- Tutorial: the first hatch is always **Minto** (Common), and the second egg is a Rare.
+- Tutorial: the first hatch is always **Minto** (Common), and the second cocoon is a Rare.
 - Each house has **Walking A**, **Walking B**, and **Secret** (unlocks after finishing both
   Walking routes at any grade).
 
@@ -95,10 +95,10 @@ grade stamp + Tips → teleport back to your station.
 **Tips** = species Tips × grade × variant × (1 + 0.05 × rebirths) × 2× pass × subscription
 1.4 × Golden Bottle 3 + TUNG bonus; then ×2 for 19 Robux (Double Tips on this delivery).
 
-- First S on each Secret route = a Legendary egg, once.
-- First S+ on each Secret route = one 5% roll for a Shiny Legendary egg, once per Secret
+- First S on each Secret route = a Legendary cocoon, once.
+- First S+ on each Secret route = one 5% roll for a Shiny Legendary cocoon, once per Secret
   route. Walking routes get no roll.
-- Lost eggs: 3% per Secret run (12% with Egg Magnet) → a Secret egg.
+- Lost cocoons: 3% per Secret run (12% with Cocoon Magnet) → a Secret cocoon.
 - The board shows S count, S+ count, Days Worked, rebirth stars. Assisted runs count for S,
   not S+.
 
@@ -108,7 +108,7 @@ grade stamp + Tips → teleport back to your station.
 |---|---|---|---|
 | Golden Bottle | 49 | reward | ×3 Tips |
 | Lucky Bubble | 39 | reward | 5% Shiny at the door |
-| Egg Magnet | 79 | reward | lost egg chance 12% |
+| Cocoon Magnet | 79 | reward | lost cocoon chance 12% |
 | Delivery Copter | 25 | assist | skip 4 lanes |
 | TUNG Repellent | 39 | assist | no TUNG |
 | Dizzy Shield | 29 | assist | ignore the next 2 hits |
@@ -121,7 +121,7 @@ grade stamp + Tips → teleport back to your station.
 |---|---|---|---|
 | Runner | 1,000 | +5% / +12% speed | Speed Boots 500 / Rocket Shoes 5,000 |
 | Bodyguard | 5,000 | burp window +0.3 / +0.6 s | Burp Booster 800 / Mega Burp 8,000 |
-| Egg Hunter | 25,000 | lost egg +1% / +3% | Egg Radar 2,000 / Lucky Map 20,000 |
+| Cocoon Hunter | 25,000 | lost cocoon +1% / +3% | Cocoon Radar 2,000 / Lucky Map 20,000 |
 | Lucky Charmer | 100,000 | Shiny +0.5% / +1% | Lucky Rattle 5,000 / Golden Rattle 50,000 |
 
 Gear is single-use, carry 2, and only works with its job.
@@ -150,8 +150,8 @@ tier-2 gear; rebirth 4 unlocks incubator 7. Rebirths 1–4 at launch. Never sold
   UTC day the player logs in unlocks the next day's reward, which waits in the locker until
   collected. A missed day pauses the calendar and never resets it. After Day 30 it loops
   back to Day 1.
-- Rewards run small to big. The big days are Day 7 Epic egg, Day 14 Legendary egg, Day 21
-  Mythic egg, and Day 30 Cosmic egg plus the locker patch. The other days use the rest of
+- Rewards run small to big. The big days are Day 7 Epic cocoon, Day 14 Legendary cocoon, Day 21
+  Mythic cocoon, and Day 30 Cosmic cocoon plus the locker patch. The other days use the rest of
   the reward set: Tips 100 / 250 / 500 / 1k (twice) / 2.5k / 5k / 10k / 25k; Common ×1 / ×2 /
   ×3; Rare ×1 / ×2; 1 or 2 free speed-ups; Speed Boots + Burp Booster; Lucky Rattle; Golden
   Bottle; TUNG Repellent; Delivery Copter; Lucky Hatch; 2× Tips 15 / 30 min; 2× Warm 30 min;
@@ -161,14 +161,14 @@ tier-2 gear; rebirth 4 unlocks incubator 7. Rebirths 1–4 at launch. Never sold
 
 ## Team Missions (2–4 players)
 
-- The Team Egg warms in 30 s and hatches Twins (Common–Epic).
+- The Team Cocoon warms in 30 s and hatches Twins (Common–Epic).
 - The cradle moves by the average of everyone's input; jumps need everyone within 0.5 s.
 - Speed 0.8 / 0.9 / 1.0× for 2 / 3 / 4 players. Countdown = 1.5 × the Team route's T.
 - Success = Twins Tips × (1 + 0.1 per teammate) + a Twins Baby Book entry. Retry is free.
 
 ## Monetization
 
-- **Delivery Club** subscription, 115 Robux/month: +40% Tips, 4th patch slot, daily bonus egg,
+- **Delivery Club** subscription, 115 Robux/month: +40% Tips, 4th patch slot, daily bonus cocoon,
   1 free Golden Bottle per day, Club patch, chat tag.
 - **Passes:** 2× Tips 299, VIP 499 (+10% speed, patch, tag), +2 Incubators 349, +4 Crib 249,
   +2 Job slots 249, 2× Warm Speed 399, Auto-Place 149, Wacky Panel 8,999.
@@ -177,7 +177,7 @@ tier-2 gear; rebirth 4 unlocks incubator 7. Rebirths 1–4 at launch. Never sold
   ;zoom ;fly` at HQ only; `;disco ;confetti ;snow ;fireworks` at your own station. Only the
   cosmetic ones work during runs.
 - **Products:** Double Tips 19, speed-up 39, finish all incubators 99, Lucky Hatch 79, server
-  restock 49, Tips packs 49 / 199 / 499, Mythic egg 999, Cosmic egg 1,499, Mystery Parcels 49
+  restock 49, Tips packs 49 / 199 / 499, Mythic cocoon 999, Cosmic cocoon 1,499, Mystery Parcels 49
   / 199 / 449 (hide where PolicyService ArePaidRandomItemsRestricted), stamp skins
   99 / 249 / 499, burp effects 99 / 199 / 399, Founding Courier pack 799, gift versions of
   everything.
@@ -209,7 +209,7 @@ The user's standing rules:
 ## Hub: Cloud Post HQ (D13, replaces the Parcel Plaza)
 
 - **The tower.** A post-office tower above the clouds. Departments are on separate floors
-  (Egg Hatchery, Gear Room, Job Board), linked by one glass updraft tube in the centre. You
+  (Cocoon Hatchery, Gear Room, Job Board), linked by one glass updraft tube in the centre. You
   pick a floor from a menu (keys 1–4, click or tap) and it carries you up or down. There is
   no elevator and no slides (D25).
 - **Cloud Pods.** Each player's Cloud Pod (incubators, crib, locker) docks to the tower and

@@ -1,7 +1,7 @@
 --!strict
 -- config/Rebirths
 --
--- Rebirth costs and rewards. A rebirth resets TIPS ONLY (eggs, babies, incubators, crib,
+-- Rebirth costs and rewards. A rebirth resets TIPS ONLY (cocoons, babies, incubators, crib,
 -- islands, book and patches are kept). Rebirths are never sold for Robux.
 -- Units: Tips; bonuses are fractions (0.05 = +5%).
 

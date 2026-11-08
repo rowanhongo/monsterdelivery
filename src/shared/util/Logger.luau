@@ -3,12 +3,12 @@
 --
 -- Scoped, structured logging. Every system creates one:
 --
---     local log = Logger.new("EggShop")
---     log:info("egg bought", { player = player.Name, egg = "town_rare" })
+--     local log = Logger.new("CocoonShop")
+--     log:info("cocoon bought", { player = player.Name, cocoon = "town_rare" })
 --     log:warn("buy refused", { player = player.Name, reason = "NotEnoughTips" })
 --
 -- Output:
---     [S:EggShop] egg bought  egg=town_rare player=345kazekane
+--     [S:CocoonShop] cocoon bought  cocoon=town_rare player=345kazekane
 --
 -- WHY THIS EXISTS RATHER THAN print()
 --

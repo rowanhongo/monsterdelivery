@@ -16,12 +16,12 @@ local Upgrades = require(ReplicatedStorage.Shared.config.Upgrades)
 local template: ProfileTypes.ProfileData = {
 	SchemaVersion = ProfileTypes.SCHEMA_VERSION,
 
-	-- Tips are the only currency. A new player starts with none and buys a Common egg
-	-- after the tutorial's free egg delivery.
+	-- Tips are the only currency. A new player starts with none and buys a Common cocoon
+	-- after the tutorial's free cocoon delivery.
 	Tips = 0,
 	Rebirths = 0,
 
-	Eggs = {},
+	Cocoons = {},
 	NextItemId = 1,
 	Incubators = {
 		Owned = 1, -- the free first incubator
@@ -48,7 +48,7 @@ local template: ProfileTypes.ProfileData = {
 		SPlusCount = 0,
 		TungBurped = 0,
 		TungBurpsTotal = 0,
-		LostEggsFound = 0,
+		LostCocoonsFound = 0,
 		ShinyHatched = 0,
 		GoldenHatched = 0,
 		TwinsHatched = 0,

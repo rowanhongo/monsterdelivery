@@ -1,9 +1,9 @@
 --!strict
 -- Incubator  (server service)  GREYBOX (D28)
 --
--- OWNS: Each pod's incubator: place the egg you carry, let it warm, press E to hatch. The
+-- OWNS: Each pod's incubator: place the cocoon you carry, let it warm, press E to hatch. The
 --   baby goes into the pod's crib (Crib.add). The first hatch is always Minto (D10).
---   Greybox warm times: 10 s for the tutorial egg, 20 s for the rest, so the loop can be
+--   Greybox warm times: 10 s for the tutorial cocoon, 20 s for the rest, so the loop can be
 --   played start to finish in minutes (config/Rarities has the real times).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -40,10 +40,10 @@ local function wire(pod: any)
 		if s == nil then
 			return
 		end
-		if s.Incubator == nil and #s.Eggs > 0 then
-			local species = table.remove(s.Eggs, 1) :: any
+		if s.Incubator == nil and #s.Cocoons > 0 then
+			local species = table.remove(s.Cocoons, 1) :: any
 			Carry.drop(player)
-			local tutorial = Session.stepIs(player, "PlaceEgg") and #s.Crib == 0 and s.Tips == 0
+			local tutorial = Session.stepIs(player, "PlaceCocoon") and #s.Crib == 0 and s.Tips == 0
 			local warm = if tutorial then WorldLayout.Tutorial.WarmSeconds else GREYBOX_WARM
 			local ball = Cocoon.make(
 				pod.Folder,
