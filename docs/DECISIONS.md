@@ -661,3 +661,9 @@ Do not reintroduce any of these:
 - The flying Aviary storks are the same base stork with no accessories (no separate model).
 - The rig's neck (2 bones) + head bend far enough that a flying stork, body level, looks straight ahead.
 - Files: art/stork.blend (editable), art/stork/StorkBase.fbx (base, 14k tris), art/stork/StorkBoss.fbx (base + skinned accessory kit, 12k tris). The user uploads them; no animations yet.
+
+## D39 (2026-11-09): Boss stork face; flying pose; size
+
+- Boss stork: a twirly handlebar moustache about 4x normal size, and a red scar with stitches under his LEFT eye.
+- Flying pose: the whole model is tilted level by code; bones then curve the neck and head so the beak points ahead, and the legs trail straight back.
+- Size: the boss is 9 studs tall (a player is about 5). Exported at x1.27 so that 1 Blender unit = 1 stud. In game the model is still set to 9 studs with Model:ScaleTo after import, so import units can never make it the wrong size.
