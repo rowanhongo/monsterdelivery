@@ -178,8 +178,11 @@ function StorkRig.new(kind: string): Rig
 	return self
 end
 
+-- The clips stand the storks a touch back on their heels; tip them forward about the feet.
+local LEAN = CFrame.Angles(-math.rad(5), 0, 0)
+
 function StorkRig.moveTo(self: Rig, cf: CFrame)
-	self.Model:PivotTo(cf * self.Rest)
+	self.Model:PivotTo(cf * LEAN * self.Rest)
 end
 
 function StorkRig.play(self: Rig, clip: string)
