@@ -60,6 +60,18 @@ local function bake(ks: KeyframeSequence): Clip
 				poses[p.Name] = p.CFrame
 			end
 		end
+		if ks.Name == "Walk" then
+			-- the walk bends the knees backwards; reverse each shin's bend and turn the foot by
+			-- twice that (both bend about the same axis) so it still lands flat
+			for _, side in { "L", "R" } do
+				local shin, foot = poses["Shin." .. side], poses["Foot." .. side]
+				if shin and foot then
+					local bend = shin.Rotation
+					poses["Shin." .. side] = CFrame.new(shin.Position) * bend:Inverse()
+					poses["Foot." .. side] = CFrame.new(foot.Position) * bend * bend * foot.Rotation
+				end
+			end
+		end
 		table.insert(clip.Times, k.Time)
 		table.insert(clip.Poses, poses)
 	end
