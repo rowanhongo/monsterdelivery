@@ -24,6 +24,19 @@ HqLayout.FLOORS = {
 -- Safe standing spot on Floor 2, out on the open deck in front of the house.
 HqLayout.SPAWN = Vector3.new(0, -62, 226)
 
+-- The boss stork's office on Floor 2 (D42): first spawn is at (0, -24) facing -y; his desk
+-- sits just ahead of it, he stands behind it, in the gap between the counter stands.
+HqLayout.BOSS_DESK = Vector2.new(0, -30)
+HqLayout.BOSS_SPOT = Vector2.new(0, -34.5)
+HqLayout.BOSS_GREET = Vector2.new(0, -28.5) -- in front of the desk, where he says hello
+-- Where visiting storks land and take off: the roof deck, in front of the tube door.
+HqLayout.ROOF_LANDING = Vector2.new(0, -34)
+
+-- Feet height (world Y) on a floor, and a point on it.
+function HqLayout.onFloor(pivot: CFrame, floor: number, xy: Vector2): Vector3
+	return HqLayout.world(pivot, xy.X, xy.Y, HqLayout.FLOORS[floor].Z + HqLayout.TILE_TOP)
+end
+
 function HqLayout.world(pivot: CFrame, x: number, y: number, z: number): Vector3
 	return pivot:PointToWorldSpace(Vector3.new(-x, z, y))
 end

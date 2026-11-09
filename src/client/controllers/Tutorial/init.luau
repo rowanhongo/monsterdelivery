@@ -21,7 +21,8 @@ local a1: Attachment? = nil
 local function refresh()
 	local player = Players.LocalPlayer
 	local i = player:GetAttribute("IntroStep") :: number?
-	local step = i and IntroSteps[i]
+	-- nothing shows until the boss stork has said hello (controllers/BossStork, D42)
+	local step = i and player:GetAttribute("BossIntroDone") and IntroSteps[i]
 	if label then
 		label.Text = if step then step.Text else ""
 		label.Parent.Visible = step ~= nil
@@ -59,12 +60,49 @@ local function build()
 	size.MaxSize = Vector2.new(720, 80)
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
-	t.Size = UDim2.new(1, -24, 1, -8)
-	t.Position = UDim2.fromOffset(12, 4)
+	t.Size = UDim2.new(1, -24 - 64, 1, -8)
+	t.Position = UDim2.fromOffset(12 + 64, 4)
 	t.Font = Enum.Font.FredokaOne
 	t.TextScaled = true
 	t.TextColor3 = Palette.Core.InkPlum
 	t.Parent = box
+	-- a mini portrait of the boss stork: he is the one guiding you (D42)
+	local face = Instance.new("ViewportFrame")
+	face.Name = "Boss"
+	face.AnchorPoint = Vector2.new(0, 0.5)
+	face.Position = UDim2.new(0, -14, 0.5, 0)
+	face.Size = UDim2.fromOffset(78, 78)
+	face.BackgroundColor3 = Palette.Core.PostboxTeal
+	face.Ambient = Color3.fromRGB(200, 200, 200)
+	face.LightColor = Color3.fromRGB(255, 255, 255)
+	Instance.new("UICorner", face).CornerRadius = UDim.new(1, 0)
+	local ring = Instance.new("UIStroke", face)
+	ring.Color, ring.Thickness = Palette.Core.InkPlum, 3
+	face.Parent = box
+	task.spawn(function()
+		local boss = workspace:WaitForChild("StorkBoss", 30) :: Model?
+		if boss == nil then
+			return
+		end
+		local copy = boss:Clone()
+		for _, d in copy:GetDescendants() do
+			if d:IsA("BillboardGui") then
+				d:Destroy()
+			end
+		end
+		copy.Parent = face
+		local head = (boss:FindFirstChild("Head", true) :: Bone).WorldPosition
+		local beak = (boss:FindFirstChild("Beak", true) :: Bone).WorldPosition
+		local fwd = (beak - head) * Vector3.new(1, 0, 1)
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 40
+		cam.CFrame = CFrame.lookAt(
+			head + fwd.Unit * 7 + Vector3.new(0, 1.2, 0),
+			head + Vector3.new(0, 0.6, 0)
+		)
+		cam.Parent = face
+		face.CurrentCamera = cam
+	end)
 	box.Parent = sg
 	sg.Parent = player:WaitForChild("PlayerGui")
 	label = t
@@ -89,6 +127,7 @@ function Tutorial.start()
 	local player = Players.LocalPlayer
 	build()
 	player:GetAttributeChangedSignal("IntroStep"):Connect(refresh)
+	player:GetAttributeChangedSignal("BossIntroDone"):Connect(refresh)
 	local target = player:WaitForChild("GuideTarget", 10) :: ObjectValue?
 	if target then
 		target.Changed:Connect(refresh)

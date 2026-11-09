@@ -77,6 +77,26 @@ Palette.Tung = {
 	Slime = hex("#B6E35A"),
 }
 
+-- The storks (D42): imported meshes are split by material and coloured by part name
+-- (Base_<suffix>, Kit_<suffix>), so the import needs no texture upload.
+Palette.Stork = {
+	Feather = hex("#F4F1EA"),
+	WingTip = hex("#2E2A33"),
+	Leg = hex("#F2A65A"),
+	Beak = hex("#FFC857"),
+	EyeWhite = hex("#FFF4E0"),
+	Pupil = hex("#3B2A4A"),
+	Teal = hex("#2BB3A3"),
+	Cream = hex("#FFF4E0"),
+	Butter = hex("#FFD45C"),
+	Denim = hex("#4A7FD4"),
+	Kraft = hex("#E8B67A"),
+	Walnut = hex("#A8693F"),
+	Gold = hex("#F2C14E"),
+	Stache = hex("#6E4A2E"),
+	Scar = hex("#C8414B"),
+}
+
 Palette.Sky = {
 	Top = hex("#8FD3FF"),
 	Horizon = hex("#FFD9B0"),

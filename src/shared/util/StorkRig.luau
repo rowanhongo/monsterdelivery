@@ -1,0 +1,193 @@
+--!strict
+-- util/StorkRig  (CLIENT use)
+--
+-- A local, animated stork built from the imported models in ReplicatedStorage.StorkAssets
+-- (StorkBoss, StorkBase, Anims/Idle, Walk, Fly) (D40-D42).
+--
+--   StorkRig.new(kind)        clone + colour + stand upright at the origin; parented to workspace
+--   rig:moveTo(cf)            feet at cf.Position, beak along cf.LookVector
+--   rig:play(clip)            "Idle" | "Walk" | "Fly", looping
+--   rig:destroy()
+--
+-- Animations are not published, so they are played here: the KeyframeSequences are sampled
+-- each frame and written to Bone.Transform (registering unpublished sequences loaded but
+-- never played, D41). One RenderStepped drives every rig.
+-- Meshes are split by material and coloured by name from Palette.Stork (D42).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Palette = require(script.Parent.Parent.config.Palette)
+
+local HEIGHT = { StorkBoss = 9, StorkBase = 8.6 } -- studs, standing (D39)
+
+type Clip = { Length: number, Times: { number }, Poses: { { [string]: CFrame } } }
+
+export type Rig = {
+	Model: Model,
+	Bones: { [string]: Bone },
+	Clip: string,
+	Clock: number,
+	Rest: CFrame,
+	moveTo: (self: Rig, cf: CFrame) -> (),
+	play: (self: Rig, clip: string) -> (),
+	destroy: (self: Rig) -> (),
+}
+
+local StorkRig = {}
+StorkRig.__index = StorkRig
+
+local clips: { [string]: Clip } = {}
+local live: { [Rig]: true } = {}
+local stepping = false
+
+local function assets(): Instance
+	return ReplicatedStorage:WaitForChild("StorkAssets")
+end
+
+local function bake(ks: KeyframeSequence): Clip
+	local keys = ks:GetKeyframes() :: { Keyframe }
+	table.sort(keys, function(a, b)
+		return a.Time < b.Time
+	end)
+	local clip: Clip = { Length = keys[#keys].Time, Times = {}, Poses = {} }
+	for _, k in keys do
+		local poses = {}
+		for _, p in k:GetDescendants() do
+			if p:IsA("Pose") then
+				poses[p.Name] = p.CFrame
+			end
+		end
+		table.insert(clip.Times, k.Time)
+		table.insert(clip.Poses, poses)
+	end
+	return clip
+end
+
+local function sample(rig: Rig, dt: number)
+	local clip = clips[rig.Clip]
+	if clip == nil then
+		return
+	end
+	rig.Clock = (rig.Clock + dt) % math.max(clip.Length, 1 / 30)
+	local t = rig.Clock
+	local i = 1
+	while i < #clip.Times and clip.Times[i + 1] <= t do
+		i += 1
+	end
+	local j = math.min(i + 1, #clip.Times)
+	local span = clip.Times[j] - clip.Times[i]
+	local a = if span > 0 then (t - clip.Times[i]) / span else 0
+	for n, bone in rig.Bones do
+		local p0, p1 = clip.Poses[i][n], clip.Poses[j][n]
+		if p0 and p1 then
+			bone.Transform = p0:Lerp(p1, a)
+		end
+	end
+end
+
+-- World-space bounds (GetExtentsSize is in the pivot's frame, which an import can tilt).
+local function bounds(model: Model): (Vector3, Vector3)
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			local h = p.Size / 2
+			for _, c in
+				{
+					Vector3.new(1, 1, 1),
+					Vector3.new(-1, 1, 1),
+					Vector3.new(1, -1, 1),
+					Vector3.new(1, 1, -1),
+					Vector3.new(-1, -1, 1),
+					Vector3.new(-1, 1, -1),
+					Vector3.new(1, -1, -1),
+					Vector3.new(-1, -1, -1),
+				}
+			do
+				local w = p.CFrame:PointToWorldSpace(h * c)
+				lo, hi = lo:Min(w), hi:Max(w)
+			end
+		end
+	end
+	return lo, hi
+end
+
+-- Stand the import upright, beak along -Z, feet centred on the origin; returns that pivot.
+local function standUp(model: Model): CFrame
+	local function bone(n: string): Vector3
+		return (model:FindFirstChild(n, true) :: Bone).WorldPosition
+	end
+	local up = (bone("Head") - bone("Hips")).Unit
+	local fwd = bone("Beak") - bone("Head")
+	fwd = (fwd - up * fwd:Dot(up)).Unit
+	local now = CFrame.fromMatrix(Vector3.zero, up:Cross(-fwd).Unit, up, -fwd)
+	local pivot = model:GetPivot()
+	model:PivotTo(CFrame.new(pivot.Position) * now:Inverse() * pivot.Rotation)
+	local lo, hi = bounds(model)
+	model:ScaleTo(model:GetScale() * HEIGHT[model.Name] / (hi.Y - lo.Y))
+	lo, hi = bounds(model)
+	model:PivotTo(model:GetPivot() - Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2))
+	return model:GetPivot()
+end
+
+function StorkRig.new(kind: string): Rig
+	local src = assets()
+	if next(clips) == nil then
+		for _, ks in (src :: any).Anims:GetChildren() do
+			clips[ks.Name] = bake(ks)
+		end
+	end
+	local model = (src:WaitForChild(kind) :: Model):Clone()
+	local bones = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			local suffix = string.match(d.Name, "^%a+_(%a+)")
+			local colour = suffix and (Palette.Stork :: any)[suffix]
+			if colour then
+				d.Color = colour
+				if d:IsA("MeshPart") then
+					d.TextureID = ""
+				end
+			end
+		elseif d:IsA("Bone") then
+			bones[d.Name] = d
+		end
+	end
+	model.Parent = workspace
+	local self = setmetatable({
+		Model = model,
+		Bones = bones,
+		Clip = "Idle",
+		Clock = 0,
+		Rest = standUp(model),
+	}, StorkRig) :: any
+	live[self] = true
+	if not stepping then
+		stepping = true
+		RunService.RenderStepped:Connect(function(dt)
+			for r in live do
+				sample(r, dt)
+			end
+		end)
+	end
+	return self
+end
+
+function StorkRig.moveTo(self: Rig, cf: CFrame)
+	self.Model:PivotTo(cf * self.Rest)
+end
+
+function StorkRig.play(self: Rig, clip: string)
+	if self.Clip ~= clip then
+		self.Clip, self.Clock = clip, 0
+	end
+end
+
+function StorkRig.destroy(self: Rig)
+	live[self] = nil
+	self.Model:Destroy()
+end
+
+return StorkRig

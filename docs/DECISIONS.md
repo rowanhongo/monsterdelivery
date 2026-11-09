@@ -679,3 +679,11 @@ Do not reintroduce any of these:
 - Looking down from the Aviary showed grey: the skybox's bottom face is grey cloud. Sky now sets SkyboxDn = SkyboxUp, and the sky floor follows the camera every frame (7 x 7 tiles) so it never pops.
 - Imported storks + animations live in the place at ReplicatedStorage.StorkAssets (StorkBoss, StorkBase, Anims/Idle, Walk, Fly).
 - Dev preview (Studio only, controllers/StorkPreview): both storks on Floor 2 beside the first spawn; keys 1 idle, 2 walk, 3 fly in place. Unpublished KeyframeSequences registered with KeyframeSequenceProvider loaded but never played (weight 0), so the preview samples the keys itself and sets Bone.Transform. Delete the preview once the storks are wired for real with published animation ids.
+
+## D42 (2026-11-09): Boss office, intro, flying storks, stork colours
+
+- Stork colours: the meshes are exported split by material (Base_Feather, Base_Leg, Kit_Denim, ...) and coloured by name from Palette.Stork, so no texture upload is needed. The user re-imports StorkBase.fbx and StorkBoss.fbx.
+- util/StorkRig: one client module that clones, colours, stands up, places and animates a stork (samples the KeyframeSequences itself). The Studio-only StorkPreview is deleted.
+- Boss office: services/BossDesk puts the user's "Old Fashioned Desk" on Floor 2 at (0, -30), just ahead of the first spawn (0, -24); the boss stands behind it at (0, -34.5).
+- Intro (controllers/BossStork): on the tutorial's first step he waits in front of the desk, says "Oh good, another one is here!" then "Welcome to Monster Delivery Inc! I'm the Boss, as you can tell by my stylish moustache.", then walks round behind the desk. The tutorial banner waits for that (local attribute BossIntroDone) and now carries a round portrait of him.
+- Sky storks (controllers/SkyStorks): 4 base storks circle 135-175 studs out, heights spread Floor 1 to above the roof. Every 2-6 min one lands on the roof deck (the top floor; read as the "upper basement" the user named), rides the tube to a random floor, wanders, rides back up and flies off. All client-side.
