@@ -97,8 +97,8 @@ local function build()
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 40
 		cam.CFrame = CFrame.lookAt(
-			head + fwd.Unit * 7 + Vector3.new(0, 1.2, 0),
-			head + Vector3.new(0, 0.6, 0)
+			head + fwd.Unit * 4 + Vector3.new(0, 0.5, 0),
+			head + Vector3.new(0, 0.3, 0)
 		)
 		cam.Parent = face
 		face.CurrentCamera = cam
