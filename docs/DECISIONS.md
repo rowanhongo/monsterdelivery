@@ -673,3 +673,9 @@ Do not reintroduce any of these:
 - Animations are made in Blender and exported as FBX (one file per clip): Walk (32 frames), Idle (90), Fly (30), at 30 fps.
 - Walk and Idle: wings folded down at the sides; the walk has a head bob and a waddle. Fly: the Root bone levels the body (the animation itself tilts him, no code tilt needed), the hand bones roll 90 deg so the feather fans lie flat, the wings flap, the legs trail back and the tail lies flat.
 - Every stork asset is also copied to Desktop/Roblox Assets/Stork so the user can find it.
+
+## D41 (2026-11-09): Sky looking down; stork preview
+
+- Looking down from the Aviary showed grey: the skybox's bottom face is grey cloud. Sky now sets SkyboxDn = SkyboxUp, and the sky floor follows the camera every frame (7 x 7 tiles) so it never pops.
+- Imported storks + animations live in the place at ReplicatedStorage.StorkAssets (StorkBoss, StorkBase, Anims/Idle, Walk, Fly).
+- Dev preview (Studio only, controllers/StorkPreview): both storks on Floor 2 beside the first spawn; keys 1 idle, 2 walk, 3 fly in place. Unpublished KeyframeSequences registered with KeyframeSequenceProvider loaded but never played (weight 0), so the preview samples the keys itself and sets Bone.Transform. Delete the preview once the storks are wired for real with published animation ids.

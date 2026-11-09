@@ -13,7 +13,7 @@ local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local WorldLayout = require(ReplicatedStorage.Shared.config.WorldLayout)
 
 local TILE = 2048
-local REACH = 5 -- tiles each side: 11 x 11, wider than the cloud cover (D37)
+local REACH = 3 -- tiles each side: 7 x 7, always centred under the camera (D41)
 
 local SkyFloor = {}
 
@@ -40,17 +40,12 @@ function SkyFloor.init()
 end
 
 function SkyFloor.start()
-	local cx, cz = math.huge, math.huge
+	-- follows the camera every frame (not in 2048 steps), so the far tiles never pop in or out
 	RunService.RenderStepped:Connect(function()
 		local cam = workspace.CurrentCamera
-		if cam == nil then
-			return
-		end
-		local pos = cam.CFrame.Position
-		local x, z = math.round(pos.X / TILE), math.round(pos.Z / TILE)
-		if x ~= cx or z ~= cz then
-			cx, cz = x, z
-			model:PivotTo(CFrame.new(x * TILE, WorldLayout.SKY_FLOOR_Y, z * TILE))
+		if cam then
+			local p = cam.CFrame.Position
+			model:PivotTo(CFrame.new(p.X, WorldLayout.SKY_FLOOR_Y, p.Z))
 		end
 	end)
 end

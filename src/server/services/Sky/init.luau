@@ -59,6 +59,12 @@ function Sky.init()
 		Glare = 0.15,
 		Haze = 0.6,
 	})
+	-- the skybox's bottom face is grey cloud: looking down from the Aviary should show blue
+	-- sky, so the bottom reuses the top face (D41)
+	local sky = Lighting:FindFirstChildOfClass("Sky")
+	if sky then
+		sky.SkyboxDn = sky.SkyboxUp
+	end
 	-- the sky-blue floor below the clouds is client-side: controllers/SkyFloor (D36)
 	log:debug("applied")
 end
