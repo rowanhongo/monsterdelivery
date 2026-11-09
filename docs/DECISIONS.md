@@ -687,3 +687,21 @@ Do not reintroduce any of these:
 - Boss office: services/BossDesk puts the user's "Old Fashioned Desk" on Floor 2 at (0, -30), just ahead of the first spawn (0, -24); the boss stands behind it at (0, -34.5).
 - Intro (controllers/BossStork): on the tutorial's first step he waits in front of the desk, says "Oh good, another one is here!" then "Welcome to Monster Delivery Inc! I'm the Boss, as you can tell by my stylish moustache.", then walks round behind the desk. The tutorial banner waits for that (local attribute BossIntroDone) and now carries a round portrait of him.
 - Sky storks (controllers/SkyStorks): 4 base storks circle 135-175 studs out, heights spread Floor 1 to above the roof. Every 2-6 min one lands on the roof deck (the top floor; read as the "upper basement" the user named), rides the tube to a random floor, wanders, rides back up and flies off. All client-side.
+
+## D43 (2026-11-09): Jacked boss, flex idle, the Boss's sister
+- The boss stork is redesigned as a jacked "chad" (collection StorkChad, rig ChadRig, art/stork.blend):
+  - pec slab, thick neck, delt/bicep/forearm arms;
+  - torn denim overalls with one strap snapped and a thigh hole;
+  - mailbag strap across the chest, big gold pocket watch and chain;
+  - cap, moustache and scar are kept; the hands are the standard black feather wingtips.
+- The boss gets his own idle, Chad_FlexIdle: a 90-frame double-bicep flex loop. Walk and Fly are shared with all storks.
+- New character: the Boss's sister (collection StorkSis, rig SisRig). In the lore she is the stork chad's sister.
+  - She is built on the base stork, in a serious black business suit:
+    - satin lapels, white shirt and collar, crimson tie;
+    - silver buttons, white cuffs, wide-leg trousers, glossy black platform boots with silver buckles;
+    - pinstripes on the blazer and trousers (art/stork/SisPinstripe.png, wrapped so the stripes run vertically).
+  - Her look is whimsical goth:
+    - choppy pigtails split-dyed black and deep violet (no pink);
+    - heavy smoky lids and cat-eye lashes;
+    - spiked choker with a cross, cross earrings, and skeletal-hand hairpins gripping the pigtails.
+  - She uses the shared stork rig and clips.

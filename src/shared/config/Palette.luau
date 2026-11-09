@@ -95,6 +95,17 @@ Palette.Stork = {
 	Gold = hex("#F2C14E"),
 	Stache = hex("#6E4A2E"),
 	Scar = hex("#C8414B"),
+	-- the Boss's sister (D43); Suit has no entry so its pinstripe texture stays
+	Hair = hex("#0A0A0C"),
+	HairSplit = hex("#3A1F5C"),
+	Shadow = hex("#3A3240"),
+	Shirt = hex("#F5F1E8"),
+	Satin = hex("#08080A"),
+	Tie = hex("#7A1022"),
+	Silver = hex("#C9CBD4"),
+	Bone = hex("#EFE6CF"),
+	Boot = hex("#0B0B0D"),
+	Sole = hex("#26262B"),
 }
 
 Palette.Sky = {

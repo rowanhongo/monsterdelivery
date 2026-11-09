@@ -6,7 +6,8 @@
 --
 --   StorkRig.new(kind)        clone + colour + stand upright at the origin; parented to workspace
 --   rig:moveTo(cf)            feet at cf.Position, beak along cf.LookVector
---   rig:play(clip)            "Idle" | "Walk" | "Fly", looping
+--   rig:play(clip)            "Idle" | "Walk" | "Fly" | "Flex" (boss), looping
+--   rig:has(clip)             whether that clip was imported
 --   rig:destroy()
 --
 -- Animations are not published, so they are played here: the KeyframeSequences are sampled
@@ -19,7 +20,7 @@ local RunService = game:GetService("RunService")
 
 local Palette = require(script.Parent.Parent.config.Palette)
 
-local HEIGHT = { StorkBoss = 9, StorkBase = 8.6 } -- studs, standing (D39)
+local HEIGHT = { StorkBoss = 9, StorkBase = 8.6, StorkSis = 8.6 } -- studs, standing (D39)
 
 type Clip = { Length: number, Times: { number }, Poses: { { [string]: CFrame } } }
 
@@ -31,6 +32,7 @@ export type Rig = {
 	Rest: CFrame,
 	moveTo: (self: Rig, cf: CFrame) -> (),
 	play: (self: Rig, clip: string) -> (),
+	has: (self: Rig, clip: string) -> boolean,
 	destroy: (self: Rig) -> (),
 }
 
@@ -183,6 +185,10 @@ function StorkRig.play(self: Rig, clip: string)
 	if self.Clip ~= clip then
 		self.Clip, self.Clock = clip, 0
 	end
+end
+
+function StorkRig.has(_self: Rig, clip: string): boolean
+	return clips[clip] ~= nil
 end
 
 function StorkRig.destroy(self: Rig)

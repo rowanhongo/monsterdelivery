@@ -67,7 +67,7 @@ local function walk(rig: StorkRig.Rig, from: Vector3, to: Vector3, faceAfter: Ve
 		rig:moveTo(CFrame.lookAt(p, p + (to - from) * Vector3.new(1, 0, 1)))
 	end
 	rig:moveTo(CFrame.lookAt(to, to + (faceAfter - to) * Vector3.new(1, 0, 1)))
-	rig:play("Idle")
+	rig:play(if rig:has("Flex") then "Flex" else "Idle")
 end
 
 function BossStork.start()
@@ -85,7 +85,7 @@ function BossStork.start()
 	local flat = Vector3.new(1, 0, 1)
 	local function stand(at: Vector3)
 		rig:moveTo(CFrame.lookAt(at, at + (you - at) * flat))
-		rig:play("Idle")
+		rig:play(if rig:has("Flex") then "Flex" else "Idle")
 	end
 
 	-- the intro, once, if the tutorial is on its first step: he waits in front of the desk
