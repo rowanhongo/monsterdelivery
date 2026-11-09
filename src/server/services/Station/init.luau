@@ -42,6 +42,72 @@ local function boardLabel(pod: Pod): TextLabel
 		) :: TextLabel
 end
 
+local ENTRY = 7 -- half-width of the pod's front opening
+-- each pod's accent, round the ring (no pink, D33 colour rule)
+local ACCENTS = {
+	C.PostboxTeal,
+	C.Butter,
+	Palette.Rarity.Rare,
+	Palette.Feedback.Good,
+	Palette.Feedback.Warn,
+	Palette.Rarity.Epic,
+}
+
+-- A balustrade from a to b (both on the walking surface): kickboard, posts with ball
+-- finials every ~4 studs, walnut handrail. Posts are wider than rail and board, so no two
+-- faces share a plane.
+local function fence(parent: Instance, a: CFrame, b: CFrame, accent: Color3)
+	local pa, pb = a.Position, b.Position
+	local len = (pb - pa).Magnitude
+	if len < 0.5 then
+		return
+	end
+	local cf = CFrame.lookAt((pa + pb) / 2, pb, a.UpVector)
+	Greybox.part(
+		parent,
+		"Kick",
+		cf * CFrame.new(0, 0.5, 0),
+		Vector3.new(0.7, 1, len),
+		C.ParcelKraft
+	)
+	Greybox.part(
+		parent,
+		"Handrail",
+		cf * CFrame.new(0, 3.3, 0),
+		Vector3.new(0.8, 0.5, len),
+		C.Walnut
+	)
+	local n = math.max(1, math.floor(len / 4))
+	for i = 0, n do
+		local z = -len / 2 + i * len / n
+		Greybox.part(
+			parent,
+			"Post",
+			cf * CFrame.new(0, 1.8, z),
+			Vector3.new(1.2, 3.6, 1.2),
+			C.CreamPaper
+		)
+		Greybox.ball(
+			parent,
+			"Finial",
+			(cf * CFrame.new(0, 4.1, z)).Position,
+			1.2,
+			if i % 2 == 0 then C.Butter else accent
+		)
+	end
+	-- spindles between posts
+	for i = 0, n - 1 do
+		local z = -len / 2 + (i + 0.5) * len / n
+		Greybox.part(
+			parent,
+			"Spindle",
+			cf * CFrame.new(0, 2.05, z),
+			Vector3.new(0.4, 2.1, 0.4),
+			C.CreamPaper
+		)
+	end
+end
+
 local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	local cfg = WorldLayout.Pods
 	local a = math.rad(cfg.FirstDeg + (k - 1) * 360 / cfg.Count)
@@ -54,8 +120,18 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	local frame = CFrame.lookAt(centre, Vector3.new(hq.X, centre.Y, hq.Z))
 	local f = Instance.new("Folder")
 	f.Name = "Pod" .. k
+	local accent = ACCENTS[(k - 1) % #ACCENTS + 1]
 	-- cloud deck + puffs under it
 	Greybox.part(f, "Deck", frame * CFrame.new(0, -1.5, 0), Vector3.new(S, 3, S), C.CreamPaper)
+	-- rugs sit ON the deck (raised tops, never coplanar): a shade inset and an accent centre
+	Greybox.part(
+		f,
+		"Rug",
+		frame * CFrame.new(0, 0.1, 2),
+		Vector3.new(S - 10, 0.2, S - 14),
+		C.PaperShade
+	)
+	Greybox.disc(f, "RugCentre", (frame * CFrame.new(0, 0.25, 2)).Position, 16, 0.3, accent)
 	-- puffs hang under the deck: every top stays below it
 	for i = 0, 7 do
 		local t = i / 8 * math.pi * 2
@@ -71,49 +147,119 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 		C.CreamPaper,
 		{ CanCollide = false }
 	)
-	-- rim walls, entrance facing the HQ
-	local H = 2.5
+	-- balustrade round the deck, open at the front for the bridge (D35)
+	local e = half - 1
+	fence(f, frame * CFrame.new(-e, 0, e), frame * CFrame.new(e, 0, e), accent)
+	fence(f, frame * CFrame.new(-e, 0, -e), frame * CFrame.new(-e, 0, e), accent)
+	fence(f, frame * CFrame.new(e, 0, -e), frame * CFrame.new(e, 0, e), accent)
+	fence(f, frame * CFrame.new(-e, 0, -e), frame * CFrame.new(-ENTRY, 0, -e), accent)
+	fence(f, frame * CFrame.new(ENTRY, 0, -e), frame * CFrame.new(e, 0, -e), accent)
+	-- corner towers
+	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		local cf = frame * CFrame.new(c[1] * e, 0, c[2] * e)
+		Greybox.part(
+			f,
+			"Tower",
+			cf * CFrame.new(0, 2.75, 0),
+			Vector3.new(2.6, 5.5, 2.6),
+			C.CreamPaper
+		)
+		Greybox.part(
+			f,
+			"TowerCap",
+			cf * CFrame.new(0, 5.75, 0),
+			Vector3.new(3.2, 0.5, 3.2),
+			C.Walnut
+		)
+		Greybox.ball(f, "TowerBall", (cf * CFrame.new(0, 7.2, 0)).Position, 2.6, accent)
+	end
+	-- entrance arch over the gap, the Station Board hangs under its beam facing the bridge
+	for _, sx in { -1, 1 } do
+		local cf = frame * CFrame.new(sx * (ENTRY + 1), 0, -e)
+		Greybox.part(f, "ArchPillar", cf * CFrame.new(0, 5, 0), Vector3.new(2, 10, 2), accent)
+		Greybox.part(
+			f,
+			"ArchFoot",
+			cf * CFrame.new(0, 0.6, 0),
+			Vector3.new(2.8, 1.2, 2.8),
+			C.Walnut
+		)
+		Greybox.ball(f, "ArchBall", (cf * CFrame.new(0, 11.4, 0)).Position, 2.2, C.Butter)
+	end
 	Greybox.part(
 		f,
-		"RimBack",
-		frame * CFrame.new(0, H / 2, half - 0.75),
-		Vector3.new(S, H, 1.5),
-		C.ParcelKraft
+		"ArchBeam",
+		frame * CFrame.new(0, 10.4, -e),
+		Vector3.new(ENTRY * 2 + 5, 1.6, 2.4),
+		C.Walnut
 	)
-	for _, sx in { -1, 1 } do
-		Greybox.part(
-			f,
-			"RimSide",
-			frame * CFrame.new(sx * (half - 0.75), H / 2, 0),
-			Vector3.new(1.5, H, S),
-			C.ParcelKraft
-		)
-		Greybox.part(
-			f,
-			"RimFront",
-			frame * CFrame.new(sx * (half + 7) / 2, H / 2, -half + 0.75),
-			Vector3.new(half - 7, H, 1.5),
-			C.ParcelKraft
-		)
-	end
-	-- bridge from the shelf rim to the pod's near edge, with rails
-	local b0, b1 = at(cfg.ShelfRim - 1), at(cfg.NearEdge + 1)
+	-- bridge from the shelf rim to the pod: a plank deck raised 0.3 over both ends so its
+	-- top never meets either floor in one plane (the old flat bridge flickered, D35)
+	local b0, b1 = at(cfg.ShelfRim - 2.5), at(cfg.NearEdge + 2.5)
 	local bf = CFrame.lookAt((b0 + b1) / 2, b1)
 	local len = (b1 - b0).Magnitude
-	Greybox.part(
-		f,
-		"Bridge",
-		bf * CFrame.new(0, -1, 0),
-		Vector3.new(cfg.BridgeWidth, 2, len),
-		C.ParcelKraft
-	)
+	local W = cfg.BridgeWidth
+	local n = math.floor(len / 2)
+	local step = len / n
+	for i = 0, n - 1 do
+		local z = -len / 2 + (i + 0.5) * step
+		Greybox.part(
+			f,
+			"Plank",
+			bf * CFrame.new(0, 0, z),
+			Vector3.new(W, 0.6, step - 0.25),
+			if i % 2 == 0 then C.ParcelKraft else C.PaperShade
+		)
+	end
 	for _, sx in { -1, 1 } do
 		Greybox.part(
 			f,
-			"BridgeRail",
-			bf * CFrame.new(sx * (cfg.BridgeWidth / 2 - 0.5), 1.75, 0),
-			Vector3.new(1, 3.5, len),
+			"Stringer",
+			bf * CFrame.new(sx * (W / 2 - 1.5), -1.1, 0),
+			Vector3.new(1.2, 1.4, len),
 			C.Walnut
+		)
+		local a0 = bf * CFrame.new(sx * (W / 2 - 0.6), 0.3, -len / 2)
+		local a1 = bf * CFrame.new(sx * (W / 2 - 0.6), 0.3, len / 2)
+		fence(f, a0, a1, accent)
+		-- lantern posts at both ends of the bridge
+		for _, z in { -len / 2, len / 2 } do
+			local cf = bf * CFrame.new(sx * (W / 2 + 0.6), 0.3, z)
+			Greybox.part(
+				f,
+				"LanternPost",
+				cf * CFrame.new(0, 4, 0),
+				Vector3.new(1.2, 8, 1.2),
+				C.Walnut
+			)
+			Greybox.part(
+				f,
+				"Lantern",
+				cf * CFrame.new(0, 8.6, 0),
+				Vector3.new(1.8, 1.8, 1.8),
+				C.Butter
+			)
+			Greybox.part(
+				f,
+				"LanternCap",
+				cf * CFrame.new(0, 9.75, 0),
+				Vector3.new(2.3, 0.5, 2.3),
+				accent
+			)
+		end
+	end
+	-- a soft arch under the bridge so it reads as built, not a plank in the air
+	for i = 1, 5 do
+		local t = i / 6
+		local z = -len / 2 + t * len
+		local drop = math.sin(t * math.pi) * 5
+		Greybox.part(
+			f,
+			"ArchRib",
+			bf * CFrame.new(0, -2.2 - drop / 2, z),
+			Vector3.new(W - 4, drop + 0.6, 1),
+			C.CreamPaper,
+			{ CanCollide = false }
 		)
 	end
 	-- incubator at the back: red base, glass dome
@@ -184,19 +330,20 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	local board = Greybox.sign(
 		f,
 		"StationBoard",
-		frame * CFrame.new(half - 8, 5, -half + 4), -- faces out of the pod, toward the bridge
-		Vector2.new(10, 4),
+		frame * CFrame.new(0, 8.2, -e - 1.25),
+		Vector2.new(12, 2.8),
 		"Free pod",
 		C.CreamPaper,
 		C.InkPlum
 	)
 	-- owner's headshot floating high over the pod, so you can spot yours from the HQ (D34)
-	local mark = Greybox.part(f, "OwnerMark", spawnCf * CFrame.new(0, 26, 0), Vector3.one, C.CreamPaper, {
-		Transparency = 1,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-	})
+	local mark =
+		Greybox.part(f, "OwnerMark", spawnCf * CFrame.new(0, 26, 0), Vector3.one, C.CreamPaper, {
+			Transparency = 1,
+			CanCollide = false,
+			CanQuery = false,
+			CanTouch = false,
+		})
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "OwnerIcon"
 	bb.Size = UDim2.fromScale(12, 12) -- studs, so it shrinks with distance like the world
@@ -253,6 +400,18 @@ local function setIcon(pod: Pod, player: Player?)
 		else ""
 end
 
+-- Floor 2, on the blue core ring between the tube and the counter, facing the counter.
+local function hqSpawn(): CFrame
+	local model = HqLayout.findModel()
+	if model == nil then
+		return CFrame.new(0, 0, 0)
+	end
+	local pivot = model:GetPivot()
+	local at = HqLayout.world(pivot, 0, -24, DECK_Z) + Vector3.new(0, 3.5, 0)
+	local toward = HqLayout.world(pivot, 0, -40, DECK_Z) + Vector3.new(0, 3.5, 0)
+	return CFrame.lookAt(at, toward)
+end
+
 local function claim(player: Player)
 	local used: { [Pod]: boolean } = {}
 	for _, p in owners do
@@ -264,15 +423,22 @@ local function claim(player: Player)
 			boardLabel(pod).Text = player.DisplayName .. "'s pod"
 			setIcon(pod, player)
 			player:SetAttribute("Pod", pod.Index)
-			player.CharacterAdded:Connect(function(character)
+			-- First spawn of the visit is in the HQ's blue core ring, a few steps from the
+			-- cocoon counter (D35); every later spawn is at your pod.
+			local first = true
+			local function place(character: Model)
 				local root = character:WaitForChild("HumanoidRootPart", 5) :: BasePart?
 				task.wait()
-				if root and owners[player] == pod then
-					root.CFrame = pod.Spawn
+				if root == nil or owners[player] ~= pod then
+					return
 				end
-			end)
+				root.AssemblyLinearVelocity = Vector3.zero
+				root.CFrame = if first then hqSpawn() else pod.Spawn
+				first = false
+			end
+			player.CharacterAdded:Connect(place)
 			if player.Character then
-				Station.sendHome(player)
+				task.spawn(place, player.Character)
 			end
 			log:info("pod claimed", { player = player.UserId, pod = pod.Index })
 			return

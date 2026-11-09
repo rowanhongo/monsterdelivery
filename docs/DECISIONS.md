@@ -627,3 +627,16 @@ Do not reintroduce any of these:
 - a "knock for your delivery" gag
 - 10-minute runs
 - Mythic or Cosmic Robux prices below 999 / 1,499
+
+## D35: the HQ is the Aviary; first spawn in the core; pods and bridges get a parts pass (2026-11-09)
+
+- **The name.** The office/HQ is now called **the Aviary**. We finish the Aviary, including its pods, before moving on to the rest of the build plan.
+- **The first spawn.** Your first spawn in a visit is on Floor 2's blue core ring, facing the Cocoon Counter. The old walk from your pod to the counter was too long. Later spawns, and the stork, still put you at your pod. The tutorial text says your face floats above your pod.
+- **Pods stay built from parts.** A single mesh couldn't be lengthened outward, and the pods have to grow outward later. The new pods have:
+  - a balustrade round the deck: kickboard, posts with ball finials, spindles and a walnut handrail
+  - corner towers with ball caps
+  - an entrance arch whose beam carries the Station Board
+  - rugs that sit on top of the deck
+  - their own accent colour from a fixed list (teal, butter, blue, green, orange, purple), going round the ring (no pink)
+- **The bridges** are made of alternating kraft and cream planks, with balustrades, lanterns at both ends, walnut stringers and ribs underneath.
+- **The bridge flicker fix.** The bridge's top now sits 0.3 above both floors and overlaps each end by 2.5 studs. Its top never shares a plane with either floor, and there's no gap at the curved shelf edge.
