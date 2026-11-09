@@ -75,6 +75,15 @@ local function bake(ks: KeyframeSequence): Clip
 		table.insert(clip.Times, k.Time)
 		table.insert(clip.Poses, poses)
 	end
+	if ks.Name == "Walk" then
+		-- authored back to front: the planted foot slid forward, so play it in reverse
+		local times, list = {}, {}
+		for i = #clip.Times, 1, -1 do
+			table.insert(times, clip.Length - clip.Times[i])
+			table.insert(list, clip.Poses[i])
+		end
+		clip.Times, clip.Poses = times, list
+	end
 	return clip
 end
 
