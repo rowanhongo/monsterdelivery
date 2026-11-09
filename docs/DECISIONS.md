@@ -654,3 +654,10 @@ Do not reintroduce any of these:
 - Saturation back to 0.22 (the 0.32 look was too bright). Sky floor 11 x 11 tiles, built at load, so it is always wider than the cloud cover.
 - The vertical lift in the HQ is called the Tube.
 - Stork: one rigged BASE stork (walk + fly) used for every bird; the flying Aviary storks are the base. The boss stork (runs Monster Delivery) is the base plus accessories: a wacky multi-colour postal cap, suspenders, a mailbag, a pocket watch on a chain. Wacky, fun personality. Player storks = base + their own accessories.
+
+## D38 (2026-11-09): Boss stork look; flyers are the stripped base
+
+- Boss stork outfit: blue denim overalls (bib with pocket, puffy shorts with butter cuffs), cap in Aviary colours (teal crown, cream band, walnut brim, butter badge and pom), kraft mailbag, gold pocket watch on a link chain into the bib pocket.
+- The flying Aviary storks are the same base stork with no accessories (no separate model).
+- The rig's neck (2 bones) + head bend far enough that a flying stork, body level, looks straight ahead.
+- Files: art/stork.blend (editable), art/stork/StorkBase.fbx (base, 14k tris), art/stork/StorkBoss.fbx (base + skinned accessory kit, 12k tris). The user uploads them; no animations yet.
