@@ -12,7 +12,6 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
-local WorldLayout = require(ReplicatedStorage.Shared.config.WorldLayout)
 
 local log = Logger.new("Sky")
 
@@ -46,7 +45,7 @@ function Sky.init()
 		(Lighting :: any)[k] = v
 	end
 	effect("ColorCorrectionEffect", {
-		Saturation = 0.22,
+		Saturation = 0.32,
 		Contrast = 0.08,
 		Brightness = 0.02,
 		TintColor = Color3.fromRGB(255, 250, 242),
@@ -60,27 +59,7 @@ function Sky.init()
 		Glare = 0.15,
 		Haze = 0.6,
 	})
-	-- a sky-blue floor far below: looking down through the clouds shows sky, not a baseplate
-	local old = workspace:FindFirstChild("SkyFloor")
-	if old then
-		old:Destroy()
-	end
-	local floor = Instance.new("Folder")
-	floor.Name = "SkyFloor"
-	for i = -2, 2 do
-		for j = -2, 2 do -- 5 x 5 tiles of the 2048 part limit: sky to the horizon
-			local p = Instance.new("Part")
-			p.Name = "Tile"
-			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-			p.CastShadow = false
-			p.Material = Enum.Material.SmoothPlastic
-			p.Color = Color3.fromRGB(143, 211, 255) -- the sky's horizon blue (#8FD3FF)
-			p.Size = Vector3.new(2048, 1, 2048)
-			p.Position = Vector3.new(i * 2048, WorldLayout.SKY_FLOOR_Y, j * 2048)
-			p.Parent = floor
-		end
-	end
-	floor.Parent = workspace
+	-- the sky-blue floor below the clouds is client-side: controllers/SkyFloor (D36)
 	log:debug("applied")
 end
 

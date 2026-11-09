@@ -56,7 +56,7 @@ local ACCENTS = {
 -- A balustrade from a to b (both on the walking surface): kickboard, posts with ball
 -- finials every ~4 studs, walnut handrail. Posts are wider than rail and board, so no two
 -- faces share a plane.
-local function fence(parent: Instance, a: CFrame, b: CFrame, accent: Color3)
+local function fence(parent: Instance, a: CFrame, b: CFrame)
 	local pa, pb = a.Position, b.Position
 	local len = (pb - pa).Magnitude
 	if len < 0.5 then
@@ -87,12 +87,12 @@ local function fence(parent: Instance, a: CFrame, b: CFrame, accent: Color3)
 			Vector3.new(1.2, 3.6, 1.2),
 			C.CreamPaper
 		)
-		Greybox.ball(
+		Greybox.part(
 			parent,
-			"Finial",
-			(cf * CFrame.new(0, 4.1, z)).Position,
-			1.2,
-			if i % 2 == 0 then C.Butter else accent
+			"PostCap",
+			cf * CFrame.new(0, 3.85, z),
+			Vector3.new(1.5, 0.5, 1.5),
+			C.Walnut
 		)
 	end
 	-- spindles between posts
@@ -149,11 +149,11 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	)
 	-- balustrade round the deck, open at the front for the bridge (D35)
 	local e = half - 1
-	fence(f, frame * CFrame.new(-e, 0, e), frame * CFrame.new(e, 0, e), accent)
-	fence(f, frame * CFrame.new(-e, 0, -e), frame * CFrame.new(-e, 0, e), accent)
-	fence(f, frame * CFrame.new(e, 0, -e), frame * CFrame.new(e, 0, e), accent)
-	fence(f, frame * CFrame.new(-e, 0, -e), frame * CFrame.new(-ENTRY, 0, -e), accent)
-	fence(f, frame * CFrame.new(ENTRY, 0, -e), frame * CFrame.new(e, 0, -e), accent)
+	fence(f, frame * CFrame.new(-e, 0, e), frame * CFrame.new(e, 0, e))
+	fence(f, frame * CFrame.new(-e, 0, -e), frame * CFrame.new(-e, 0, e))
+	fence(f, frame * CFrame.new(e, 0, -e), frame * CFrame.new(e, 0, e))
+	fence(f, frame * CFrame.new(-e, 0, -e), frame * CFrame.new(-ENTRY, 0, -e))
+	fence(f, frame * CFrame.new(ENTRY, 0, -e), frame * CFrame.new(e, 0, -e))
 	-- corner towers
 	for _, c in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
 		local cf = frame * CFrame.new(c[1] * e, 0, c[2] * e)
@@ -171,7 +171,7 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 			Vector3.new(3.2, 0.5, 3.2),
 			C.Walnut
 		)
-		Greybox.ball(f, "TowerBall", (cf * CFrame.new(0, 7.2, 0)).Position, 2.6, accent)
+		Greybox.part(f, "TowerTop", cf * CFrame.new(0, 6.3, 0), Vector3.new(2.2, 0.6, 2.2), accent)
 	end
 	-- entrance arch over the gap, the Station Board hangs under its beam facing the bridge
 	for _, sx in { -1, 1 } do
@@ -184,7 +184,6 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 			Vector3.new(2.8, 1.2, 2.8),
 			C.Walnut
 		)
-		Greybox.ball(f, "ArchBall", (cf * CFrame.new(0, 11.4, 0)).Position, 2.2, C.Butter)
 	end
 	Greybox.part(
 		f,
@@ -221,7 +220,7 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 		)
 		local a0 = bf * CFrame.new(sx * (W / 2 - 0.6), 0.3, -len / 2)
 		local a1 = bf * CFrame.new(sx * (W / 2 - 0.6), 0.3, len / 2)
-		fence(f, a0, a1, accent)
+		fence(f, a0, a1)
 		-- lantern posts at both ends of the bridge
 		for _, z in { -len / 2, len / 2 } do
 			local cf = bf * CFrame.new(sx * (W / 2 + 0.6), 0.3, z)

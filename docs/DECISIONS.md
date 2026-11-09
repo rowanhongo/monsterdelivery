@@ -640,3 +640,10 @@ Do not reintroduce any of these:
   - their own accent colour from a fixed list (teal, butter, blue, green, orange, purple), going round the ring (no pink)
 - **The bridges** are made of alternating kraft and cream planks, with balustrades, lanterns at both ends, walnut stringers and ribs underneath.
 - **The bridge flicker fix.** The bridge's top now sits 0.3 above both floors and overlaps each end by 2.5 studs. Its top never shares a plane with either floor, and there's no gap at the curved shelf edge.
+
+## D36 (2026-11-09): Vibrant, not circus; sky floor follows you; the stork
+
+- Colour target: close to the saturation of popular Roblox tycoons, one step under. Saturation 0.22 -> 0.32.
+- Too many ball finials read as circus. Fence posts get flat walnut caps; tower tops are flat caps in the pod accent; arch balls removed. Each pod's accent shows only on its arch, tower tops, rug centre and lantern caps.
+- Sky floor moved to the client (controllers/SkyFloor) and re-centres under the camera, so its edge is never in view.
+- Stork (planned, not built): our own original delivery stork, not based on any existing character. No bow tie; suspenders and a mail-carrier look. Each player's stork lives on a perch in their pod where others can see it, and it can be customised (watches, clothes, shoes, hats, bags). A few NPC storks fly circuits around the Aviary. To be modelled in Blender as a detailed rigged mesh after the design is agreed.
