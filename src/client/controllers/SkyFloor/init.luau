@@ -3,7 +3,7 @@
 --
 -- OWNS: The sky-blue floor far below the clouds (D36). Looking down shows blue sky, never a
 --   baseplate. It is client-side and re-centres under the camera in 2048-stud steps, so the
---   5 x 5 tiles always reach ~5000 studs past you in every direction and the edge is never
+--   11 x 11 tiles always reach ~10000 studs past you in every direction and the edge is never
 --   in view (the old fixed server floor showed its edge from the HQ).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +13,7 @@ local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local WorldLayout = require(ReplicatedStorage.Shared.config.WorldLayout)
 
 local TILE = 2048
-local REACH = 2 -- tiles each side of the centre
+local REACH = 5 -- tiles each side: 11 x 11, wider than the cloud cover (D37)
 
 local SkyFloor = {}
 

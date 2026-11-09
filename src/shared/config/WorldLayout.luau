@@ -17,11 +17,11 @@ WorldLayout.HQ_PIVOT = CFrame.new(0, 500, 0)
 WorldLayout.SKY_FLOOR_Y = -400
 
 -- Cloud Pods (D19-D20): 12 around Floor 2, centred every 30 deg from 15 deg, starter 52 x 52,
--- near edge at radius 140, bridges 12 wide from the shelf rim (radius 80).
+-- near edge at radius 134, bridges 12 wide from the shelf rim (radius 80).
 WorldLayout.Pods = {
 	Count = 12,
 	FirstDeg = 15,
-	NearEdge = 140,
+	NearEdge = 134, -- bridge 10% shorter (D37)
 	Size = 52,
 	BridgeWidth = 12,
 	ShelfRim = 80,

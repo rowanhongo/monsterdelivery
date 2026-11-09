@@ -45,7 +45,7 @@ function Sky.init()
 		(Lighting :: any)[k] = v
 	end
 	effect("ColorCorrectionEffect", {
-		Saturation = 0.32,
+		Saturation = 0.22,
 		Contrast = 0.08,
 		Brightness = 0.02,
 		TintColor = Color3.fromRGB(255, 250, 242),

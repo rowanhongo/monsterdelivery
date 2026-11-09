@@ -120,7 +120,8 @@ function CocoonShop.start()
 			true
 		)
 		local price = (Rarities.ById :: any)[rarity].PriceTips
-		local pr = Greybox.prompt(cocoon, "Buy (" .. tostring(price) .. " Tips)", rarity .. " cocoon")
+		local pr =
+			Greybox.prompt(cocoon, "Buy (" .. tostring(price) .. " Tips)", rarity .. " cocoon")
 		pr.Triggered:Connect(function(player)
 			take(player, species)
 		end)

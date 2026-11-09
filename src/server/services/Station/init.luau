@@ -221,31 +221,6 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 		local a0 = bf * CFrame.new(sx * (W / 2 - 0.6), 0.3, -len / 2)
 		local a1 = bf * CFrame.new(sx * (W / 2 - 0.6), 0.3, len / 2)
 		fence(f, a0, a1)
-		-- lantern posts at both ends of the bridge
-		for _, z in { -len / 2, len / 2 } do
-			local cf = bf * CFrame.new(sx * (W / 2 + 0.6), 0.3, z)
-			Greybox.part(
-				f,
-				"LanternPost",
-				cf * CFrame.new(0, 4, 0),
-				Vector3.new(1.2, 8, 1.2),
-				C.Walnut
-			)
-			Greybox.part(
-				f,
-				"Lantern",
-				cf * CFrame.new(0, 8.6, 0),
-				Vector3.new(1.8, 1.8, 1.8),
-				C.Butter
-			)
-			Greybox.part(
-				f,
-				"LanternCap",
-				cf * CFrame.new(0, 9.75, 0),
-				Vector3.new(2.3, 0.5, 2.3),
-				accent
-			)
-		end
 	end
 	-- a soft arch under the bridge so it reads as built, not a plank in the air
 	for i = 1, 5 do

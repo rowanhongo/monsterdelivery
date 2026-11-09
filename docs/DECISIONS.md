@@ -647,3 +647,10 @@ Do not reintroduce any of these:
 - Too many ball finials read as circus. Fence posts get flat walnut caps; tower tops are flat caps in the pod accent; arch balls removed. Each pod's accent shows only on its arch, tower tops, rug centre and lantern caps.
 - Sky floor moved to the client (controllers/SkyFloor) and re-centres under the camera, so its edge is never in view.
 - Stork (planned, not built): our own original delivery stork, not based on any existing character. No bow tie; suspenders and a mail-carrier look. Each player's stork lives on a perch in their pod where others can see it, and it can be customised (watches, clothes, shoes, hats, bags). A few NPC storks fly circuits around the Aviary. To be modelled in Blender as a detailed rigged mesh after the design is agreed.
+
+## D37 (2026-11-09): Pods closer, old lighting back, the stork base
+
+- Bridge lantern posts removed. Bridges 10% shorter (pod near edge 140 -> 134); pods still do not touch.
+- Saturation back to 0.22 (the 0.32 look was too bright). Sky floor 11 x 11 tiles, built at load, so it is always wider than the cloud cover.
+- The vertical lift in the HQ is called the Tube.
+- Stork: one rigged BASE stork (walk + fly) used for every bird; the flying Aviary storks are the base. The boss stork (runs Monster Delivery) is the base plus accessories: a wacky multi-colour postal cap, suspenders, a mailbag, a pocket watch on a chain. Wacky, fun personality. Player storks = base + their own accessories.
