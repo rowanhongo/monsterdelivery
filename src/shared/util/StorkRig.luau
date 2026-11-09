@@ -92,7 +92,8 @@ end
 local function bounds(model: Model): (Vector3, Vector3)
 	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") then
+		-- meshes only: the importer's RootPart box hangs below the feet and lifted every stork
+		if p:IsA("MeshPart") then
 			local h = p.Size / 2
 			for _, c in
 				{
