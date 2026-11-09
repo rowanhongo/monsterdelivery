@@ -667,3 +667,9 @@ Do not reintroduce any of these:
 - Boss stork: a twirly handlebar moustache about 4x normal size, and a red scar with stitches under his LEFT eye.
 - Flying pose: the whole model is tilted level by code; bones then curve the neck and head so the beak points ahead, and the legs trail straight back.
 - Size: the boss is 9 studs tall (a player is about 5). Exported at x1.27 so that 1 Blender unit = 1 stud. In game the model is still set to 9 studs with Model:ScaleTo after import, so import units can never make it the wrong size.
+
+## D40 (2026-11-09): Stork animations
+
+- Animations are made in Blender and exported as FBX (one file per clip): Walk (32 frames), Idle (90), Fly (30), at 30 fps.
+- Walk and Idle: wings folded down at the sides; the walk has a head bob and a waddle. Fly: the Root bone levels the body (the animation itself tilts him, no code tilt needed), the hand bones roll 90 deg so the feather fans lie flat, the wings flap, the legs trail back and the tail lies flat.
+- Every stork asset is also copied to Desktop/Roblox Assets/Stork so the user can find it.
