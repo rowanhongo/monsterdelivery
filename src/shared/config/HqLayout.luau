@@ -16,9 +16,9 @@ HqLayout.TILE_TOP = 1.4 -- walking surface above a floor's z
 -- One entry per floor, bottom to top. z is the floor's Blender height.
 HqLayout.FLOORS = {
 	{ Name = "Mailroom", Short = "1", Z = 200 },
-	{ Name = "Hatchery", Short = "2", Z = 226 },
-	{ Name = "Jobs & Gear", Short = "3", Z = 252 },
-	{ Name = "Attic", Short = "4", Z = 278 },
+	{ Name = "Hatchery", Short = "2", Z = 226, Top = 1.85 },
+	{ Name = "Jobs & Gear", Short = "3", Z = 252, Top = 1.85 },
+	{ Name = "Attic", Short = "4", Z = 278, Top = 1.85 },
 }
 
 -- Safe standing spot on Floor 2, out on the open deck in front of the house.
@@ -34,7 +34,9 @@ HqLayout.ROOF_LANDING = Vector2.new(0, -34)
 
 -- Feet height (world Y) on a floor, and a point on it.
 function HqLayout.onFloor(pivot: CFrame, floor: number, xy: Vector2): Vector3
-	return HqLayout.world(pivot, xy.X, xy.Y, HqLayout.FLOORS[floor].Z + HqLayout.TILE_TOP)
+	-- upper floors walk on the core ring, 0.45 above the tile top (measured in Play)
+	local f = HqLayout.FLOORS[floor] :: any
+	return HqLayout.world(pivot, xy.X, xy.Y, f.Z + (f.Top or HqLayout.TILE_TOP))
 end
 
 function HqLayout.world(pivot: CFrame, x: number, y: number, z: number): Vector3
