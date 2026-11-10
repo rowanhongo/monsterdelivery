@@ -311,7 +311,7 @@ local function step(dt: number)
 			b.Rate *= math.exp(-dt / Config.TapSmoothing)
 			speed = b.Rate
 			if speed >= Config.Cruise then
-				b.Luck += (speed - Config.Cruise) * Config.LuckGain * dt
+				b.Luck += (speed - Config.Cruise) * Config.LuckGain * dt * (1 - Config.LuckTaper * b.Luck)
 			else
 				b.Luck -= (Config.Cruise - speed) * Config.LuckDrain * dt
 			end

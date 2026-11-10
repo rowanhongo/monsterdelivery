@@ -846,3 +846,12 @@ eases slowly (0.08/s): cracks stay. Sweet spot narrowed: the marker climbs only 
 3,000 crates per pace with a realistic drifting tap rate: ~4/s -> 87% Common; ~4.5/s -> Common
 37, Rare 31, Epic 11, Legendary 5, Mythic 2, burst 14%; ~4.8/s -> Mythic 8% but burst 34%.
 Popping early at a good band is the safe play.
+
+## D58 — Faster cracking; Legendary 5%, Mythic 1% of the bar (2026-11-11)
+
+Strain climbs ~3x faster (StrainGain 3). Bands: Common 0-60, Rare 60-82, Epic 82-94, Legendary
+94-99, Mythic 99-100. To keep the crate fair with the faster cracking, the safe pace rose to 5.3
+taps/s, the marker climbs at 0.11 per tap/s over 3.5, and the climb slows near the top
+(x (1 - 0.35 x marker)). Simulated (3,000 crates per pace, drifting tap rate): ~4.5/s -> Common
+33, Rare 41, Epic 10, Legendary 1, Mythic 1, burst 13%; ~4.8/s -> Common 12, Rare 29, Epic 18,
+Legendary 4, Mythic 4, burst 32%.
