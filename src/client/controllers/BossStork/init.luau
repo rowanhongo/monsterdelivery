@@ -8,7 +8,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
@@ -16,11 +15,10 @@ local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 
 local FIRST_FLEX = 5 -- seconds after he starts standing
 local FLEX_GAP = NumberRange.new(12, 30)
--- His cloud of smoke (StorkAssets.BossSmoke), wrapped round him like a mantle: its width as a
--- share of his, its centre as a share of his height, and how fast it drifts round him.
-local SMOKE_WIDTH = 0.85
+-- His cloud of smoke (StorkAssets.BossSmoke), hugging him like a mantle, still: its width as a
+-- share of his, and its centre as a share of his height. The mesh's arches open to his front.
+local SMOKE_WIDTH = 0.7
 local SMOKE_AT = 0.5
-local SMOKE_SPIN = math.rad(15)
 local LINES = {
 	"Oh good, another one is here!",
 	"Welcome to Monster Delivery Inc! I'm the Boss, as you can tell by my stylish moustache.",
@@ -77,7 +75,7 @@ local function flexNowAndThen(rig: StorkRig.Rig)
 	end)
 end
 
--- Hangs the smoke round the standing boss and keeps it slowly drifting round him.
+-- Hangs the smoke round the standing boss, square to him.
 local function wearSmoke(rig: StorkRig.Rig, feet: CFrame)
 	local template = ReplicatedStorage:FindFirstChild("StorkAssets")
 	local smoke = template and template:FindFirstChild("BossSmoke") :: MeshPart?
@@ -94,15 +92,8 @@ local function wearSmoke(rig: StorkRig.Rig, feet: CFrame)
 	end
 	local cloud = smoke:Clone()
 	cloud.Size *= SMOKE_WIDTH * width / math.max(smoke.Size.X, smoke.Size.Z)
+	cloud.CFrame = feet * CFrame.new(0, top * SMOKE_AT, 0)
 	cloud.Parent = rig.Model
-	local centre = feet * CFrame.new(0, top * SMOKE_AT, 0)
-	local angle = 0
-	RunService.RenderStepped:Connect(function(dt)
-		angle += SMOKE_SPIN * dt
-		cloud.CFrame = centre
-			* CFrame.new(0, math.sin(angle * 2) * 0.15, 0)
-			* CFrame.Angles(0, angle, 0)
-	end)
 end
 
 function BossStork.start()
