@@ -827,3 +827,12 @@ A new player's first 4 sends to Baby Inc cost nothing (still count toward the 4 
 Greybox: counted per visit in the Crib service until the Data service saves it. Crate: the
 marker drains twice as fast again (LuckDrain 0.36) and strain fills twice as fast again
 (StrainGain 1.1).
+
+## D56 — Free sends saved; crate meters glide (2026-11-11)
+
+Free Baby Inc sends used are saved in the profile (BabyIncFreeUsed), so the 4 free sends are
+once per player, not per visit. Crate: the tap pace is now a smoothed rate (each tap adds
+1/TapSmoothing, decaying continuously, TapSmoothing 0.5 s) instead of a count over the last
+second, so the marker and strain move without steps; the client also eases both bars toward
+the server values every frame. The marker rises as fast as it drains (LuckGain = LuckDrain =
+0.36) and strain eases off at half the old speed (StrainEase 0.1).

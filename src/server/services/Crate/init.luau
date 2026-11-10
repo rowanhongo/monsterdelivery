@@ -47,6 +47,7 @@ type Box = {
 	Luck: number,
 	Strain: number,
 	Taps: { number },
+	Rate: number, -- smoothed taps per second
 	EndsAt: number?,
 	Ready: boolean,
 	Spin: number,
@@ -242,6 +243,7 @@ local function order(player: Player, pod: any)
 		Luck = 0,
 		Strain = 0,
 		Taps = {},
+		Rate = 0,
 		Ready = false,
 		Spin = 0,
 	}
@@ -285,6 +287,7 @@ local function tap(player: Player)
 		return
 	end
 	table.insert(b.Taps, now)
+	b.Rate += 1 / Config.TapSmoothing
 	if b.EndsAt == nil then
 		b.EndsAt = now + Config.TimerSeconds
 		player:SetAttribute("CrateEndsAt", workspace:GetServerTimeNow() + Config.TimerSeconds)
@@ -301,10 +304,10 @@ local function step(dt: number)
 		local speed = 0
 		local endsAt = b.EndsAt
 		if endsAt then
-			while #b.Taps > 0 and now - b.Taps[1] > 1 do
-				table.remove(b.Taps, 1)
-			end
-			speed = #b.Taps
+			-- each tap adds 1/TapSmoothing and the rate decays continuously: a steady pace of
+			-- N taps a second settles at N, with no steps between taps
+			b.Rate *= math.exp(-dt / Config.TapSmoothing)
+			speed = b.Rate
 			if speed >= Config.Cruise then
 				b.Luck += (speed - Config.Cruise) * Config.LuckGain * dt
 			else

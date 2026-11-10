@@ -53,6 +53,7 @@ export type ProfileData = {
 
 	Tips: number,
 	Rebirths: number,
+	BabyIncFreeUsed: number, -- free sends to Baby Inc used so far (D55, D56)
 
 	Cocoons: { CocoonItem },
 	NextItemId: number,

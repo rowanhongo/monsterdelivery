@@ -25,12 +25,13 @@ Crate.LandAhead = 8 -- the crate lands this far in front of you
 Crate.CooldownSeconds = 3
 Crate.MaxTapsPerSecond = 14 -- extra taps are ignored (anti auto-clicker)
 
+Crate.TapSmoothing = 0.5 -- seconds: the tap pace is a smoothed rate, so the meters glide
 Crate.Cruise = 3 -- taps/s: below this the marker drains
 Crate.Safe = 4.5 -- taps/s: above this the crate strains
-Crate.LuckGain = 0.1 -- marker per second, per tap/s above Cruise
+Crate.LuckGain = 0.36 -- marker per second, per tap/s above Cruise (as fast as it drains, D56)
 Crate.LuckDrain = 0.36 -- marker per second, per tap/s below Cruise
 Crate.StrainGain = 1.1 -- strain per second, per tap/s above Safe
-Crate.StrainEase = 0.2 -- strain per second while at or under Safe
+Crate.StrainEase = 0.1 -- strain per second while at or under Safe
 
 -- The bands on the bar: popping with the marker at or past From gives this rarity.
 Crate.Zones = {

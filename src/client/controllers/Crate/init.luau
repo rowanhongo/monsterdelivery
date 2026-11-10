@@ -39,6 +39,7 @@ local timerLabel: TextLabel
 local zoneLabel: TextLabel
 local marker: Frame
 local strainFill: Frame
+local shownLuck, shownStrain = 0, 0 -- eased toward the server values every frame
 
 local function corner(p: Instance, r: number)
 	local c = Instance.new("UICorner")
@@ -362,12 +363,15 @@ end
 
 function Crate.start()
 	refresh()
-	RunService.RenderStepped:Connect(function()
+	RunService.RenderStepped:Connect(function(dt)
 		if not board.Enabled then
+			shownLuck, shownStrain = 0, 0
 			return
 		end
 		local endsAt = player:GetAttribute("CrateEndsAt") :: number?
-		local luck = (player:GetAttribute("CrateLuck") or 0) :: number
+		local ease = 1 - math.exp(-dt * 14)
+		shownLuck += (((player:GetAttribute("CrateLuck") or 0) :: number) - shownLuck) * ease
+		local luck = shownLuck
 		if endsAt then
 			local left = math.max(0, endsAt - workspace:GetServerTimeNow())
 			timerLabel.Text = string.format("%.1f", left)
@@ -377,7 +381,8 @@ function Crate.start()
 			timerLabel.TextColor3 = C.Butter
 		end
 		marker.Position = UDim2.fromOffset(10 + BAR_W * luck, 57)
-		local strain = (player:GetAttribute("CrateStrain") or 0) :: number
+		shownStrain += (((player:GetAttribute("CrateStrain") or 0) :: number) - shownStrain) * ease
+		local strain = shownStrain
 		strainFill.Size = UDim2.fromScale(strain, 1)
 		if strain > 0.05 then
 			zoneLabel.Text = "TOO FAST! CRACKING"

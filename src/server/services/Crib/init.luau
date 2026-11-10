@@ -6,7 +6,7 @@
 --     * Deliver: pick it up to carry it to a house;
 --     * Send to Baby Inc: pay double its delivery Tips to have your sister's company take it
 --       off your hands, at most SEND_PER_WINDOW times per 15-minute UTC window (D54). A new
---       player's first FREE_SENDS are free (D55; per visit until the Data service owns it).
+--       player's first FREE_SENDS are free, counted in the saved profile (D55, D56).
 --   Greybox babies are spheres; each species gets its own colour until the baby kit exists.
 
 local Players = game:GetService("Players")
@@ -18,6 +18,7 @@ local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 
 local Carry = require(script.Parent.Carry) :: any
+local Data = require(script.Parent.Data) :: any
 local Session = require(script.Parent.Session) :: any
 local Station = require(script.Parent.Station) :: any
 
@@ -53,10 +54,14 @@ end
 local wired: { [number]: boolean } = {}
 local nextId = 0
 local sends: { [Player]: { Window: number, Count: number } } = {}
-local freeUsed: { [Player]: number } = {}
+-- free sends used, saved in the profile (D56); 0 while the profile is still loading
+local function freeUsed(player: Player): number
+	local data = Data.get(player)
+	return if data then data.BabyIncFreeUsed or 0 else FREE_SENDS
+end
 
 local function costOf(player: Player, baby: any): number
-	return if (freeUsed[player] or 0) < FREE_SENDS then 0 else baby.Tips * SEND_COST
+	return if freeUsed(player) < FREE_SENDS then 0 else baby.Tips * SEND_COST
 end
 
 local function layout(pod: any, s: any)
@@ -149,7 +154,10 @@ local function send(player: Player, id: any)
 	end
 	rec.Count += 1
 	if cost == 0 then
-		freeUsed[player] = (freeUsed[player] or 0) + 1
+		local data = Data.get(player)
+		if data then
+			data.BabyIncFreeUsed = (data.BabyIncFreeUsed or 0) + 1
+		end
 	end
 	Session.addTips(player, -cost)
 	remove(s, i, pod)
@@ -224,7 +232,6 @@ function Crib.init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		sends[player] = nil
-		freeUsed[player] = nil
 	end)
 end
 

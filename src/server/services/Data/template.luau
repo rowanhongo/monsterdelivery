@@ -20,6 +20,7 @@ local template: ProfileTypes.ProfileData = {
 	-- after the tutorial's free cocoon delivery.
 	Tips = 0,
 	Rebirths = 0,
+	BabyIncFreeUsed = 0,
 
 	Cocoons = {},
 	NextItemId = 1,
