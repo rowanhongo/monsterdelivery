@@ -54,8 +54,9 @@ function Sky.init()
 	effect("Atmosphere", {
 		Density = 0.22,
 		Offset = 0.1,
-		Color = Color3.fromRGB(150, 205, 255), -- sky blue all the way into the distance
-		Decay = Color3.fromRGB(120, 185, 250),
+		-- the skybox's own horizon blue, so the haze below meets the sky with no seam
+		Color = Color3.fromRGB(160, 212, 238),
+		Decay = Color3.fromRGB(160, 212, 238),
 		Glare = 0.15,
 		Haze = 0.6,
 	})

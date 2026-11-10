@@ -1,27 +1,43 @@
 --!strict
 -- WindWisps  (client controller)
 --
--- OWNS: Wisps of wind drifting past you (D47): thin white ribbons that sweep along the breeze
---   and curl into a little loop, the Wind Waker look. Each is a Trail between two attachments
---   on an invisible anchored part that this module flies along a path, the DevForum recipe for
---   stylised wind lines. A small pool, spawned around the camera, fading in and out.
+-- OWNS: Wisps of wind round the Aviary (D47): thin white ribbons riding the breeze that
+--   circles the tower, out over the pods and down under the HQ. Each is a Trail between two
+--   attachments on an invisible anchored part flown along an arc round the tube (the DevForum
+--   wind-lines recipe), with a gentle rise and fall, so the head never spirals.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local COUNT = 7 -- alive at once
+local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
+
+local COUNT = 10 -- alive at once
 local LIFE = NumberRange.new(2.5, 4) -- seconds per wisp
-local SPAWN = NumberRange.new(25, 90) -- studs from the camera
-local SPEED = 22 -- studs per second along the breeze
-local WIND = Vector3.new(1, 0, 0.35).Unit -- breeze direction
-local LOOP_RADIUS = 2.2 -- studs, the curl near the end
+local SPEED = 24 -- studs per second along the breeze
 local WIDTH = 0.35 -- ribbon thickness
+-- Where they blow, in Blender units round the tube: over the pods (deck z 226) and under the HQ.
+local BANDS = {
+	{ Weight = 0.7, Radius = { 95, 230 }, Height = { 242, 260 } },
+	{ Weight = 0.3, Radius = { 30, 140 }, Height = { 150, 195 } },
+}
 
 local WindWisps = {}
 
 local rng = Random.new()
 local folder: Folder
 
-type Wisp = { Part: Part, Trail: Trail, Born: number, Life: number, Start: Vector3 }
+type Wisp = {
+	Part: Part,
+	Trail: Trail,
+	Born: number,
+	Life: number,
+	Angle: number,
+	Radius: number,
+	Z: number,
+	Phase: number,
+}
+
+local pivot: CFrame
 
 local function newWisp(): Wisp
 	local part = Instance.new("Part")
@@ -52,36 +68,46 @@ local function newWisp(): Wisp
 	})
 	trail.Parent = part
 	part.Parent = folder
-	return { Part = part, Trail = trail, Born = 0, Life = 0, Start = Vector3.zero }
+	return {
+		Part = part,
+		Trail = trail,
+		Born = 0,
+		Life = 0,
+		Angle = 0,
+		Radius = 0,
+		Z = 0,
+		Phase = 0,
+	}
+end
+
+-- Where a wisp is `t` seconds into its life: along its arc round the tube (the breeze turns
+-- the whole sky one way), rising and falling a little.
+local function pathAt(w: Wisp, t: number): Vector3
+	local a = w.Angle + SPEED * t / w.Radius
+	local z = w.Z + math.sin(t * 1.6 + w.Phase) * 1.2
+	return HqLayout.world(pivot, math.cos(a) * w.Radius, math.sin(a) * w.Radius, z)
 end
 
 local function respawn(w: Wisp, now: number)
-	local cam = workspace.CurrentCamera
-	local at = if cam then cam.CFrame.Position else Vector3.zero
-	local angle = rng:NextNumber(0, math.pi * 2)
-	local d = rng:NextNumber(SPAWN.Min, SPAWN.Max)
-	w.Start = at + Vector3.new(math.cos(angle) * d, rng:NextNumber(-15, 20), math.sin(angle) * d)
+	local band = if rng:NextNumber() < BANDS[1].Weight then BANDS[1] else BANDS[2]
+	w.Angle = rng:NextNumber(0, math.pi * 2)
+	w.Radius = rng:NextNumber(band.Radius[1], band.Radius[2])
+	w.Z = rng:NextNumber(band.Height[1], band.Height[2])
+	w.Phase = rng:NextNumber(0, math.pi * 2)
 	w.Born = now
 	w.Life = rng:NextNumber(LIFE.Min, LIFE.Max)
 	w.Trail.Enabled = false
-	w.Part.Position = w.Start
+	w.Part.Position = pathAt(w, 0)
 	w.Trail:Clear()
 	w.Trail.Enabled = true
 end
 
--- Where a wisp is `t` seconds into its life: along the breeze with a gentle wave, curling into
--- one loop over the last third.
-local function pathAt(w: Wisp, t: number): Vector3
-	local p = w.Start + WIND * SPEED * t + Vector3.yAxis * math.sin(t * 3) * 0.6
-	local loopStart = w.Life * 0.6
-	if t > loopStart then
-		local a = (t - loopStart) / (w.Life - loopStart) * math.pi * 2
-		p += (WIND * math.sin(a) - Vector3.yAxis * (1 - math.cos(a))) * LOOP_RADIUS - WIND * SPEED * (t - loopStart) * 0.7
-	end
-	return p
-end
-
 function WindWisps.start()
+	local model = HqLayout.findModel() or workspace:WaitForChild(HqLayout.MODEL_NAME, 30) :: Model?
+	if model == nil then
+		return
+	end
+	pivot = model:GetPivot()
 	folder = Instance.new("Folder")
 	folder.Name = "WindWisps"
 	folder.Parent = workspace
