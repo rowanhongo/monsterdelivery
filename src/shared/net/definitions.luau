@@ -64,6 +64,11 @@ local remotes: { [string]: Kind } = {
 	CrateTap = "Event",
 	CratePop = "Event",
 	CrateOpened = "Event",
+	-- Crib (D54): server -> owner `CribOffer(baby: table)` when they click a baby; client -> server
+	-- `CribDeliver(id)` to pick it up or `CribSend(id)` to pay Baby Inc to take it.
+	CribOffer = "Event",
+	CribDeliver = "Event",
+	CribSend = "Event",
 	Dizzy = "Event",
 }
 Definitions.Remotes = remotes

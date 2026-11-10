@@ -15,7 +15,15 @@ local Logger = require(ReplicatedStorage.Shared.util.Logger)
 
 local log = Logger.new("Session")
 
-export type Baby = { SpeciesId: string, Name: string, Tips: number, Color: Color3, Ball: Part? }
+export type Baby = {
+	Id: number,
+	SpeciesId: string,
+	Name: string,
+	Rarity: string,
+	Tips: number,
+	Color: Color3,
+	Ball: Part?,
+}
 export type State = {
 	Tips: number,
 	Crib: { Baby },

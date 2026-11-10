@@ -811,3 +811,12 @@ crate now has a red strain bar under the rarity bands, the band label turns to
 "TOO FAST! CRACKING" while straining, and the board shudders with the strain like the crate.
 Sky: Terrain Clouds (Cover 0.62, Density 0.35, white) give wispy light clouds overhead so the
 sky beyond the Aviary is not empty; set by the Sky service.
+
+## D54 — Send unwanted babies to Baby Inc; harsher crate tuning (2026-11-11)
+
+Click a baby in your crib (or use the crib prompt for the first one) and choose: DELIVER (pick it
+up as before) or SEND TO BABY INC, where you PAY double that baby's delivery Tips to have your
+sister's company take it off your hands. At most 4 sends per 15-minute UTC window per player.
+The panel shows the cost, what a delivery would pay, and sends left.
+Crate tuning: strain builds faster (StrainGain 0.3 -> 0.55) and the marker drains faster when
+you slow down or stop (LuckDrain 0.1 -> 0.18).
