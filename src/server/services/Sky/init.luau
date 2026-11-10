@@ -73,6 +73,12 @@ function Sky.init()
 	if sky then
 		sky.SkyboxDn = sky.SkyboxUp
 	end
+	-- wispy light clouds overhead, so the sky above the Aviary is not empty (D53)
+	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	clouds.Cover = 0.62
+	clouds.Density = 0.35
+	clouds.Color = Color3.new(1, 1, 1)
+	clouds.Parent = workspace.Terrain
 	log:debug("applied")
 end
 

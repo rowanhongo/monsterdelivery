@@ -803,3 +803,11 @@ above the drop point (3.5 s, fast out of the portal and slowing into the drop), 
 barrel roll and climbs back into the portal (2.6 s); only the owner sees it. The boss stork
 holds the Flex clip as his default (replaces D44's now-and-then flex); his smoke ring is
 tighter (width 0.62, depth 0.58) and bobs less (1.5% of his height).
+
+## D53 — Crate timer 8 s, visible strain, wispy clouds (2026-11-11)
+
+Crate timer 6 s -> 8 s. The burst risk was always there but hard to see, so the board above the
+crate now has a red strain bar under the rarity bands, the band label turns to
+"TOO FAST! CRACKING" while straining, and the board shudders with the strain like the crate.
+Sky: Terrain Clouds (Cover 0.62, Density 0.35, white) give wispy light clouds overhead so the
+sky beyond the Aviary is not empty; set by the Sky service.

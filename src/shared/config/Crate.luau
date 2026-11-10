@@ -17,7 +17,7 @@
 
 local Crate = {}
 
-Crate.TimerSeconds = 6
+Crate.TimerSeconds = 8
 Crate.ArriveSeconds = 3.5 -- whistle to the stork letting go above your pod
 Crate.FallSeconds = 0.5 -- the stork lets go; the crate drops onto the pod
 Crate.FallHeight = 12 -- the lowest point of the stork's arc, above the crate's resting spot

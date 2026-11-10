@@ -38,6 +38,7 @@ local board: BillboardGui
 local timerLabel: TextLabel
 local zoneLabel: TextLabel
 local marker: Frame
+local strainFill: Frame
 
 local function corner(p: Instance, r: number)
 	local c = Instance.new("UICorner")
@@ -136,7 +137,7 @@ local function build()
 	-- above the crate: timer, then the banded bar with its marker, then the band's name
 	board = Instance.new("BillboardGui")
 	board.Name = "CrateTimer"
-	board.Size = UDim2.fromOffset(BAR_W + 20, 110)
+	board.Size = UDim2.fromOffset(BAR_W + 20, 118)
 	board.StudsOffset = Vector3.new(0, 8.5, 0) -- clear of the player's head from behind
 	board.AlwaysOnTop = true
 	board.LightInfluence = 0
@@ -170,8 +171,22 @@ local function build()
 	corner(marker, 4)
 	stroke(marker)
 	marker.Parent = board
+	-- strain: a red bar under the bands that fills as you tap too fast; full = burst
+	local strainBar = Instance.new("Frame")
+	strainBar.Position = UDim2.fromOffset(10, 72)
+	strainBar.Size = UDim2.fromOffset(BAR_W, 8)
+	strainBar.BackgroundColor3 = C.CreamPaper
+	corner(strainBar, 4)
+	stroke(strainBar)
+	strainBar.Parent = board
+	strainFill = Instance.new("Frame")
+	strainFill.BackgroundColor3 = C.StampRed
+	strainFill.BorderSizePixel = 0
+	strainFill.Size = UDim2.fromScale(0, 1)
+	corner(strainFill, 4)
+	strainFill.Parent = strainBar
 	zoneLabel = label(board, "", C.CreamPaper)
-	zoneLabel.Position = UDim2.fromOffset(0, 76)
+	zoneLabel.Position = UDim2.fromOffset(0, 84)
 	zoneLabel.Size = UDim2.new(1, 0, 0, 30)
 end
 
@@ -362,9 +377,20 @@ function Crate.start()
 			timerLabel.TextColor3 = C.Butter
 		end
 		marker.Position = UDim2.fromOffset(10 + BAR_W * luck, 57)
-		local zone = Config.zoneAt(luck)
-		zoneLabel.Text = zone
-		zoneLabel.TextColor3 = (Palette.Rarity :: any)[zone]
+		local strain = (player:GetAttribute("CrateStrain") or 0) :: number
+		strainFill.Size = UDim2.fromScale(strain, 1)
+		if strain > 0.05 then
+			zoneLabel.Text = "TOO FAST! CRACKING"
+			zoneLabel.TextColor3 = C.StampRed
+		else
+			local zone = Config.zoneAt(luck)
+			zoneLabel.Text = zone
+			zoneLabel.TextColor3 = (Palette.Rarity :: any)[zone]
+		end
+		-- the whole board shudders with the strain, like the crate does
+		local a = strain * strain * 0.25
+		board.StudsOffset =
+			Vector3.new((math.random() * 2 - 1) * a, 8.5 + (math.random() * 2 - 1) * a, 0)
 	end)
 end
 
