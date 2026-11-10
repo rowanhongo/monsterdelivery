@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
@@ -21,6 +22,8 @@ local SMOKE_WIDTH = 0.7
 local SMOKE_AT = 0.5
 local SMOKE_DEPTH = 0.65 -- front-to-back squash, so it doesn't stick out behind him
 local SMOKE_FORWARD = 0.6 -- studs toward his front, so the loop rests on his neck
+local SMOKE_BOB = 0.035 -- bob height as a share of his height
+local SMOKE_BOB_SECONDS = 2.4 -- one full up-and-down
 local LINES = {
 	"Oh good, another one is here!",
 	"Welcome to Monster Delivery Inc! I'm the Boss, as you can tell by my stylish moustache.",
@@ -95,8 +98,16 @@ local function wearSmoke(rig: StorkRig.Rig, feet: CFrame)
 	local cloud = smoke:Clone()
 	cloud.Size *= SMOKE_WIDTH * width / math.max(smoke.Size.X, smoke.Size.Z)
 	cloud.Size *= Vector3.new(1, 1, SMOKE_DEPTH)
-	cloud.CFrame = feet * CFrame.new(0, top * SMOKE_AT, -SMOKE_FORWARD)
+	local rest = feet * CFrame.new(0, top * SMOKE_AT, -SMOKE_FORWARD)
+	cloud.Anchored = true
+	cloud.CFrame = rest
 	cloud.Parent = rig.Model
+	-- a slow bob up and down, small but you can see it
+	local bob = top * SMOKE_BOB
+	RunService.RenderStepped:Connect(function()
+		cloud.CFrame = rest
+			* CFrame.new(0, math.sin(os.clock() * math.pi * 2 / SMOKE_BOB_SECONDS) * bob, 0)
+	end)
 end
 
 function BossStork.start()

@@ -56,9 +56,15 @@ local remotes: { [string]: Kind } = {
 	-- Vfx cues, server -> all clients: `Confetti(position: Vector3)` on a hatch or a delivery;
 	-- `Dizzy(player: Player, seconds: number)` draws stars round that player's head.
 	Confetti = "Event",
-	-- Crate (D50): client -> server `CrateWind(on: boolean)` while Wind is held, `CratePop()`;
-	-- server -> owner `CrateOpened(result: table)` with Burst/Rarity/Name/Variant, or Full = true.
-	CrateWind = "Event",
+	-- Crate (D50, D51): server -> owner `CrateMenu(secondsLeft)` after a whistle in the red zone;
+	-- client -> server `CrateOrder(slot: 1..3)`; server -> owner `CrateIncoming(drop: Vector3,
+	-- lid: Color3, seconds)` so the owner's client flies the stork in; client -> server
+	-- `CrateTap()` per tap and `CratePop()`; server -> owner `CrateOpened(result)` with
+	-- Burst/Rarity/Name/Variant, or Message = why a whistle was refused.
+	CrateMenu = "Event",
+	CrateOrder = "Event",
+	CrateIncoming = "Event",
+	CrateTap = "Event",
 	CratePop = "Event",
 	CrateOpened = "Event",
 	Dizzy = "Event",

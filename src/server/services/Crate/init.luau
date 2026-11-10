@@ -1,14 +1,15 @@
 --!strict
--- Crate  (server service)  GREYBOX (D50)
+-- Crate  (server service)  GREYBOX (D50, D51)
 --
--- OWNS: The Crank Crate at each pod. Whistle (prompt at your pod) -> a crate drops from the sky
---   -> hold Wind to fill the meter -> Pop for a baby of the meter's zone, or wind past the
---   crate's hidden burst point and it bursts: a Common. The baby goes to the crib (Crib.add).
---   Rules and numbers: config/Crate. The server owns the meter; the client only says
---   "winding on/off" and "pop".
+-- OWNS: The Crank Crate at each pod. Stand in your pod's red zone and whistle (prompt) ->
+--   CrateMenu shows this window's three crates -> CrateOrder(slot) -> the stork brings it
+--   (CrateIncoming: the owner's client draws the stork; everyone sees the crate fall) -> TAP to
+--   wind (CrateTap) -> pop (CratePop) or the timer runs out -> a baby to the crib (Crib.add).
+--   Too-fast tapping strains the crate; full strain bursts it for a Common. Rules: config/Crate.
+--   The server owns luck, strain and the timer; the client only sends taps and pops.
 --
---   Owner attributes for the client meter: CrateState ("drop" | "ready" | nil), CrateFill,
---   CrateStrain (0..1 shudder).
+--   Owner attributes: CrateState ("incoming" | "ready" | nil), CrateLuck, CrateStrain,
+--   CrateEndsAt (server time; absent until the first tap).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,13 +17,13 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.config.Crate)
+local CrateLineup = require(ReplicatedStorage.Shared.util.CrateLineup)
 local Greybox = require(ReplicatedStorage.Shared.util.Greybox)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
-local TownSpecies = require(ReplicatedStorage.Shared.content.species.town) :: any
-local WorldLayout = require(ReplicatedStorage.Shared.config.WorldLayout)
 local Variants = require(ReplicatedStorage.Shared.config.Cocoons).Variants
+local WorldLayout = require(ReplicatedStorage.Shared.config.WorldLayout)
 
 local Crib = require(script.Parent.Crib) :: any
 local Session = require(script.Parent.Session) :: any
@@ -31,19 +32,23 @@ local Station = require(script.Parent.Station) :: any
 local log = Logger.new("Crate")
 
 local SIZE = 5
-local DROP_HEIGHT = 90
+local FALL_HEIGHT = 22 -- where the stork lets go, above the crate's resting spot
+local CRACK_STAGES = 3
+local LIDS = { Palette.Core.StampRed, Palette.Core.PostboxTeal, Palette.Core.Butter }
 
 type Box = {
 	Pod: any,
-	Model: Model,
-	Body: Part,
-	Handle: Part,
+	Crate: CrateLineup.Crate,
+	Model: Model?,
+	Body: Part?,
+	Handle: Part?,
+	Cracks: { { BasePart } },
 	Home: CFrame,
-	Fill: number,
-	Burst: number,
-	Winding: boolean,
-	Ready: boolean,
+	Luck: number,
 	Strain: number,
+	Taps: { number },
+	EndsAt: number?,
+	Ready: boolean,
 	Spin: number,
 }
 
@@ -53,70 +58,107 @@ local boxes: { [Player]: Box } = {}
 local cooldown: { [Player]: number } = {}
 local rng = Random.new()
 
-local function pick(rarity: string): any
-	local pool = {}
-	for _, sp in TownSpecies do
-		if sp.Rarity == rarity then
-			table.insert(pool, sp)
-		end
-	end
-	return pool[rng:NextInteger(1, #pool)]
+local function weld(a: BasePart, b: BasePart)
+	local w = Instance.new("WeldConstraint")
+	w.Part0, w.Part1 = a, b
+	w.Parent = b
 end
 
-local function build(pod: any): (Model, Part, Part, CFrame)
+local function homeOf(pod: any): CFrame
+	return CFrame.new(pod.CrateSpot.Position - Vector3.new(0, 4 - SIZE / 2, 0))
+		* pod.CrateSpot.CFrame.Rotation
+end
+
+-- crack strips on the front and both sides, hidden until their stage
+local function addCracks(body: Part, m: Model): { { BasePart } }
+	local stages = {}
+	local faces = {
+		CFrame.new(0, 0, -SIZE / 2 - 0.08),
+		CFrame.new(-SIZE / 2 - 0.08, 0, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		CFrame.new(SIZE / 2 + 0.08, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0),
+	}
+	for s = 1, CRACK_STAGES do
+		local parts = {}
+		for f, face in faces do
+			for k = 1, 2 do
+				local seed = s * 10 + f * 3 + k
+				local x = (seed * 37 % 100) / 100 * 3 - 1.5
+				local y = (seed * 53 % 100) / 100 * 3 - 1.5
+				local a = math.rad((seed * 71 % 120) - 60)
+				local len = 1.2 + s * 0.6
+				local p = Greybox.part(
+					m,
+					"Crack",
+					body.CFrame * face * CFrame.new(x, y, 0) * CFrame.Angles(0, 0, a),
+					Vector3.new(0.14, len, 0.1),
+					Palette.Core.InkPlum,
+					{ Anchored = false, CanCollide = false, CanQuery = false, Transparency = 1 }
+				)
+				weld(body, p)
+				table.insert(parts, p)
+			end
+		end
+		stages[s] = parts
+	end
+	return stages
+end
+
+local function build(b: Box, from: CFrame, lid: Color3)
 	local m = Instance.new("Model")
 	m.Name = "Crate"
-	local home = CFrame.new(pod.CrateSpot.Position - Vector3.new(0, 4 - SIZE / 2, 0))
-		* pod.CrateSpot.CFrame.Rotation
-	local body = Greybox.part(m, "Body", home, Vector3.one * SIZE, Palette.Core.ParcelKraft)
-	-- slats and a lid band so it reads as a wooden crate
+	local body = Greybox.part(m, "Body", from, Vector3.one * SIZE, Palette.Core.ParcelKraft)
 	for _, y in { -1.6, 1.6 } do
 		local s = Greybox.part(
 			m,
 			"Slat",
-			home * CFrame.new(0, y, 0),
+			from * CFrame.new(0, y, 0),
 			Vector3.new(SIZE + 0.2, 0.5, SIZE + 0.2),
 			Palette.Core.Walnut,
 			{ Anchored = false, CanCollide = false }
 		)
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1, w.Parent = body, s, s
+		weld(body, s)
 	end
-	local lid = Greybox.part(
+	local top = Greybox.part(
 		m,
 		"Lid",
-		home * CFrame.new(0, SIZE / 2 + 0.2, 0),
+		from * CFrame.new(0, SIZE / 2 + 0.2, 0),
 		Vector3.new(SIZE + 0.4, 0.4, SIZE + 0.4),
-		Palette.Core.StampRed,
+		lid,
 		{ Anchored = false, CanCollide = false }
 	)
-	local lw = Instance.new("WeldConstraint")
-	lw.Part0, lw.Parent, lw.Part1 = body, lid, lid
-	-- the crank: an arm on the front face, turned by Heartbeat while winding
-	local handle = Greybox.part(
+	weld(body, top)
+	b.Handle = Greybox.part(
 		m,
 		"Handle",
-		home * CFrame.new(0, 0, -SIZE / 2 - 0.4),
+		from * CFrame.new(0, 0, -SIZE / 2 - 0.4),
 		Vector3.new(0.5, 3, 0.5),
 		Palette.Core.Butter,
 		{ CanCollide = false }
 	)
+	b.Cracks = addCracks(body, m)
 	m.PrimaryPart = body
-	m.Parent = pod.Folder
-	return m, body, handle, home
+	m.Parent = b.Pod.Folder
+	b.Model, b.Body = m, body
+end
+
+local function clear(player: Player)
+	player:SetAttribute("CrateState", nil)
+	player:SetAttribute("CrateLuck", nil)
+	player:SetAttribute("CrateStrain", nil)
+	player:SetAttribute("CrateEndsAt", nil)
 end
 
 local function finish(player: Player, burst: boolean)
 	local b = boxes[player]
-	if b == nil then
+	if b == nil or not b.Ready then
 		return
 	end
 	boxes[player] = nil
 	cooldown[player] = os.clock() + Config.CooldownSeconds
-	player:SetAttribute("CrateState", nil)
-	player:SetAttribute("CrateStrain", 0)
-	local rarity = if burst then "Common" else Config.zoneAt(b.Fill)
-	local species = pick(rarity)
+	clear(player)
+	local species = if burst
+		then CrateLineup.common(b.Crate, rng)
+		else CrateLineup.roll(b.Crate, b.Luck, rng)
 	local variant = nil
 	local roll = rng:NextNumber()
 	if roll < Variants.GoldenChance then
@@ -124,123 +166,193 @@ local function finish(player: Player, burst: boolean)
 	elseif roll < Variants.GoldenChance + Variants.ShinyChance then
 		variant = "Shiny"
 	end
-	local at = b.Body.Position
-	b.Model:Destroy()
+	local at = if b.Body then b.Body.Position else b.Home.Position
+	if b.Model then
+		b.Model:Destroy()
+	end
 	Crib.add(player, b.Pod, species)
 	Net.fireAllClients("Confetti", at + Vector3.new(0, 3, 0))
 	Net.fireClient("CrateOpened", player, {
 		Burst = burst,
-		Rarity = rarity,
+		Rarity = species.Rarity,
 		Name = species.Name,
 		Variant = variant,
-		Fill = b.Fill,
 	})
 	log:info("crate", {
 		player = player.UserId,
+		crate = b.Crate.Name,
 		burst = burst,
-		fill = math.floor(b.Fill * 100),
-		at = math.floor(math.min(b.Burst, 1) * 100),
+		luck = math.floor(b.Luck * 100),
 		species = species.Id,
 		variant = variant,
 	})
 end
 
-local function whistle(player: Player, pod: any)
+local function inZone(player: Player, pod: any): boolean
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root == nil then
+		return false
+	end
+	local rel = pod.RedZone.CFrame:PointToObjectSpace(root.Position)
+	local half = pod.RedZone.Size / 2
+	return math.abs(rel.X) <= half.X + 1 and math.abs(rel.Z) <= half.Z + 1 and math.abs(rel.Y) < 8
+end
+
+-- why the player can't whistle now ("" = silently busy), or nil when they can
+local function blocked(player: Player, pod: any): string?
 	local mine = Station.pod(player)
 	local s = Session.get(player)
-	if mine == nil or mine.Index ~= pod.Index or s == nil or boxes[player] then
+	if mine == nil or mine.Index ~= pod.Index or s == nil then
+		return "This is not your pod"
+	elseif boxes[player] or (cooldown[player] or 0) > os.clock() then
+		return ""
+	elseif #s.Crib >= Crib.SLOTS then
+		return "Crib is full! Deliver a baby first"
+	elseif not inZone(player, pod) then
+		return "Stand in the red zone"
+	end
+	return nil
+end
+
+local function order(player: Player, slot: number)
+	local pod = Station.pod(player)
+	if pod == nil or blocked(player, pod) then
 		return
 	end
-	if (cooldown[player] or 0) > os.clock() then
-		return
-	end
-	if #s.Crib >= Crib.SLOTS then
-		Net.fireClient("CrateOpened", player, { Full = true })
-		return
-	end
-	local m, body, handle, home = build(pod)
+	local crate = CrateLineup.get(CrateLineup.window(os.time()))[slot]
+	local home = homeOf(pod)
 	local b: Box = {
 		Pod = pod,
-		Model = m,
-		Body = body,
-		Handle = handle,
+		Crate = crate,
+		Cracks = {},
 		Home = home,
-		Fill = 0,
-		Burst = Config.burstFrom(rng:NextNumber()),
-		Winding = false,
-		Ready = false,
+		Luck = 0,
 		Strain = 0,
+		Taps = {},
+		Ready = false,
 		Spin = 0,
 	}
 	boxes[player] = b
-	player:SetAttribute("CrateState", "drop")
-	player:SetAttribute("CrateFill", 0)
-	-- the drop: anchored body tweens down, the handle follows on Heartbeat
-	body.CFrame = home + Vector3.new(0, DROP_HEIGHT, 0)
-	local tw = TweenService:Create(
-		body,
-		TweenInfo.new(Config.DropSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ CFrame = home }
-	)
-	tw:Play()
-	tw.Completed:Connect(function()
-		if boxes[player] == b then
-			b.Ready = true
-			player:SetAttribute("CrateState", "ready")
+	player:SetAttribute("CrateState", "incoming")
+	local lid = LIDS[slot]
+	local drop = home + Vector3.new(0, FALL_HEIGHT, 0)
+	Net.fireClient("CrateIncoming", player, drop.Position, lid, Config.ArriveSeconds)
+	task.delay(Config.ArriveSeconds, function()
+		if boxes[player] ~= b then
+			return
 		end
+		build(b, drop, lid)
+		local tw = TweenService:Create(
+			b.Body :: Part,
+			TweenInfo.new(Config.FallSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ CFrame = home }
+		)
+		tw:Play()
+		tw.Completed:Connect(function()
+			if boxes[player] == b then
+				b.Ready = true
+				player:SetAttribute("CrateState", "ready")
+				player:SetAttribute("CrateLuck", 0)
+				player:SetAttribute("CrateStrain", 0)
+			end
+		end)
 	end)
 end
 
+local function tap(player: Player)
+	local b = boxes[player]
+	if b == nil or not b.Ready then
+		return
+	end
+	local now = os.clock()
+	while #b.Taps > 0 and now - b.Taps[1] > 1 do
+		table.remove(b.Taps, 1)
+	end
+	if #b.Taps >= Config.MaxTapsPerSecond then
+		return
+	end
+	table.insert(b.Taps, now)
+	if b.EndsAt == nil then
+		b.EndsAt = now + Config.TimerSeconds
+		player:SetAttribute("CrateEndsAt", workspace:GetServerTimeNow() + Config.TimerSeconds)
+	end
+end
+
 local function step(dt: number)
+	local now = os.clock()
 	for player, b in boxes do
-		if b.Ready and b.Winding then
-			b.Fill = math.min(1, b.Fill + Config.WindPerSecond * dt)
-			b.Spin += dt * 9
-			player:SetAttribute("CrateFill", b.Fill)
-			if b.Fill >= b.Burst then
+		local body = b.Body
+		if not b.Ready or body == nil then
+			continue
+		end
+		local speed = 0
+		local endsAt = b.EndsAt
+		if endsAt then
+			while #b.Taps > 0 and now - b.Taps[1] > 1 do
+				table.remove(b.Taps, 1)
+			end
+			speed = #b.Taps
+			if speed >= Config.Cruise then
+				b.Luck += (speed - Config.Cruise) * Config.LuckGain * dt
+			else
+				b.Luck -= (Config.Cruise - speed) * Config.LuckDrain * dt
+			end
+			b.Luck = math.clamp(b.Luck, 0, 1)
+			if speed > Config.Safe then
+				b.Strain += (speed - Config.Safe) * Config.StrainGain * dt
+			else
+				b.Strain = math.max(0, b.Strain - Config.StrainEase * dt)
+			end
+			if b.Strain >= 1 then
 				finish(player, true)
 				continue
 			end
-			-- honest shudder near the burst point, plus fake creaks past the safe zone
-			local near = math.clamp(1 - (b.Burst - b.Fill) / Config.WarnSpan, 0, 1)
-			local fake = 0
-			if b.Fill > Config.SafeFill and rng:NextNumber() < Config.FakeCreakChance * dt then
-				fake = 0.6
+			if now >= endsAt then
+				finish(player, false)
+				continue
 			end
-			b.Strain = math.max(near, fake, b.Strain - dt * 3)
-		else
-			b.Strain = math.max(0, b.Strain - dt * 3)
-		end
-		if b.Ready then
-			local a = b.Strain * 0.12
-			b.Body.CFrame = b.Home
-				* CFrame.new(rng:NextNumber(-a, a), 0, rng:NextNumber(-a, a))
-				* CFrame.Angles(rng:NextNumber(-a, a) * 0.5, 0, rng:NextNumber(-a, a) * 0.5)
+			player:SetAttribute("CrateLuck", b.Luck)
 			player:SetAttribute("CrateStrain", b.Strain)
 		end
-		b.Handle.CFrame = b.Body.CFrame
-			* CFrame.new(0, 0, -SIZE / 2 - 0.4)
-			* CFrame.Angles(0, 0, b.Spin)
-			* CFrame.new(0, 1.2, 0)
+		-- cracks show the strain; the crate shudders harder the closer it is to bursting
+		local stage = math.floor(b.Strain * (CRACK_STAGES + 1))
+		for s, parts in b.Cracks do
+			for _, p in parts do
+				p.Transparency = if s <= stage then 0 else 1
+			end
+		end
+		local a = b.Strain * b.Strain * 0.15
+		body.CFrame = b.Home
+			* CFrame.new(rng:NextNumber(-a, a), 0, rng:NextNumber(-a, a))
+			* CFrame.Angles(rng:NextNumber(-a, a) * 0.5, 0, rng:NextNumber(-a, a) * 0.5)
+		b.Spin += dt * speed * 1.6
+		local handle = b.Handle
+		if handle then
+			handle.CFrame = body.CFrame
+				* CFrame.new(0, 0, -SIZE / 2 - 0.4)
+				* CFrame.Angles(0, 0, -b.Spin)
+				* CFrame.new(0, 1.2, 0)
+		end
 	end
 end
 
 function Crate.init()
-	Net.listen("CrateWind", function(player, on)
-		local b = boxes[player]
-		if b and Net.isBoolean(on) then
-			b.Winding = on
+	Net.listen("CrateOrder", function(player, slot)
+		if Net.isInteger(slot, 1, Config.PerWindow) then
+			order(player, slot)
 		end
 	end)
+	Net.listen("CrateTap", tap)
 	Net.listen("CratePop", function(player)
 		local b = boxes[player]
-		if b and b.Ready then
+		if b and b.EndsAt then
 			finish(player, false)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		local b = boxes[player]
-		if b then
+		if b and b.Model then
 			b.Model:Destroy()
 		end
 		boxes[player] = nil
@@ -258,9 +370,15 @@ function Crate.start()
 	end
 	for _, pod in Station.all() do
 		local prompt =
-			Greybox.prompt(pod.CrateSpot, "Whistle for a crate", "Stork Drop", Enum.KeyCode.E)
+			Greybox.prompt(pod.RedZone, "Whistle for a crate", "Stork Drop", Enum.KeyCode.E)
+		prompt.MaxActivationDistance = 10
 		prompt.Triggered:Connect(function(player)
-			whistle(player, pod)
+			local why = blocked(player, pod)
+			if why == nil then
+				Net.fireClient("CrateMenu", player, CrateLineup.secondsLeft(os.time()))
+			elseif why ~= "" then
+				Net.fireClient("CrateOpened", player, { Message = why })
+			end
 		end)
 	end
 	RunService.Heartbeat:Connect(step)

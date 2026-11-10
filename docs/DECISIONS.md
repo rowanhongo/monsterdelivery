@@ -774,3 +774,19 @@ pass.
 Open: what a whistle costs (free + cooldown, Tips, or crate tiers), crate upgrades (steady
 hands = later burst, Robux brace = survive one burst), the stork model and drop, sounds, and
 the guide to your pod.
+
+## D51 — Crank Crate v2: tap pace, timer, rotating crates, stork, red zone (2026-11-10)
+
+Replaces D50's hold-to-wind meter and hidden burst point. Stand in your pod's red zone and
+whistle; pick one of three crates; a stork flies it in from the portal's side at a stork's normal
+pace (about 3 s, only you see the stork), lets go, and flies back. Then TAP to wind (C on PC, a
+TAP button on touch). A timer (12 s, starts on the first tap) and a luck bar float above the crate.
+Tap steadily (above 3 taps/s) and luck rises; slow down and it drains back toward Common; tap
+faster than 4.5/s and the crate strains, with cracks spreading and the crate shuddering; full
+strain bursts it for a Common. Ease off and the strain settles. POP (F) any time, or it opens
+by itself when the timer ends. Luck tilts the roll toward the crate's rarer babies.
+No rarity is shown before opening (no glow, no bands), so nobody knows a crate's best baby.
+Three crates are on offer per 15-minute UTC window, the same in every server; each has 3
+Commons plus a hidden mix up to a rolled top rarity (Rare 40%, Epic 35%, Legendary 20%,
+Mythic 5%). Lucky boosts (later) slot into config/Crate. Pods get a simple crib (walnut, cream
+mattress, butter rails). The boss's smoke ring bobs gently.
