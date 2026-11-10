@@ -1,8 +1,10 @@
 --!strict
 -- SkyStorks  (client controller)
 --
--- OWNS: The base storks that fly round the Aviary (D42). A few circle the HQ at a distance,
---   at heights spread from Floor 1 to above the roof, so some are in view from every floor.
+-- OWNS: The base storks that fly round the Aviary (D42, D47). Rings of them circle the HQ:
+--   the main ring from Floor 1 to above the roof, a few below the HQ, and a pair high up
+--   near the portal. A few more cross the sky in straight lines at different heights, right
+--   under the portal, so looking up there is always one passing across it.
 --   Every 2 to 6 minutes one of them visits: it lands on the roof deck, walks into the tube,
 --   rides down to a random floor, wanders a little, rides back up, walks out and flies off
 --   to rejoin the circle. It rides the tube as a player does: it stops at the doorway,
@@ -14,9 +16,17 @@ local RunService = game:GetService("RunService")
 local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 
-local COUNT = 7
-local RADIUS = { 135, 175 } -- studs from the tube, well outside the pod ring
-local HEIGHT = { 190, 310 } -- Blender z band: Floor 1 (200) to above the roof (278)
+-- Circling rings: how many, how far from the tube (studs) and their Blender z band. Only the
+-- main ring's storks drop in on the HQ.
+local RINGS = {
+	{ Count = 7, Radius = { 135, 175 }, Height = { 190, 310 }, Visits = true }, -- Floor 1 to roof
+	{ Count = 3, Radius = { 120, 190 }, Height = { 110, 165 }, Visits = false }, -- below the HQ
+	{ Count = 2, Radius = { 55, 95 }, Height = { 410, 450 }, Visits = false }, -- near the portal
+}
+-- Storks crossing the sky in straight lines over the HQ, under the portal (z 480).
+local CROSSERS = { 360, 405, 445 } -- one per Blender z
+local CROSS_REACH = 650 -- studs from the tube where a crossing starts and ends
+local CROSS_SPEED = 26
 local FLY_SPEED = 20 -- studs per second
 local WALK_SPEED = 5
 local TUBE_SPEED = 45 -- up and down the shaft, as fast as a player rides it
@@ -33,6 +43,7 @@ type Flyer = {
 	Z: number,
 	Dir: number,
 	Busy: boolean,
+	Visits: boolean,
 }
 
 local pivot: CFrame
@@ -127,23 +138,49 @@ local function visit(f: Flyer)
 	f.Busy = false
 end
 
+-- One stork crossing the sky over and over: each pass on a new heading through a point near
+-- the tube, at Blender height `z`, then out of sight and round again.
+local function cross(z: number, delay: number)
+	local rig = StorkRig.new("StorkBase")
+	rig:moveTo(CFrame.new(0, -10000, 0))
+	task.wait(delay)
+	while rig.Model.Parent do
+		local heading = rng:NextNumber(0, math.pi * 2)
+		local dir = Vector2.new(math.cos(heading), math.sin(heading))
+		local side = Vector2.new(-dir.Y, dir.X) * rng:NextNumber(-40, 40)
+		local a = (side - dir * CROSS_REACH)
+		local b = (side + dir * CROSS_REACH)
+		local from = HqLayout.world(pivot, a.X, a.Y, z)
+		local to = HqLayout.world(pivot, b.X, b.Y, z + rng:NextNumber(-15, 15))
+		travel(rig, from, to, CROSS_SPEED, "Fly")
+		task.wait(rng:NextNumber(2, 8))
+	end
+end
+
 function SkyStorks.start()
 	local model = HqLayout.findModel() or workspace:WaitForChild(HqLayout.MODEL_NAME, 30) :: Model?
 	if model == nil then
 		return
 	end
 	pivot = model:GetPivot()
-	for i = 1, COUNT do
-		local f: Flyer = {
-			Rig = StorkRig.new("StorkBase"),
-			Angle = (i - 1) / COUNT * math.pi * 2,
-			Radius = rng:NextNumber(RADIUS[1], RADIUS[2]),
-			Z = HEIGHT[1] + (i - 0.5) / COUNT * (HEIGHT[2] - HEIGHT[1]),
-			Dir = if i % 2 == 0 then 1 else -1,
-			Busy = false,
-		}
-		f.Rig:play("Fly")
-		table.insert(flyers, f)
+	for _, ring in RINGS do
+		local start = rng:NextNumber(0, math.pi * 2)
+		for i = 1, ring.Count do
+			local f: Flyer = {
+				Rig = StorkRig.new("StorkBase"),
+				Angle = start + (i - 1) / ring.Count * math.pi * 2,
+				Radius = rng:NextNumber(ring.Radius[1], ring.Radius[2]),
+				Z = ring.Height[1] + (i - 0.5) / ring.Count * (ring.Height[2] - ring.Height[1]),
+				Dir = if i % 2 == 0 then 1 else -1,
+				Busy = false,
+				Visits = ring.Visits,
+			}
+			f.Rig:play("Fly")
+			table.insert(flyers, f)
+		end
+	end
+	for i, z in CROSSERS do
+		task.spawn(cross, z, (i - 1) * 9)
 	end
 	RunService.RenderStepped:Connect(function(dt)
 		local t = os.clock()
@@ -163,7 +200,7 @@ function SkyStorks.start()
 		while true do
 			task.wait(rng:NextNumber(VISIT_EVERY[1], VISIT_EVERY[2]))
 			local f = flyers[rng:NextInteger(1, #flyers)]
-			if not f.Busy then
+			if f.Visits and not f.Busy then
 				visit(f)
 			end
 		end

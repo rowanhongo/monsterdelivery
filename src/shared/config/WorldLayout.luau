@@ -6,15 +6,10 @@
 --
 --   HQ_PIVOT        the HQ model's pivot (its Blender origin). Floor 1 stands ~700 up, high
 --                   above the clouds, so the Drop is a real fall.
---   SKY_FLOOR_Y     a sky-blue floor far below everything: looking down through the clouds
---                   shows blue sky, never a grey baseplate.
---   Islands         each island's route zone: Start is where the Drop lands, the route runs
---                   along -Z (away from the HQ's front) to the house.
 
 local WorldLayout = {}
 
 WorldLayout.HQ_PIVOT = CFrame.new(0, 500, 0)
-WorldLayout.SKY_FLOOR_Y = -400
 
 -- Cloud Pods (D19-D20): 12 around Floor 2, centred every 30 deg from 15 deg, starter 52 x 52,
 -- near edge at radius 134, bridges 12 wide from the shelf rim (radius 80).

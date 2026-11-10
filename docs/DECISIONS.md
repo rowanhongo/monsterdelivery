@@ -732,3 +732,11 @@ spawn. The free first cocoon and the tutorial's Rare-second / Minto-first rules 
 ## D46 — Rebirth grows the pod and reskins it (2026-11-10)
 Each rebirth makes your pod bigger and gives it a new look, so progress shows in the world,
 not only in a stat. Sizes and looks per rebirth tier are still to be designed.
+
+## D47 — More sky storks, sky-blue haze, wind wisps (2026-11-10)
+Storks: the main ring stays (7, Floor 1 to roof, the only ones that visit); 3 circle below the
+HQ, 2 circle high near the portal, and 3 cross the sky in straight lines under the portal at
+different heights so looking up one is usually crossing it. The client SkyFloor (D36/D41) is
+removed: the Atmosphere is tuned sky blue instead, so the distance below reads as sky.
+WindWisps: a pool of 7 Trail ribbons flown around the camera along the breeze, curling into a
+loop (the DevForum wind-lines recipe).
