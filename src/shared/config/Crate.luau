@@ -26,20 +26,21 @@ Crate.CooldownSeconds = 3
 Crate.MaxTapsPerSecond = 14 -- extra taps are ignored (anti auto-clicker)
 
 Crate.TapSmoothing = 0.5 -- seconds: the tap pace is a smoothed rate, so the meters glide
-Crate.Cruise = 3 -- taps/s: below this the marker drains
-Crate.Safe = 4.5 -- taps/s: above this the crate strains
-Crate.LuckGain = 0.36 -- marker per second, per tap/s above Cruise (as fast as it drains, D56)
+Crate.Cruise = 3.5 -- taps/s: below this the marker drains
+Crate.Safe = 5 -- taps/s: above this the crate strains
+Crate.LuckGain = 0.1 -- marker per second, per tap/s above Cruise (D57)
 Crate.LuckDrain = 0.36 -- marker per second, per tap/s below Cruise
 Crate.StrainGain = 1.1 -- strain per second, per tap/s above Safe
-Crate.StrainEase = 0.1 -- strain per second while at or under Safe
+Crate.StrainEase = 0.08 -- strain per second while at or under Safe
+Crate.StrainKeep = 0.5 -- easing off never takes strain below this share of its peak: cracks stay
 
 -- The bands on the bar: popping with the marker at or past From gives this rarity.
 Crate.Zones = {
 	{ From = 0, Rarity = "Common" },
-	{ From = 0.3, Rarity = "Rare" },
-	{ From = 0.55, Rarity = "Epic" },
-	{ From = 0.75, Rarity = "Legendary" },
-	{ From = 0.92, Rarity = "Mythic" },
+	{ From = 0.6, Rarity = "Rare" },
+	{ From = 0.8, Rarity = "Epic" },
+	{ From = 0.9, Rarity = "Legendary" },
+	{ From = 0.97, Rarity = "Mythic" },
 }
 
 -- The rotation: one crate per window, holding this many babies of each rarity.

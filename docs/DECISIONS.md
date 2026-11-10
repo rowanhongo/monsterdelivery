@@ -836,3 +836,13 @@ once per player, not per visit. Crate: the tap pace is now a smoothed rate (each
 second, so the marker and strain move without steps; the client also eases both bars toward
 the server values every frame. The marker rises as fast as it drains (LuckGain = LuckDrain =
 0.36) and strain eases off at half the old speed (StrainEase 0.1).
+
+## D57 — Crate tuned for challenge: wide Common band, lasting cracks (2026-11-11)
+
+Bands: Common 0-60%, Rare 60-80%, Epic 80-90%, Legendary 90-97%, Mythic 97-100%. Strain still
+rises fast (1.1 per tap/s over Safe) but easing off never takes it below half its peak, and it
+eases slowly (0.08/s): cracks stay. Sweet spot narrowed: the marker climbs only above 3.5 taps/s
+(LuckGain 0.1) and the crate strains above 5 taps/s; drain stays 0.36. Picked by simulating
+3,000 crates per pace with a realistic drifting tap rate: ~4/s -> 87% Common; ~4.5/s -> Common
+37, Rare 31, Epic 11, Legendary 5, Mythic 2, burst 14%; ~4.8/s -> Mythic 8% but burst 34%.
+Popping early at a good band is the safe play.

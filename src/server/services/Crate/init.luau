@@ -46,6 +46,7 @@ type Box = {
 	Home: CFrame,
 	Luck: number,
 	Strain: number,
+	Peak: number, -- highest strain so far; easing off keeps StrainKeep of it
 	Taps: { number },
 	Rate: number, -- smoothed taps per second
 	EndsAt: number?,
@@ -242,6 +243,7 @@ local function order(player: Player, pod: any)
 		Home = home,
 		Luck = 0,
 		Strain = 0,
+		Peak = 0,
 		Taps = {},
 		Rate = 0,
 		Ready = false,
@@ -316,8 +318,9 @@ local function step(dt: number)
 			b.Luck = math.clamp(b.Luck, 0, 1)
 			if speed > Config.Safe then
 				b.Strain += (speed - Config.Safe) * Config.StrainGain * dt
+				b.Peak = math.max(b.Peak, b.Strain)
 			else
-				b.Strain = math.max(0, b.Strain - Config.StrainEase * dt)
+				b.Strain = math.max(b.Peak * Config.StrainKeep, b.Strain - Config.StrainEase * dt)
 			end
 			if b.Strain >= 1 then
 				finish(player, true)
