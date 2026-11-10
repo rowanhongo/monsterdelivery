@@ -19,6 +19,8 @@ local FLEX_GAP = NumberRange.new(12, 30)
 -- share of his, and its centre as a share of his height. The mesh's arches open to his front.
 local SMOKE_WIDTH = 0.7
 local SMOKE_AT = 0.5
+local SMOKE_DEPTH = 0.65 -- front-to-back squash, so it doesn't stick out behind him
+local SMOKE_FORWARD = 0.6 -- studs toward his front, so the loop rests on his neck
 local LINES = {
 	"Oh good, another one is here!",
 	"Welcome to Monster Delivery Inc! I'm the Boss, as you can tell by my stylish moustache.",
@@ -92,7 +94,8 @@ local function wearSmoke(rig: StorkRig.Rig, feet: CFrame)
 	end
 	local cloud = smoke:Clone()
 	cloud.Size *= SMOKE_WIDTH * width / math.max(smoke.Size.X, smoke.Size.Z)
-	cloud.CFrame = feet * CFrame.new(0, top * SMOKE_AT, 0)
+	cloud.Size *= Vector3.new(1, 1, SMOKE_DEPTH)
+	cloud.CFrame = feet * CFrame.new(0, top * SMOKE_AT, -SMOKE_FORWARD)
 	cloud.Parent = rig.Model
 end
 
