@@ -1,8 +1,7 @@
 --!strict
 -- Session  (server service)  GREYBOX (D28)
 --
--- OWNS: One player's loop state for this server visit: Tips, cocoons in hand, the incubator,
---   the crib, the baby being carried, and the chosen house.
+-- OWNS: One player's loop state for this server visit: Tips, the crib, the baby being carried, and the chosen house.
 --   Not saved yet: the Data service takes this over when the loop is final. Other services
 --   read and change it only through this API, so the swap is one module.
 --
@@ -19,13 +18,10 @@ local log = Logger.new("Session")
 export type Baby = { SpeciesId: string, Name: string, Tips: number, Color: Color3, Ball: Part? }
 export type State = {
 	Tips: number,
-	Cocoons: { string }, -- rarity ids in hand
-	Incubator: { Rarity: string, ReadyAt: number, Ball: Part? }?,
 	Crib: { Baby },
 	Carrying: Baby?,
 	House: number?,
 	Pod: number?,
-	FreeCocoonTaken: boolean,
 }
 
 local Session = {}
@@ -33,7 +29,7 @@ local Session = {}
 local states: { [Player]: State } = {}
 
 local function create(player: Player): State
-	local s: State = { Tips = 0, Cocoons = {}, Crib = {}, FreeCocoonTaken = false }
+	local s: State = { Tips = 0, Crib = {} }
 	states[player] = s
 	player:SetAttribute("Tips", 0)
 	log:debug("session", { player = player.UserId })
@@ -68,9 +64,6 @@ function Session.init()
 	Players.PlayerRemoving:Connect(function(player)
 		local s = states[player]
 		if s then
-			if s.Incubator and s.Incubator.Ball then
-				s.Incubator.Ball:Destroy()
-			end
 			for _, b in s.Crib do
 				if b.Ball then
 					b.Ball:Destroy()

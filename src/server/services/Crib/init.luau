@@ -7,9 +7,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Cocoon = require(ReplicatedStorage.Shared.util.Cocoon)
 local Greybox = require(ReplicatedStorage.Shared.util.Greybox)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
+local Palette = require(ReplicatedStorage.Shared.config.Palette)
 
 local Carry = require(script.Parent.Carry) :: any
 local Session = require(script.Parent.Session) :: any
@@ -20,6 +20,25 @@ local log = Logger.new("Crib")
 local CRIB_SLOTS = 4
 
 local Crib = {}
+
+Crib.SLOTS = CRIB_SLOTS
+
+-- greybox baby colour: a stable pick per species, so the same baby always looks the same
+local COLOURS = {
+	Palette.Core.PostboxTeal,
+	Palette.Core.Butter,
+	Palette.Feedback.Warn,
+	Palette.Rarity.Rare,
+	Palette.Feedback.Good,
+	Palette.Core.StampRed,
+}
+local function colourOf(id: string): Color3
+	local h = 0
+	for i = 1, #id do
+		h = (h * 31 + string.byte(id, i)) % 100003
+	end
+	return COLOURS[h % #COLOURS + 1]
+end
 
 local wired: { [number]: boolean } = {}
 
@@ -37,14 +56,13 @@ local function wire(pod: any)
 	end
 	wired[pod.Index] = true
 	local prompt = Greybox.prompt(pod.Crib, "Pick up", "Crib")
-	prompt.Enabled = false -- the incubator and crib are cut until the Crank hook (D48)
 	prompt.Triggered:Connect(function(player)
 		local mine = Station.pod(player)
 		local s = Session.get(player)
 		if mine == nil or mine.Index ~= pod.Index or s == nil or #s.Crib == 0 then
 			return
 		end
-		if s.Carrying or #s.Cocoons > 0 then
+		if s.Carrying then
 			return -- hands full
 		end
 		local baby = table.remove(s.Crib, 1)
@@ -65,7 +83,7 @@ function Crib.add(player: Player, pod: any, species: any)
 		return
 	end
 	wire(pod)
-	local color = Cocoon.look(species).Pattern -- matches its cocoon (D33)
+	local color = colourOf(species.Id)
 	local ball = Greybox.ball(
 		pod.Folder,
 		"Baby_" .. species.Name,

@@ -26,7 +26,7 @@ export type Pod = {
 	Folder: Folder,
 	Frame: CFrame, -- pod centre on the deck surface, -Z looking at the HQ
 	Spawn: CFrame,
-	Incubator: BasePart,
+	CrateSpot: BasePart, -- where the stork drops the crate (D50)
 	Crib: BasePart,
 	Board: BasePart,
 }
@@ -228,11 +228,11 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 			{ CanCollide = false }
 		)
 	end
-	-- incubator and crib: invisible anchors only, their visuals are cut until the Crank hook (D48)
+	-- crate spot and crib: invisible anchors (D48, D50)
 	local incCf = frame * CFrame.new(0, 0, half - 9)
-	local incubator = Greybox.part(
+	local crateSpot = Greybox.part(
 		f,
-		"Incubator",
+		"CrateSpot",
 		incCf * CFrame.new(0, 4, 0),
 		Vector3.new(6, 6, 6),
 		C.CreamPaper,
@@ -317,7 +317,7 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 		Folder = f,
 		Frame = frame,
 		Spawn = spawnCf * CFrame.new(0, 3.5, 0), -- facing the HQ
-		Incubator = incubator,
+		CrateSpot = crateSpot,
 		Crib = crib,
 		Board = board,
 	}

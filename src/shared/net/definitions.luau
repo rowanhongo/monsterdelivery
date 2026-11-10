@@ -56,6 +56,11 @@ local remotes: { [string]: Kind } = {
 	-- Vfx cues, server -> all clients: `Confetti(position: Vector3)` on a hatch or a delivery;
 	-- `Dizzy(player: Player, seconds: number)` draws stars round that player's head.
 	Confetti = "Event",
+	-- Crate (D50): client -> server `CrateWind(on: boolean)` while Wind is held, `CratePop()`;
+	-- server -> owner `CrateOpened(result: table)` with Burst/Rarity/Name/Variant, or Full = true.
+	CrateWind = "Event",
+	CratePop = "Event",
+	CrateOpened = "Event",
 	Dizzy = "Event",
 }
 Definitions.Remotes = remotes

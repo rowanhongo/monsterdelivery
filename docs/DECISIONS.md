@@ -756,3 +756,21 @@ route 1 gives Time Stop, route 2 gives an Extra Life. Later, Jobs unlock bringin
 ability to any route. Having two abilities on one run costs 15 Robux. (Considered instead: pick
 1 of 3 abilities at spawn, with the rest unlocked by jobs and gear; rejected as a choice load on
 brand-new players.)
+
+## D50 — Crank Crate replaces cocoons (greybox) (2026-11-10)
+
+How you get a baby. At your pod, Whistle (prompt): a stork drops a crate. Hold WIND (E / button) to
+crank its handle: the meter climbs through rarity bands (Common, Rare 0.30, Epic 0.55,
+Legendary 0.75, Mythic 0.92). Press POP (F / button) to open it and get a baby of the band you
+reached. Every crate has a hidden burst point; wind past it and the crate bursts by itself and
+gives a Common. The crate creaks and shudders as you near the burst point, with some fake
+creaks, so the tell is honest but not exact (push-your-luck with a hidden threshold, the
+Balloon Analogue Risk Task shape). The first 0.30 never bursts. The baby goes to the crib and
+the loop from the crib on is unchanged. Numbers are in config/Crate (survival curve, wind
+speed, 6 s cooldown, free in greybox). Shiny/Golden still roll on opening.
+Removed: Cocoon Counter, Incubator, Hatch stub, util/Cocoon, Carry.holdCocoon. The saved
+profile's cocoon/incubator fields and the cocoon/incubator products remain until the economy
+pass.
+Open: what a whistle costs (free + cooldown, Tips, or crate tiers), crate upgrades (steady
+hands = later burst, Robux brace = survive one burst), the stork model and drop, sounds, and
+the guide to your pod.
