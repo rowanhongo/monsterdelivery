@@ -71,7 +71,7 @@ function BossDesk.start()
 	end
 	local pivot = model:GetPivot()
 	local at = HqLayout.onFloor(pivot, 2, HqLayout.BOSS_DESK)
-	local you = HqLayout.onFloor(pivot, 2, Vector2.new(0, -24))
+	local you = HqLayout.onFloor(pivot, 2, HqLayout.FIRST_SPAWN)
 	for _, p in desk:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored = true

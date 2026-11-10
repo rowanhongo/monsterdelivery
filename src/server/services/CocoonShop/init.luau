@@ -6,7 +6,6 @@
 --   after that cocoons cost their rarity's Tips price. The greybox stock is fixed; the 5-minute
 --   UTC restock (config/Cocoons) replaces it later. Buying puts the cocoon in your hands (Carry).
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Greybox = require(ReplicatedStorage.Shared.util.Greybox)
@@ -19,7 +18,6 @@ local TownSpecies = require(ReplicatedStorage.Shared.content.species.town) :: an
 
 local Carry = require(script.Parent.Carry) :: any
 local Session = require(script.Parent.Session) :: any
-local Station = require(script.Parent.Station) :: any
 
 local log = Logger.new("CocoonShop")
 
@@ -75,8 +73,6 @@ local function take(player: Player, species: any)
 	end
 	table.insert(s.Cocoons, species)
 	Carry.holdCocoon(player, Cocoon.look(species), 3)
-	local pod = Station.pod(player)
-	Session.setStep(player, "PlaceCocoon", pod and pod.Incubator)
 	log:info("cocoon", { player = player.UserId, species = species.Id, free = free })
 end
 
@@ -141,13 +137,6 @@ function CocoonShop.start()
 		Palette.Core.Butter,
 		Palette.Core.InkPlum
 	)
-	-- a first-timer's prompt says it's free
-	Players.PlayerAdded:Connect(function(player)
-		Session.setStep(player, "GetCocoon", counter)
-	end)
-	for _, p in Players:GetPlayers() do
-		Session.setStep(p, "GetCocoon", counter)
-	end
 end
 
 return CocoonShop

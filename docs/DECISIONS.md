@@ -722,3 +722,9 @@ Do not reintroduce any of these:
   - Upper floors place things on the core ring surface, 0.45 above the tile top.
 - **Sky storks:** 7 circle the HQ instead of 4. A visiting stork rides the tube as a player does: it stops at the doorway, drifts in, rides at 45 studs/s, and drifts out at the other floor's doorway.
 - **Pods:** the entrance arch is 3 studs taller, and the name board has a walnut frame, a butter trim and butter-outlined lettering.
+
+## D45 — Tutorial removed; the boss greets you from behind his desk (2026-11-10)
+The guided intro (IntroSteps, the Tutorial banner/line, Session steps) is deleted pending a
+rework built around the storyline. You spawn at HqLayout.FIRST_SPAWN, a few studs in front of
+the boss's desk, facing it; he stays behind the desk and greets you in speech bubbles on every
+spawn. The free first cocoon and the tutorial's Rare-second / Minto-first rules are kept.

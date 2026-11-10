@@ -107,7 +107,6 @@ local function drop(player: Player)
 	root.AssemblyLinearVelocity = Vector3.zero
 	runs[player].StartedAt = os.clock()
 	Net.fireClient("RunStarted", player, zone.T, s.House)
-	Session.setStep(player, "Run", zone.Door)
 	log:info("drop", { player = player.UserId, house = s.House })
 end
 
@@ -211,8 +210,6 @@ local function deliver(player: Player, door: BasePart)
 	stork(player)
 	player:SetAttribute("InRun", nil)
 	s.House = nil
-	local CocoonShop = require(script.Parent.CocoonShop) :: any
-	Session.setStep(player, "Again", CocoonShop.counter())
 end
 
 -- Car hit or fell off: stars spin round your head (every client draws them, Dizzy), you
@@ -288,7 +285,6 @@ local function buildHq(model: Model)
 			local s = Session.get(player)
 			if s and s.Carrying and runs[player] == nil then
 				s.House = h
-				Session.setStep(player, "Drop", hatchPart)
 			end
 		end)
 	end

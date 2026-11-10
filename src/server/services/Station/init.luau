@@ -399,14 +399,15 @@ local function setIcon(pod: Pod, player: Player?)
 		else ""
 end
 
--- Floor 2, on the blue core ring between the tube and the counter, facing the counter.
+-- Floor 2, just in front of the boss's desk, facing him.
 local function hqSpawn(): CFrame
 	local model = HqLayout.findModel()
 	if model == nil then
 		return CFrame.new(0, 0, 0)
 	end
 	local pivot = model:GetPivot()
-	local at = HqLayout.world(pivot, 0, -24, DECK_Z) + Vector3.new(0, 3.5, 0)
+	local at = HqLayout.world(pivot, HqLayout.FIRST_SPAWN.X, HqLayout.FIRST_SPAWN.Y, DECK_Z)
+		+ Vector3.new(0, 3.5, 0)
 	local toward = HqLayout.world(pivot, 0, -40, DECK_Z) + Vector3.new(0, 3.5, 0)
 	return CFrame.lookAt(at, toward)
 end

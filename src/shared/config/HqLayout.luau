@@ -24,11 +24,11 @@ HqLayout.FLOORS = {
 -- Safe standing spot on Floor 2, out on the open deck in front of the house.
 HqLayout.SPAWN = Vector3.new(0, -62, 226)
 
--- The boss stork's office on Floor 2 (D42): first spawn is at (0, -24) facing -y; his desk
--- sits just ahead of it, he stands behind it, in the gap between the counter stands.
+-- The boss stork's office on Floor 2 (D42): you spawn a few studs in front of his desk,
+-- facing it; he stands behind it, in the gap between the counter stands, and greets you.
+HqLayout.FIRST_SPAWN = Vector2.new(0, -23)
 HqLayout.BOSS_DESK = Vector2.new(0, -30)
 HqLayout.BOSS_SPOT = Vector2.new(0, -34.5)
-HqLayout.BOSS_GREET = Vector2.new(0, -26) -- in front of the desk (front edge -28.35), wings clear of it
 -- The statues of the boss and his sister on Floor 1: against the back wall, across the room
 -- from the chute (the drop hatch at y -29), facing into the room (D44).
 HqLayout.STATUES = { StorkBoss = Vector2.new(11, 29), StorkSis = Vector2.new(-11, 29) }

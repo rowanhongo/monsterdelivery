@@ -12,7 +12,6 @@ local Greybox = require(ReplicatedStorage.Shared.util.Greybox)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 
 local Carry = require(script.Parent.Carry) :: any
-local RouteRun = require(script.Parent.RouteRun) :: any
 local Session = require(script.Parent.Session) :: any
 local Station = require(script.Parent.Station) :: any
 
@@ -55,7 +54,6 @@ local function wire(pod: any)
 		s.Carrying = baby
 		Carry.hold(player, "Baby", baby.Color, 3)
 		layout(pod, s)
-		Session.setStep(player, "RouteBoard", RouteRun.board())
 		log:info("picked up", { player = player.UserId, species = baby.SpeciesId })
 	end)
 end
@@ -83,7 +81,6 @@ function Crib.add(player: Player, pod: any, species: any)
 		Ball = ball,
 	})
 	layout(pod, s)
-	Session.setStep(player, "PickUp", pod.Crib)
 end
 
 function Crib.init() end

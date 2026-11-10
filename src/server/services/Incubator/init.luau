@@ -43,8 +43,7 @@ local function wire(pod: any)
 		if s.Incubator == nil and #s.Cocoons > 0 then
 			local species = table.remove(s.Cocoons, 1) :: any
 			Carry.drop(player)
-			local tutorial = Session.stepIs(player, "PlaceCocoon") and #s.Crib == 0 and s.Tips == 0
-			local warm = if tutorial then WorldLayout.Tutorial.WarmSeconds else GREYBOX_WARM
+			local warm = GREYBOX_WARM
 			local ball = Cocoon.make(
 				pod.Folder,
 				"WarmingCocoon",
@@ -56,11 +55,9 @@ local function wire(pod: any)
 			local home = ball.CFrame
 			s.Incubator = { Species = species, ReadyAt = os.clock() + warm, Ball = ball }
 			prompt.ActionText = "Warming..."
-			Session.setStep(player, "Warming", pod.Incubator)
 			task.delay(warm, function()
 				if s.Incubator and s.Incubator.Ball == ball then
 					prompt.ActionText = "Hatch"
-					Session.setStep(player, "Hatch", pod.Incubator)
 					-- wiggle so it reads as ready
 					task.spawn(function()
 						while ball.Parent do
