@@ -820,3 +820,10 @@ sister's company take it off your hands. At most 4 sends per 15-minute UTC windo
 The panel shows the cost, what a delivery would pay, and sends left.
 Crate tuning: strain builds faster (StrainGain 0.3 -> 0.55) and the marker drains faster when
 you slow down or stop (LuckDrain 0.1 -> 0.18).
+
+## D55 — First Baby Inc sends free; crate twice as harsh again (2026-11-11)
+
+A new player's first 4 sends to Baby Inc cost nothing (still count toward the 4 per 15 minutes).
+Greybox: counted per visit in the Crib service until the Data service saves it. Crate: the
+marker drains twice as fast again (LuckDrain 0.36) and strain fills twice as fast again
+(StrainGain 1.1).

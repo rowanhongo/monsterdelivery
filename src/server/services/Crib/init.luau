@@ -5,7 +5,8 @@
 --   the crib's prompt for the first one) and choose (CribOffer -> client):
 --     * Deliver: pick it up to carry it to a house;
 --     * Send to Baby Inc: pay double its delivery Tips to have your sister's company take it
---       off your hands, at most SEND_PER_WINDOW times per 15-minute UTC window (D54).
+--       off your hands, at most SEND_PER_WINDOW times per 15-minute UTC window (D54). A new
+--       player's first FREE_SENDS are free (D55; per visit until the Data service owns it).
 --   Greybox babies are spheres; each species gets its own colour until the baby kit exists.
 
 local Players = game:GetService("Players")
@@ -26,6 +27,7 @@ local CRIB_SLOTS = 4
 local SEND_PER_WINDOW = 4
 local SEND_WINDOW_SECONDS = 15 * 60
 local SEND_COST = 2 -- x the baby's delivery Tips
+local FREE_SENDS = 4 -- a new player's first sends cost nothing (D55)
 
 local Crib = {}
 
@@ -51,6 +53,11 @@ end
 local wired: { [number]: boolean } = {}
 local nextId = 0
 local sends: { [Player]: { Window: number, Count: number } } = {}
+local freeUsed: { [Player]: number } = {}
+
+local function costOf(player: Player, baby: any): number
+	return if (freeUsed[player] or 0) < FREE_SENDS then 0 else baby.Tips * SEND_COST
+end
 
 local function layout(pod: any, s: any)
 	for i, b in s.Crib do
@@ -89,7 +96,7 @@ local function offer(player: Player, baby: any)
 		Name = baby.Name,
 		Rarity = baby.Rarity,
 		Tips = baby.Tips,
-		Cost = baby.Tips * SEND_COST,
+		Cost = costOf(player, baby),
 		SendsLeft = sendsLeft(player),
 		SendsMax = SEND_PER_WINDOW,
 	})
@@ -126,7 +133,7 @@ local function send(player: Player, id: any)
 		return
 	end
 	local baby = s.Crib[i]
-	local cost = baby.Tips * SEND_COST
+	local cost = costOf(player, baby)
 	if sendsLeft(player) <= 0 then
 		Net.fireClient("CrateOpened", player, { Message = "Baby Inc is full up! Try again later" })
 		return
@@ -141,6 +148,9 @@ local function send(player: Player, id: any)
 		sends[player] = rec
 	end
 	rec.Count += 1
+	if cost == 0 then
+		freeUsed[player] = (freeUsed[player] or 0) + 1
+	end
 	Session.addTips(player, -cost)
 	remove(s, i, pod)
 	Net.fireClient("CrateOpened", player, { Message = "Sent " .. baby.Name .. " to Baby Inc" })
@@ -214,6 +224,7 @@ function Crib.init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		sends[player] = nil
+		freeUsed[player] = nil
 	end)
 end
 

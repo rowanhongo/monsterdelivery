@@ -107,7 +107,9 @@ local function open(baby: any)
 	end
 	current = baby.Id
 	title.Text = tostring(baby.Name) .. "  ·  " .. tostring(baby.Rarity)
-	sendButton.Text = "SEND TO BABY INC  -" .. tostring(baby.Cost) .. " Tips"
+	sendButton.Text = if baby.Cost == 0
+		then "SEND TO BABY INC  (FREE)"
+		else "SEND TO BABY INC  -" .. tostring(baby.Cost) .. " Tips"
 	leftLabel.Text = string.format(
 		"Delivery pays %s Tips   ·   %d/%d sends left",
 		tostring(baby.Tips),
