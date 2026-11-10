@@ -8,6 +8,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
@@ -15,6 +16,11 @@ local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 
 local FIRST_FLEX = 5 -- seconds after he starts standing
 local FLEX_GAP = NumberRange.new(12, 30)
+-- His cloud of smoke (StorkAssets.BossSmoke), wrapped round him like a mantle: its width as a
+-- share of his, its centre as a share of his height, and how fast it drifts round him.
+local SMOKE_WIDTH = 0.85
+local SMOKE_AT = 0.5
+local SMOKE_SPIN = math.rad(15)
 local LINES = {
 	"Oh good, another one is here!",
 	"Welcome to Monster Delivery Inc! I'm the Boss, as you can tell by my stylish moustache.",
@@ -71,6 +77,34 @@ local function flexNowAndThen(rig: StorkRig.Rig)
 	end)
 end
 
+-- Hangs the smoke round the standing boss and keeps it slowly drifting round him.
+local function wearSmoke(rig: StorkRig.Rig, feet: CFrame)
+	local template = ReplicatedStorage:FindFirstChild("StorkAssets")
+	local smoke = template and template:FindFirstChild("BossSmoke") :: MeshPart?
+	if smoke == nil then
+		return
+	end
+	local top, width = -math.huge, 0
+	for _, p in rig.Model:GetDescendants() do
+		if p:IsA("MeshPart") then
+			local rel = feet:PointToObjectSpace(p.Position)
+			top = math.max(top, rel.Y + p.Size.Y / 2)
+			width = math.max(width, math.abs(rel.X) * 2 + p.Size.X)
+		end
+	end
+	local cloud = smoke:Clone()
+	cloud.Size *= SMOKE_WIDTH * width / math.max(smoke.Size.X, smoke.Size.Z)
+	cloud.Parent = rig.Model
+	local centre = feet * CFrame.new(0, top * SMOKE_AT, 0)
+	local angle = 0
+	RunService.RenderStepped:Connect(function(dt)
+		angle += SMOKE_SPIN * dt
+		cloud.CFrame = centre
+			* CFrame.new(0, math.sin(angle * 2) * 0.15, 0)
+			* CFrame.Angles(0, angle, 0)
+	end)
+end
+
 function BossStork.start()
 	local player = Players.LocalPlayer
 	local model = HqLayout.findModel() or workspace:WaitForChild(HqLayout.MODEL_NAME, 30) :: Model?
@@ -81,8 +115,10 @@ function BossStork.start()
 	local spot = HqLayout.onFloor(pivot, 2, HqLayout.BOSS_SPOT)
 	local you = HqLayout.onFloor(pivot, 2, HqLayout.FIRST_SPAWN)
 	local rig = StorkRig.new("StorkBoss")
-	rig:moveTo(CFrame.lookAt(spot, spot + (you - spot) * Vector3.new(1, 0, 1)))
+	local feet = CFrame.lookAt(spot, spot + (you - spot) * Vector3.new(1, 0, 1))
+	rig:moveTo(feet)
 	rig:play("Idle")
+	wearSmoke(rig, feet)
 	flexNowAndThen(rig)
 	local function greet()
 		task.wait(1.5) -- let the camera settle
