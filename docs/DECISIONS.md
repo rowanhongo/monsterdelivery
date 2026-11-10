@@ -863,3 +863,8 @@ marker falls back at half the speed (LuckDrain 0.18). To keep the top bands rare
 wider safe zone, the marker climbs faster (LuckGain 0.145) but slows harder near the top
 (LuckTaper 0.85). Simulated: ~4.5/s -> Common 32, Rare 56, Epic 11, no bursts; ~5/s -> Rare 36,
 Epic 46, Legendary 8, Mythic 1, burst 6%; ~5.3/s -> Legendary 22, Mythic 6, burst 16%.
+
+## D60 — Crate cracks at 5.5 taps/s (2026-11-11)
+
+Playtest: the top bands were too easy at 6. The crate now strains above 5.5 taps/s; nothing
+else changed.
