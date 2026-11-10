@@ -130,6 +130,7 @@ Gear is single-use, carry 2, and only works with its job.
 
 100k Tips, then ×4.5 each. Resets Tips only. +5% speed and +5% Tips each. Rebirth 3 unlocks
 tier-2 gear; rebirth 4 unlocks incubator 7. Rebirths 1–4 at launch. Never sold.
+Every rebirth also grows your pod and gives it a new look (D46).
 
 ## Baby Book and patches
 

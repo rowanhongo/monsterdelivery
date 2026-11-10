@@ -728,3 +728,7 @@ The guided intro (IntroSteps, the Tutorial banner/line, Session steps) is delete
 rework built around the storyline. You spawn at HqLayout.FIRST_SPAWN, a few studs in front of
 the boss's desk, facing it; he stays behind the desk and greets you in speech bubbles on every
 spawn. The free first cocoon and the tutorial's Rare-second / Minto-first rules are kept.
+
+## D46 — Rebirth grows the pod and reskins it (2026-11-10)
+Each rebirth makes your pod bigger and gives it a new look, so progress shows in the world,
+not only in a stat. Sizes and looks per rebirth tier are still to be designed.
