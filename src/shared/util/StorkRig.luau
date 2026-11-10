@@ -1,5 +1,5 @@
 --!strict
--- util/StorkRig  (CLIENT use)
+-- util/StorkRig  (CLIENT use; statue() also runs on the server)
 --
 -- A local, animated stork built from the imported models in ReplicatedStorage.StorkAssets
 -- (StorkBoss, StorkBase, Anims/Idle, Walk, Fly) (D40-D42).
@@ -9,6 +9,8 @@
 --   rig:play(clip)            "Idle" | "Walk" | "Fly" | "Flex" (boss), looping
 --   rig:has(clip)             whether that clip was imported
 --   rig:destroy()
+--   StorkRig.length(clip)     seconds in one loop of a clip
+--   StorkRig.statue(kind, clip, t, height, colour)  a still, posed, single-colour copy (D44)
 --
 -- Animations are not published, so they are played here: the KeyframeSequences are sampled
 -- each frame and written to Bone.Transform (registering unpublished sequences loaded but
@@ -154,14 +156,17 @@ local function standUp(model: Model): CFrame
 	return model:GetPivot()
 end
 
-function StorkRig.new(kind: string): Rig
-	local src = assets()
+local function loadClips()
 	if next(clips) == nil then
-		for _, ks in (src :: any).Anims:GetChildren() do
+		for _, ks in (assets() :: any).Anims:GetChildren() do
 			clips[ks.Name] = bake(ks)
 		end
 	end
-	local model = (src:WaitForChild(kind) :: Model):Clone()
+end
+
+function StorkRig.new(kind: string): Rig
+	loadClips()
+	local model = (assets():WaitForChild(kind) :: Model):Clone()
 	local bones = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -214,6 +219,55 @@ end
 
 function StorkRig.has(_self: Rig, clip: string): boolean
 	return clips[clip] ~= nil
+end
+
+function StorkRig.length(clip: string): number
+	loadClips()
+	local c = clips[clip]
+	return if c then c.Length else 0
+end
+
+-- A still copy posed at `t` seconds into `clip`, every mesh one colour (no textures),
+-- feet centred on the origin and scaled to `height`. Not parented; nothing animates it.
+function StorkRig.statue(
+	kind: string,
+	clip: string,
+	t: number,
+	height: number,
+	colour: Color3
+): Model
+	loadClips()
+	local model = (assets():WaitForChild(kind) :: Model):Clone()
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide, d.CanTouch = false, false
+			d.Color = colour
+			d.Material = Enum.Material.Limestone
+			if d:IsA("MeshPart") then
+				d.TextureID = ""
+			end
+		end
+	end
+	standUp(model)
+	local c = clips[clip]
+	if c then
+		local i = 1
+		while i < #c.Times and c.Times[i + 1] <= t do
+			i += 1
+		end
+		for _, d in model:GetDescendants() do
+			local pose = d:IsA("Bone") and c.Poses[i][d.Name]
+			if pose then
+				(d :: Bone).CFrame *= pose
+			end
+		end
+	end
+	local lo, hi = bounds(model)
+	model:ScaleTo(model:GetScale() * height / (hi.Y - lo.Y))
+	lo, hi = bounds(model)
+	model:PivotTo(model:GetPivot() - Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2))
+	return model
 end
 
 function StorkRig.destroy(self: Rig)

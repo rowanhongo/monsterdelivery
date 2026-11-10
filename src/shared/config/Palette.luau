@@ -108,6 +108,14 @@ Palette.Stork = {
 	Sole = hex("#26262B"),
 }
 
+-- The boss and sister statues by the chute (D44): carved stone on a darker plinth.
+Palette.Statue = {
+	Stone = hex("#9C9486"),
+	Plinth = hex("#8F897D"),
+	Plaque = hex("#3B3630"),
+	Letters = hex("#E9DFC4"),
+}
+
 Palette.Sky = {
 	Top = hex("#8FD3FF"),
 	Horizon = hex("#FFD9B0"),
