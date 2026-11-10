@@ -176,7 +176,7 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	-- entrance arch over the gap, the Station Board hangs under its beam facing the bridge
 	for _, sx in { -1, 1 } do
 		local cf = frame * CFrame.new(sx * (ENTRY + 1), 0, -e)
-		Greybox.part(f, "ArchPillar", cf * CFrame.new(0, 5, 0), Vector3.new(2, 10, 2), accent)
+		Greybox.part(f, "ArchPillar", cf * CFrame.new(0, 6.5, 0), Vector3.new(2, 13, 2), accent)
 		Greybox.part(
 			f,
 			"ArchFoot",
@@ -188,7 +188,7 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	Greybox.part(
 		f,
 		"ArchBeam",
-		frame * CFrame.new(0, 10.4, -e),
+		frame * CFrame.new(0, 13.4, -e),
 		Vector3.new(ENTRY * 2 + 5, 1.6, 2.4),
 		C.Walnut
 	)
@@ -301,15 +301,40 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	-- spawn pad + Station Board at the entrance
 	local spawnCf = frame * CFrame.new(0, 0, -half + 10)
 	Greybox.disc(f, "SpawnPad", (spawnCf * CFrame.new(0, 0.15, 0)).Position, 8, 0.3, C.PostboxTeal)
+	-- the name board: cream face in a walnut frame with a butter trim, hung under the beam
+	local boardCf = frame * CFrame.new(0, 11, -e - 1.25)
+	Greybox.part(
+		f,
+		"StationBoardFrame",
+		boardCf * CFrame.new(0, 0, 0.25),
+		Vector3.new(13, 3.6, 0.5),
+		C.Walnut
+	)
+	Greybox.part(
+		f,
+		"StationBoardTrim",
+		boardCf * CFrame.new(0, 1.62, -0.05),
+		Vector3.new(12.4, 0.3, 0.55),
+		C.Butter
+	)
 	local board = Greybox.sign(
 		f,
 		"StationBoard",
-		frame * CFrame.new(0, 8.2, -e - 1.25),
+		boardCf,
 		Vector2.new(12, 2.8),
 		"Free pod",
 		C.CreamPaper,
 		C.InkPlum
 	)
+	local label = (board:FindFirstChildOfClass("SurfaceGui") :: SurfaceGui):FindFirstChild(
+			"Label"
+		) :: TextLabel
+	label.Size = UDim2.fromScale(0.92, 0.72)
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.55)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color, stroke.Thickness = C.Butter, 3
+	stroke.Parent = label
 	-- owner's headshot floating high over the pod, so you can spot yours from the HQ (D34)
 	local mark =
 		Greybox.part(f, "OwnerMark", spawnCf * CFrame.new(0, 26, 0), Vector3.one, C.CreamPaper, {

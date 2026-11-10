@@ -711,12 +711,14 @@ Do not reintroduce any of these:
 - **Boss:** he idles while standing, and flexes once about 5 s after he starts standing, then every 12-30 s at random.
   - His walk behind the desk follows a smooth curve round the desk's left end and turns gradually.
   - He greets you at (0, -26), in front of the desk's front edge (-28.35) instead of inside it; his wingtips stay at least 1.1 studs off the desk throughout (measured in Play).
-- **Statues:** the boss and his sister stand in stone either side of the chute on Floor 1 (`HqLayout.STATUES`), facing into the room.
+- **Statues:** the boss and his sister stand in stone against Floor 1's back wall, across the room from the chute (`HqLayout.STATUES`), facing into the room. They lean forward like the live storks.
   - Each is a still, posed, one-colour copy of the imported model (`StorkRig.statue`): the boss mid-flex, the sister at idle.
-  - They stand on 6x6x3 plinths with plaques: "MONSTER INC CEO" and "BABY INC CEO".
+  - They stand on 6x6x3 plinths with riveted bronze name plates in a serif face: "MONSTER INC" and "BABY INC".
 - **Photo:** a framed photo of both their heads stands on the boss's desk, facing the new hire.
   - It is rendered in Blender (`art/stork/BossPhoto.png`). The user uploads it, and its id goes in `BossDesk`'s `PHOTO`.
 - **Storks in general:**
   - The walk clip is played in reverse with the knee bend flipped, so the planted foot pushes back and the knees bend forward.
   - Every stork leans 8° forward about its feet.
   - Upper floors place things on the core ring surface, 0.45 above the tile top.
+- **Sky storks:** 7 circle the HQ instead of 4. A visiting stork rides the tube as a player does: it stops at the doorway, drifts in, rides at 45 studs/s, and drifts out at the other floor's doorway.
+- **Pods:** the entrance arch is 3 studs taller, and the name board has a walnut frame, a butter trim and butter-outlined lettering.

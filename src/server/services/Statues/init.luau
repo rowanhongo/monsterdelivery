@@ -17,38 +17,58 @@ local log = Logger.new("Statues")
 local PLINTH = Vector3.new(6, 3, 6)
 -- kind, the pose (clip, seconds in), height in studs, plaque text
 local STATUES = {
-	{ Kind = "StorkBoss", Clip = "Flex", At = 1.5, Height = 11, Text = "MONSTER INC CEO" },
-	{ Kind = "StorkSis", Clip = "Idle", At = 0, Height = 10.5, Text = "BABY INC CEO" },
+	{ Kind = "StorkBoss", Clip = "Flex", At = 1.5, Height = 11, Text = "MONSTER INC" },
+	{ Kind = "StorkSis", Clip = "Idle", At = 0, Height = 10.5, Text = "BABY INC" },
 }
 
 local Statues = {}
 
+-- A bronze plate fixed to the plinth's front: raised, riveted at the corners, the name cut
+-- into it in a serif face like a real statue plate.
 local function plaque(plinth: BasePart, text: string)
+	local plate = Instance.new("Part")
+	plate.Name = "Plaque"
+	plate.Anchored, plate.CanCollide = true, false
+	plate.Size = Vector3.new(4, 1.1, 0.12)
+	plate.Color = Palette.Statue.Bronze
+	plate.Material = Enum.Material.Metal
+	plate.CFrame = plinth.CFrame * CFrame.new(0, 0.2, -PLINTH.Z / 2 - 0.06)
+	plate.Parent = plinth
+	for _, c in { Vector2.new(-1, -1), Vector2.new(1, -1), Vector2.new(-1, 1), Vector2.new(1, 1) } do
+		local rivet = Instance.new("Part")
+		rivet.Shape = Enum.PartType.Ball
+		rivet.Name = "Rivet"
+		rivet.Anchored, rivet.CanCollide = true, false
+		rivet.Size = Vector3.one * 0.14
+		rivet.Color = Palette.Statue.Bronze
+		rivet.Material = Enum.Material.Metal
+		rivet.CFrame = plate.CFrame * CFrame.new(c.X * 1.82, c.Y * 0.4, -0.06)
+		rivet.Parent = plate
+	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 50
+	gui.PixelsPerStud = 80
 	gui.LightInfluence = 1
-	local plate = Instance.new("Frame")
-	plate.AnchorPoint = Vector2.new(0.5, 0.5)
-	plate.Position = UDim2.fromScale(0.5, 0.5)
-	plate.Size = UDim2.fromScale(0.8, 0.34)
-	plate.BackgroundColor3 = Palette.Statue.Plaque
-	Instance.new("UICorner", plate).CornerRadius = UDim.new(0, 12)
-	local stroke = Instance.new("UIStroke", plate)
-	stroke.Color, stroke.Thickness = Palette.Statue.Letters, 4
+	local border = Instance.new("Frame")
+	border.AnchorPoint = Vector2.new(0.5, 0.5)
+	border.Position = UDim2.fromScale(0.5, 0.5)
+	border.Size = UDim2.fromScale(0.86, 0.66)
+	border.BackgroundTransparency = 1
+	local stroke = Instance.new("UIStroke", border)
+	stroke.Color, stroke.Thickness = Palette.Statue.Engraved, 2
+	border.Parent = gui
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(0.9, 0.8)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Font = Enum.Font.FredokaOne
+	label.Size = UDim2.fromScale(0.78, 0.5)
+	label.Font = Enum.Font.Garamond
 	label.TextScaled = true
-	label.TextColor3 = Palette.Statue.Letters
+	label.TextColor3 = Palette.Statue.Engraved
 	label.Text = text
-	label.Parent = plate
-	plate.Parent = gui
-	gui.Parent = plinth
+	label.Parent = gui
+	gui.Parent = plate
 end
 
 function Statues.init() end

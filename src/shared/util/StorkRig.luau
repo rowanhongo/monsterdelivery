@@ -22,6 +22,9 @@ local RunService = game:GetService("RunService")
 
 local Palette = require(script.Parent.Parent.config.Palette)
 
+-- The clips stand the storks a touch back on their heels; tip them forward about the feet.
+local LEAN = CFrame.Angles(-math.rad(8), 0, 0)
+
 local HEIGHT = { StorkBoss = 9, StorkBase = 8.6, StorkSis = 8.6 } -- studs, standing (D39)
 
 type Clip = { Length: number, Times: { number }, Poses: { { [string]: CFrame } } }
@@ -204,9 +207,6 @@ function StorkRig.new(kind: string): Rig
 	return self
 end
 
--- The clips stand the storks a touch back on their heels; tip them forward about the feet.
-local LEAN = CFrame.Angles(-math.rad(8), 0, 0)
-
 function StorkRig.moveTo(self: Rig, cf: CFrame)
 	self.Model:PivotTo(cf * LEAN * self.Rest)
 end
@@ -267,6 +267,7 @@ function StorkRig.statue(
 	model:ScaleTo(model:GetScale() * height / (hi.Y - lo.Y))
 	lo, hi = bounds(model)
 	model:PivotTo(model:GetPivot() - Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2))
+	model:PivotTo(LEAN * model:GetPivot()) -- the same forward lean as the live storks
 	return model
 end
 

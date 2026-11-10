@@ -29,9 +29,9 @@ HqLayout.SPAWN = Vector3.new(0, -62, 226)
 HqLayout.BOSS_DESK = Vector2.new(0, -30)
 HqLayout.BOSS_SPOT = Vector2.new(0, -34.5)
 HqLayout.BOSS_GREET = Vector2.new(0, -26) -- in front of the desk (front edge -28.35), wings clear of it
--- The chute (drop hatch) on Floor 1 is the gap at x -6.45..6.45, y -35.5..-22.5; the statues
--- of the boss and his sister stand either side of it, facing into the room (D44).
-HqLayout.STATUES = { StorkBoss = Vector2.new(-11, -29), StorkSis = Vector2.new(11, -29) }
+-- The statues of the boss and his sister on Floor 1: against the back wall, across the room
+-- from the chute (the drop hatch at y -29), facing into the room (D44).
+HqLayout.STATUES = { StorkBoss = Vector2.new(11, 29), StorkSis = Vector2.new(-11, 29) }
 -- Where visiting storks land and take off: the roof deck, in front of the tube door.
 HqLayout.ROOF_LANDING = Vector2.new(0, -34)
 

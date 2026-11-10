@@ -112,8 +112,8 @@ Palette.Stork = {
 Palette.Statue = {
 	Stone = hex("#9C9486"),
 	Plinth = hex("#8F897D"),
-	Plaque = hex("#3B3630"),
-	Letters = hex("#E9DFC4"),
+	Bronze = hex("#8C6B3F"), -- the name plate
+	Engraved = hex("#3A2B18"), -- letters cut into it
 }
 
 Palette.Sky = {

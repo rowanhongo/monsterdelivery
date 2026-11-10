@@ -5,7 +5,8 @@
 --   at heights spread from Floor 1 to above the roof, so some are in view from every floor.
 --   Every 2 to 6 minutes one of them visits: it lands on the roof deck, walks into the tube,
 --   rides down to a random floor, wanders a little, rides back up, walks out and flies off
---   to rejoin the circle. Client-side ambience: each player sees their own flock.
+--   to rejoin the circle. It rides the tube as a player does: it stops at the doorway,
+--   drifts into the shaft, shoots up or down, and drifts out at the other floor's doorway. Client-side ambience: each player sees their own flock.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -13,12 +14,13 @@ local RunService = game:GetService("RunService")
 local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 
-local COUNT = 4
+local COUNT = 7
 local RADIUS = { 135, 175 } -- studs from the tube, well outside the pod ring
 local HEIGHT = { 190, 310 } -- Blender z band: Floor 1 (200) to above the roof (278)
 local FLY_SPEED = 20 -- studs per second
 local WALK_SPEED = 5
-local TUBE_SPEED = 10
+local TUBE_SPEED = 45 -- up and down the shaft, as fast as a player rides it
+local SETTLE = 0.35 -- seconds to drift between the doorway and the shaft, as a player does
 local VISIT_EVERY = { 120, 360 } -- seconds, varied
 local ROOF = #HqLayout.FLOORS
 
@@ -82,22 +84,30 @@ local function visit(f: Flyer)
 	local start = rig.Model:GetPivot().Position
 	local landing = onFloor(ROOF, HqLayout.ROOF_LANDING.X, HqLayout.ROOF_LANDING.Y)
 	local outside = onFloor(ROOF, 0, -70) + Vector3.new(0, 14, 0) -- approach from the front
-	local door = onFloor(ROOF, 0, -(HqLayout.TUBE_RADIUS + 2))
+	local door = onFloor(ROOF, 0, -(HqLayout.TUBE_RADIUS + 5)) -- where a player stands to ride
 	local centre = onFloor(ROOF, 0, 0)
 	travel(rig, start, outside, FLY_SPEED, "Fly")
 	travel(rig, outside, landing, FLY_SPEED * 0.6, "Fly")
 	rig:play("Idle")
 	task.wait(1.5)
 	travel(rig, landing, door, WALK_SPEED, "Walk")
-	travel(rig, door, centre, WALK_SPEED, "Walk")
-	-- down the tube
 	local floor = rng:NextInteger(1, ROOF - 1)
-	local below = onFloor(floor, 0, 0)
+	local fDoor = onFloor(floor, 0, -(HqLayout.TUBE_RADIUS + 5))
 	local outward = (door - centre).Unit
-	travel(rig, centre, below, TUBE_SPEED, "Idle", outward)
+	-- ride the tube like a player: wait at the door, drift in, drop, drift out
+	local function ride(fromDoor: Vector3, toDoor: Vector3)
+		-- facing the tube while it waits and drifts in; turned to the doorway once inside
+		rig:moveTo(CFrame.lookAt(fromDoor, fromDoor - outward))
+		rig:play("Idle")
+		task.wait(1)
+		local a = Vector3.new(centre.X, fromDoor.Y, centre.Z)
+		local b = Vector3.new(centre.X, toDoor.Y, centre.Z)
+		travel(rig, fromDoor, a, (a - fromDoor).Magnitude / SETTLE, "Idle", -outward)
+		travel(rig, a, b, TUBE_SPEED, "Idle", outward)
+		travel(rig, b, toDoor, (toDoor - b).Magnitude / SETTLE, "Idle", outward)
+	end
+	ride(door, fDoor)
 	-- wander out in front of the tube and back
-	local fDoor = onFloor(floor, 0, -(HqLayout.TUBE_RADIUS + 2))
-	travel(rig, below, fDoor, WALK_SPEED, "Walk")
 	local last = fDoor
 	for _ = 1, 2 do
 		local spot = onFloor(floor, rng:NextNumber(-14, 14), rng:NextNumber(-26, -18))
@@ -107,10 +117,8 @@ local function visit(f: Flyer)
 		last = spot
 	end
 	travel(rig, last, fDoor, WALK_SPEED, "Walk")
-	travel(rig, fDoor, below, WALK_SPEED, "Walk")
 	-- back up and away
-	travel(rig, below, centre, TUBE_SPEED, "Idle", outward)
-	travel(rig, centre, door, WALK_SPEED, "Walk")
+	ride(fDoor, door)
 	travel(rig, door, landing, WALK_SPEED, "Walk")
 	rig:play("Idle")
 	task.wait(1)

@@ -16,8 +16,8 @@ local log = Logger.new("BossDesk")
 
 local DESK_NAME = "Old Fashioned Desk"
 local FRONT_TURN = CFrame.Angles(0, math.pi, 0) -- the model's front is its -LookVector
--- art/stork/BossPhoto.png once uploaded (the user uploads, never bulk); blank cream until then
-local PHOTO = ""
+-- art/stork/BossPhoto.png, uploaded by the user
+local PHOTO = "rbxassetid://89699704511783"
 local FRAME = Vector3.new(1.5, 1.5, 0.14)
 
 local BossDesk = {}
