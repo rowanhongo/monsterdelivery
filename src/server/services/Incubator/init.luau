@@ -32,6 +32,7 @@ end
 
 local function wire(pod: any)
 	local prompt = Greybox.prompt(pod.Incubator, "Place cocoon", "Incubator", Enum.KeyCode.E)
+	prompt.Enabled = false -- the incubator and crib are cut until the Crank hook (D48)
 	prompt.Triggered:Connect(function(player)
 		if not owns(player, pod) then
 			return

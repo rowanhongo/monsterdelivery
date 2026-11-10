@@ -37,6 +37,7 @@ local function wire(pod: any)
 	end
 	wired[pod.Index] = true
 	local prompt = Greybox.prompt(pod.Crib, "Pick up", "Crib")
+	prompt.Enabled = false -- the incubator and crib are cut until the Crank hook (D48)
 	prompt.Triggered:Connect(function(player)
 		local mine = Station.pod(player)
 		local s = Session.get(player)

@@ -51,14 +51,21 @@ function Sky.init()
 		TintColor = Color3.fromRGB(255, 250, 242),
 	})
 	effect("BloomEffect", { Intensity = 0.35, Size = 24, Threshold = 1.7 })
+	-- one Atmosphere only: a second one (left in the place by an inserted asset) greys the sky
+	for _, a in Lighting:GetChildren() do
+		if a:IsA("Atmosphere") and a.Name ~= "Sky_Atmosphere" then
+			a:Destroy()
+		end
+	end
 	effect("Atmosphere", {
-		Density = 0.22,
+		-- sky blue all round: heavy haze tints the skybox's horizon the same blue as the
+		-- distance below, so there is no seam where they meet (D47)
+		Density = 0.3,
 		Offset = 0.1,
-		-- the skybox's own horizon blue, so the haze below meets the sky with no seam
-		Color = Color3.fromRGB(160, 212, 238),
-		Decay = Color3.fromRGB(160, 212, 238),
-		Glare = 0.15,
-		Haze = 0.6,
+		Color = Color3.fromRGB(110, 185, 245),
+		Decay = Color3.fromRGB(110, 185, 245),
+		Glare = 0,
+		Haze = 2.2,
 	})
 	-- the skybox's bottom face is grey cloud: looking down from the Aviary should show blue
 	-- sky, so the bottom reuses the top face (D41)

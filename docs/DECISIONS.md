@@ -740,3 +740,19 @@ different heights so looking up one is usually crossing it. The client SkyFloor 
 removed: the Atmosphere is tuned sky blue instead, so the distance below reads as sky.
 WindWisps: a pool of 7 Trail ribbons flown around the camera along the breeze, curling into a
 loop (the DevForum wind-lines recipe).
+
+## D48 — Pods all alike, incubator/crib cut for now, haze fixed (2026-11-10)
+- Every pod uses the same accent (Butter yellow arch pillars, tower tops); only rebirth changes
+  your own pod's look (D46). The HQ's pale-blue floor ring (mesh HQ_#BFEFFF_1.0) is recoloured
+  Butter in code by Station, so it survives Play stops.
+- The incubator, crib and the pod floor circles are removed for now (the new Crank hook replaces
+  them). Their invisible anchor parts stay so services still load; both prompts are disabled.
+- Haze: Sky_Atmosphere is the only Atmosphere (Sky removes any other; a grey one had been left in
+  Lighting) and is sky blue with heavy Haze, so it meets the skybox with no seam.
+
+## D49 — Route abilities (design, not built) (2026-11-10)
+Each route offers one ability for the run, so new players get no choice to fatigue them: e.g.
+route 1 gives Time Stop, route 2 gives an Extra Life. Later, Jobs unlock bringing any owned
+ability to any route. Having two abilities on one run costs 15 Robux. (Considered instead: pick
+1 of 3 abilities at spawn, with the rest unlocked by jobs and gear; rejected as a choice load on
+brand-new players.)

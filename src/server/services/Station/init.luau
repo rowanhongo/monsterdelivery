@@ -43,15 +43,8 @@ local function boardLabel(pod: Pod): TextLabel
 end
 
 local ENTRY = 7 -- half-width of the pod's front opening
--- each pod's accent, round the ring (no pink, D33 colour rule)
-local ACCENTS = {
-	C.PostboxTeal,
-	C.Butter,
-	Palette.Rarity.Rare,
-	Palette.Feedback.Good,
-	Palette.Feedback.Warn,
-	Palette.Rarity.Epic,
-}
+-- every pod's accent: all pods look the same until rebirth changes yours (D46, D48)
+local ACCENT = C.Butter
 
 -- A balustrade from a to b (both on the walking surface): kickboard, posts with ball
 -- finials every ~4 studs, walnut handrail. Posts are wider than rail and board, so no two
@@ -120,10 +113,10 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 	local frame = CFrame.lookAt(centre, Vector3.new(hq.X, centre.Y, hq.Z))
 	local f = Instance.new("Folder")
 	f.Name = "Pod" .. k
-	local accent = ACCENTS[(k - 1) % #ACCENTS + 1]
+	local accent = ACCENT
 	-- cloud deck + puffs under it
 	Greybox.part(f, "Deck", frame * CFrame.new(0, -1.5, 0), Vector3.new(S, 3, S), C.CreamPaper)
-	-- rugs sit ON the deck (raised tops, never coplanar): a shade inset and an accent centre
+	-- a shade rug ON the deck (raised top, never coplanar)
 	Greybox.part(
 		f,
 		"Rug",
@@ -131,7 +124,6 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 		Vector3.new(S - 10, 0.2, S - 14),
 		C.PaperShade
 	)
-	Greybox.disc(f, "RugCentre", (frame * CFrame.new(0, 0.25, 2)).Position, 16, 0.3, accent)
 	-- puffs hang under the deck: every top stays below it
 	for i = 0, 7 do
 		local t = i / 8 * math.pi * 2
@@ -236,21 +228,8 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 			{ CanCollide = false }
 		)
 	end
-	-- incubator at the back: red base, glass dome
+	-- incubator and crib: invisible anchors only, their visuals are cut until the Crank hook (D48)
 	local incCf = frame * CFrame.new(0, 0, half - 9)
-	Greybox.disc(f, "IncubatorBase", (incCf * CFrame.new(0, 1, 0)).Position, 10, 2, C.StampRed)
-	Greybox.ball(
-		f,
-		"IncubatorDome",
-		(incCf * CFrame.new(0, 5, 0)).Position,
-		9,
-		Palette.Rarity.Cosmic,
-		{
-			Transparency = 0.6,
-			Material = Enum.Material.Glass,
-			CanCollide = false,
-		}
-	)
 	local incubator = Greybox.part(
 		f,
 		"Incubator",
@@ -262,31 +241,7 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 			CanCollide = false,
 		}
 	)
-	-- crib on the left: kraft frame, teal mattress, butter rails
 	local cribCf = frame * CFrame.new(-half + 9, 0, 4)
-	Greybox.part(
-		f,
-		"CribBase",
-		cribCf * CFrame.new(0, 1.5, 0),
-		Vector3.new(10, 3, 14),
-		C.ParcelKraft
-	)
-	Greybox.part(
-		f,
-		"CribMattress",
-		cribCf * CFrame.new(0, 3.2, 0),
-		Vector3.new(9, 0.6, 13),
-		C.PostboxTeal
-	)
-	for _, sx in { -1, 1 } do
-		Greybox.part(
-			f,
-			"CribRail",
-			cribCf * CFrame.new(sx * 4.9, 4.5, 0),
-			Vector3.new(0.6, 2, 14),
-			C.Butter
-		)
-	end
 	local crib = Greybox.part(
 		f,
 		"Crib",
@@ -298,9 +253,8 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 			CanCollide = false,
 		}
 	)
-	-- spawn pad + Station Board at the entrance
+	-- Station Board at the entrance
 	local spawnCf = frame * CFrame.new(0, 0, -half + 10)
-	Greybox.disc(f, "SpawnPad", (spawnCf * CFrame.new(0, 0.15, 0)).Position, 8, 0.3, C.PostboxTeal)
 	-- the name board: cream face in a walnut frame with a butter trim, hung under the beam
 	local boardCf = frame * CFrame.new(0, 11, -e - 1.25)
 	Greybox.part(
@@ -453,6 +407,12 @@ function Station.start()
 	local model = HqLayout.findModel() or workspace:WaitForChild(HqLayout.MODEL_NAME, 30) :: Model?
 	if model == nil then
 		return
+	end
+	-- the HQ's pale blue floor ring takes the pods' arch yellow (D48); the mesh keeps its
+	-- imported name, which records the colour it was exported with
+	local ring = model:FindFirstChild("HQ_#BFEFFF_1.0", true) :: BasePart?
+	if ring then
+		ring.Color = ACCENT
 	end
 	local root = Greybox.folder(workspace, "Pods")
 	for k = 1, WorldLayout.Pods.Count do

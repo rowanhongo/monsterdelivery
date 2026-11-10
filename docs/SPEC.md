@@ -76,6 +76,11 @@ grade stamp + Tips → teleport back to your station.
 - Lengths: Walking 60–75 s, Secret 75–90 s, Big Delivery ~120 s.
 - Vehicles come later.
 
+## Route abilities (D49, not built)
+
+Each route grants one ability for the run (route 1 Time Stop, route 2 Extra Life, ...). Jobs
+later unlock bringing any owned ability to any route; two abilities in one run costs 15 Robux.
+
 ## TUNG
 
 - Ambush on 50% of Walking runs, always on Secret, 2 on Big Delivery, never in Team.
