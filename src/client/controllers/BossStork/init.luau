@@ -4,7 +4,7 @@
 -- OWNS: The boss stork in his office on Floor 2 (D42). He stands behind his desk, idling,
 --   facing the spot where you spawn just in front of it, and greets you in speech bubbles
 --   each time you arrive. Local only: every client draws its own boss.
---   Standing, he flexes: once about 5 s after you arrive, then every 12-30 s (D44).
+--   He holds his flex the whole time (D52; it was now-and-then in D44).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,15 +14,13 @@ local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 
-local FIRST_FLEX = 5 -- seconds after he starts standing
-local FLEX_GAP = NumberRange.new(12, 30)
 -- His cloud of smoke (StorkAssets.BossSmoke), hugging him like a mantle, still: its width as a
 -- share of his, and its centre as a share of his height. The mesh's arches open to his front.
-local SMOKE_WIDTH = 0.7
+local SMOKE_WIDTH = 0.62
 local SMOKE_AT = 0.5
-local SMOKE_DEPTH = 0.65 -- front-to-back squash, so it doesn't stick out behind him
+local SMOKE_DEPTH = 0.58 -- front-to-back squash, so it doesn't stick out behind him
 local SMOKE_FORWARD = 0.6 -- studs toward his front, so the loop rests on his neck
-local SMOKE_BOB = 0.035 -- bob height as a share of his height
+local SMOKE_BOB = 0.015 -- bob height as a share of his height
 local SMOKE_BOB_SECONDS = 2.4 -- one full up-and-down
 local LINES = {
 	"Oh good, another one is here!",
@@ -62,22 +60,6 @@ local function bubble(rig: StorkRig.Rig, text: string, seconds: number)
 	end
 	task.wait(seconds)
 	gui:Destroy()
-end
-
-local function flexNowAndThen(rig: StorkRig.Rig)
-	if not rig:has("Flex") then
-		return
-	end
-	task.spawn(function()
-		local wait = FIRST_FLEX
-		while rig.Model.Parent do
-			task.wait(wait)
-			rig:play("Flex")
-			task.wait(StorkRig.length("Flex"))
-			rig:play("Idle")
-			wait = math.random(FLEX_GAP.Min, FLEX_GAP.Max)
-		end
-	end)
 end
 
 -- Hangs the smoke round the standing boss, square to him.
@@ -122,9 +104,8 @@ function BossStork.start()
 	local rig = StorkRig.new("StorkBoss")
 	local feet = CFrame.lookAt(spot, spot + (you - spot) * Vector3.new(1, 0, 1))
 	rig:moveTo(feet)
-	rig:play("Idle")
+	rig:play(if rig:has("Flex") then "Flex" else "Idle")
 	wearSmoke(rig, feet)
-	flexNowAndThen(rig)
 	local function greet()
 		task.wait(1.5) -- let the camera settle
 		for _, line in LINES do

@@ -790,3 +790,16 @@ Three crates are on offer per 15-minute UTC window, the same in every server; ea
 Commons plus a hidden mix up to a rolled top rarity (Rare 40%, Epic 35%, Legendary 20%,
 Mythic 5%). Lucky boosts (later) slot into config/Crate. Pods get a simple crib (walnut, cream
 mattress, butter rails). The boss's smoke ring bobs gently.
+
+## D52 — Crank Crate v3: one crate, banded bar, 6 s, portal stork; boss holds the flex (2026-11-11)
+
+No crate choice: a whistle brings the current crate (one per 15-minute UTC window, same in every
+server). Every crate holds every rarity (3 Common, 2 Rare, 2 Epic, 1 Legendary, 1 Mythic);
+the window changes WHICH babies are in it. Above the crate: a 6 s timer and a bar in rarity
+bands with a marker, and the band's name, so you always know what you'd get; popping gives a
+baby of the marker's band (a burst still gives a Common). The crate lands 8 studs in front of
+you, handle facing you. The stork comes out of the sky portal on an arc that bottoms out just
+above the drop point (3.5 s, fast out of the portal and slowing into the drop), lets go, does a
+barrel roll and climbs back into the portal (2.6 s); only the owner sees it. The boss stork
+holds the Flex clip as his default (replaces D44's now-and-then flex); his smoke ring is
+tighter (width 0.62, depth 0.58) and bobs less (1.5% of his height).

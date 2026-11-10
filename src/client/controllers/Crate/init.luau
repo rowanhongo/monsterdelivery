@@ -1,12 +1,12 @@
 --!strict
--- Crate  (client controller)  GREYBOX (D50, D51)
+-- Crate  (client controller)  GREYBOX (D50, D51, D52)
 --
 -- OWNS: This player's side of the Crank Crate:
---   * the crate menu after a whistle (CrateMenu): this window's three crates, pick one;
---   * the stork that flies the crate in from the portal and back (CrateIncoming), drawn only
---     for this player, at a stork's normal flying pace;
---   * while the crate is ready: a timer and luck bar above the crate, tap C (or the TAP button
---     on touch) to wind, F (or POP) to open;
+--   * the stork (CrateIncoming), drawn only for this player: it comes out of the sky portal,
+--     arcs down to its lowest point just above the pod, lets the crate go in front of the
+--     player, barrel-rolls and climbs back into the portal;
+--   * while the crate is ready: above it, a timer and a bar in rarity bands with a marker (what
+--     you'd get right now); tap C (or the TAP button on touch) to wind, F (or POP) to open;
 --   * the result banner (CrateOpened).
 --   The server decides everything; this only sends taps and draws.
 
@@ -16,30 +16,28 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.config.Crate)
-local CrateLineup = require(ReplicatedStorage.Shared.util.CrateLineup)
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 
 local player = Players.LocalPlayer
 local C = Palette.Core
-local LIDS = { C.StampRed, C.PostboxTeal, C.Butter }
 local STORK_HEIGHT = 2.6 -- the stork's feet sit this far above the crate it carries
-local STORK_SPEED = 28 -- studs/s, a sky stork's pace
-local FADE = 0.5
+local SWOOP = 140 -- how far before and after the drop point the arc runs level-ish
+local OUT_SECONDS = 2.6 -- drop point back into the portal
+local ROLL_SECONDS = 0.7 -- the barrel roll right after letting go
+local FADE = 0.35
+local BAR_W = 220
 
 local Crate = {}
 
 local gui: ScreenGui
-local menu: Frame
-local menuTimer: TextLabel
-local menuButtons: { TextButton } = {}
 local controls: Frame
 local banner: TextLabel
 local board: BillboardGui
 local timerLabel: TextLabel
-local luckFill: Frame
-local menuOpenAt = 0
+local zoneLabel: TextLabel
+local marker: Frame
 
 local function corner(p: Instance, r: number)
 	local c = Instance.new("UICorner")
@@ -62,6 +60,8 @@ local function label(parent: Instance, text: string, color: Color3): TextLabel
 	t.TextScaled = true
 	t.Text = text
 	t.TextColor3 = color
+	t.TextStrokeTransparency = 0
+	t.TextStrokeColor3 = C.InkPlum
 	t.Parent = parent
 	return t
 end
@@ -92,61 +92,12 @@ local function pop()
 	end
 end
 
-local function closeMenu()
-	menu.Visible = false
-end
-
 local function build()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Crate"
 	gui.IgnoreGuiInset = true
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
-
-	-- the crate menu
-	menu = Instance.new("Frame")
-	menu.AnchorPoint = Vector2.new(0.5, 0.5)
-	menu.Position = UDim2.fromScale(0.5, 0.5)
-	menu.Size = UDim2.fromOffset(420, 300)
-	menu.BackgroundColor3 = C.CreamPaper
-	menu.Visible = false
-	corner(menu, 18)
-	stroke(menu)
-	menu.Parent = gui
-	local title = label(menu, "Pick a crate", C.InkPlum)
-	title.Position = UDim2.fromOffset(20, 12)
-	title.Size = UDim2.new(1, -80, 0, 40)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	menuTimer = label(menu, "", C.MutedPlum)
-	menuTimer.Position = UDim2.new(0, 20, 1, -40)
-	menuTimer.Size = UDim2.new(1, -40, 0, 26)
-	local x = button(menu, "X", C.StampRed)
-	x.TextColor3 = C.CreamPaper
-	x.Position = UDim2.new(1, -56, 0, 12)
-	x.Size = UDim2.fromOffset(42, 42)
-	x.Activated:Connect(closeMenu)
-	for slot = 1, Config.PerWindow do
-		local b = button(menu, "", C.PaperShade)
-		b.Position = UDim2.new(0, 20, 0, 64 + (slot - 1) * 64)
-		b.Size = UDim2.new(1, -40, 0, 54)
-		b.TextXAlignment = Enum.TextXAlignment.Left
-		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft = UDim.new(0, 64)
-		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
-		pad.Parent = b
-		local swatch = Instance.new("Frame")
-		swatch.BackgroundColor3 = LIDS[slot]
-		swatch.Position = UDim2.new(0, -52, 0, -2)
-		swatch.Size = UDim2.fromOffset(40, 42)
-		corner(swatch, 8)
-		stroke(swatch)
-		swatch.Parent = b
-		b.Activated:Connect(function()
-			closeMenu()
-			Net.fire("CrateOrder", slot)
-		end)
-		menuButtons[slot] = b
-	end
 
 	-- TAP / POP while the crate is ready
 	controls = Instance.new("Frame")
@@ -170,8 +121,6 @@ local function build()
 		tb.Activated:Connect(tap)
 	else
 		local hint = label(controls, "Tap C to wind   F to pop", C.CreamPaper)
-		hint.TextStrokeTransparency = 0
-		hint.TextStrokeColor3 = C.InkPlum
 		hint.AnchorPoint = Vector2.new(1, 1)
 		hint.Position = UDim2.new(1, 0, 1, -80)
 		hint.Size = UDim2.fromOffset(300, 30)
@@ -182,46 +131,48 @@ local function build()
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
 	banner.Position = UDim2.fromScale(0.5, 0.25)
 	banner.Size = UDim2.fromOffset(560, 64)
-	banner.TextStrokeTransparency = 0
-	banner.TextStrokeColor3 = C.InkPlum
 	banner.Visible = false
 
-	-- the timer and luck bar above the crate
+	-- above the crate: timer, then the banded bar with its marker, then the band's name
 	board = Instance.new("BillboardGui")
 	board.Name = "CrateTimer"
-	board.Size = UDim2.fromOffset(170, 74)
-	board.StudsOffset = Vector3.new(0, 5.5, 0)
+	board.Size = UDim2.fromOffset(BAR_W + 20, 110)
+	board.StudsOffset = Vector3.new(0, 8.5, 0) -- clear of the player's head from behind
 	board.AlwaysOnTop = true
 	board.LightInfluence = 0
 	board.Enabled = false
 	board.ResetOnSpawn = false
 	board.Parent = gui.Parent -- a BillboardGui inside a ScreenGui never draws
 	timerLabel = label(board, "", C.CreamPaper)
-	timerLabel.Size = UDim2.new(1, 0, 0, 44)
-	timerLabel.TextStrokeTransparency = 0
-	timerLabel.TextStrokeColor3 = C.InkPlum
+	timerLabel.Size = UDim2.new(1, 0, 0, 40)
 	local bar = Instance.new("Frame")
-	bar.Position = UDim2.new(0, 10, 0, 50)
-	bar.Size = UDim2.new(1, -20, 0, 18)
-	bar.BackgroundColor3 = C.CreamPaper
-	corner(bar, 9)
+	bar.Position = UDim2.fromOffset(10, 46)
+	bar.Size = UDim2.fromOffset(BAR_W, 22)
+	bar.BackgroundColor3 = C.InkPlum
+	corner(bar, 6)
 	stroke(bar)
+	bar.ClipsDescendants = true
 	bar.Parent = board
-	luckFill = Instance.new("Frame")
-	luckFill.BackgroundColor3 = C.Butter
-	luckFill.BorderSizePixel = 0
-	luckFill.Size = UDim2.fromScale(0, 1)
-	corner(luckFill, 9)
-	luckFill.Parent = bar
-end
-
-local function openMenu(secondsLeft: any)
-	local lineup = CrateLineup.get(CrateLineup.window(workspace:GetServerTimeNow()))
-	for slot, b in menuButtons do
-		b.Text = lineup[slot].Name
+	for i, z in Config.Zones do
+		local nextFrom = if Config.Zones[i + 1] then Config.Zones[i + 1].From else 1
+		local band = Instance.new("Frame")
+		band.BorderSizePixel = 0
+		band.BackgroundColor3 = (Palette.Rarity :: any)[z.Rarity]
+		band.Position = UDim2.fromScale(z.From, 0)
+		band.Size = UDim2.fromScale(nextFrom - z.From, 1)
+		band.Parent = bar
 	end
-	menuOpenAt = os.clock() - (Config.RotateSeconds - (tonumber(secondsLeft) or 0))
-	menu.Visible = true
+	marker = Instance.new("Frame")
+	marker.AnchorPoint = Vector2.new(0.5, 0.5)
+	marker.Position = UDim2.fromOffset(10, 57)
+	marker.Size = UDim2.fromOffset(8, 34)
+	marker.BackgroundColor3 = C.CreamPaper
+	corner(marker, 4)
+	stroke(marker)
+	marker.Parent = board
+	zoneLabel = label(board, "", C.CreamPaper)
+	zoneLabel.Position = UDim2.fromOffset(0, 76)
+	zoneLabel.Size = UDim2.new(1, 0, 0, 30)
 end
 
 local shownAt = 0
@@ -268,58 +219,74 @@ local function fade(model: Model, from: number, to: number, seconds: number)
 	end
 end
 
-local function storkAt(rig: StorkRig.Rig, p: Vector3, face: Vector3)
-	local feet = p + Vector3.new(0, STORK_HEIGHT, 0)
-	rig:moveTo(CFrame.lookAt(feet, feet + face))
+local function bezier(a: Vector3, b: Vector3, c: Vector3, t: number): (Vector3, Vector3)
+	local p = a * (1 - t) ^ 2 + b * 2 * (1 - t) * t + c * t * t
+	local d = (b - a) * 2 * (1 - t) + (c - b) * 2 * t
+	return p, d
 end
 
--- The stork flies in from the portal's side at its normal pace, lets go above the pod, and
--- flies back out. Starting distance = pace x ArriveSeconds, so it never looks sped up.
+-- the stork's body faces along the path, banked by `roll` radians
+local function pose(rig: StorkRig.Rig, at: Vector3, dir: Vector3, roll: number)
+	local look = if dir.Magnitude > 1e-3 then dir.Unit else Vector3.new(0, 0, -1)
+	rig:moveTo(CFrame.lookAt(at, at + look) * CFrame.Angles(0, 0, roll))
+end
+
+-- Out of the portal, a swooping arc that bottoms out just above the drop point, let go, a
+-- barrel roll, and a climb back into the portal.
 local function flyIn(drop: any, lid: any, seconds: any)
 	if typeof(drop) ~= "Vector3" or typeof(lid) ~= "Color3" or typeof(seconds) ~= "number" then
 		return
 	end
 	local portal = workspace:FindFirstChild("SkyPortal")
-	local towards = if portal and portal:IsA("BasePart")
+	local gate = if portal and portal:IsA("BasePart")
 		then portal.Position
 		else drop + Vector3.new(0, 250, 200)
-	local start = drop + (towards - drop).Unit * STORK_SPEED * seconds
+	local low = drop + Vector3.new(0, STORK_HEIGHT, 0)
+	-- level-ish run across the pod: come in from the portal's side, leave the other way
+	local across = (low - gate) * Vector3.new(1, 0, 1)
+	across = if across.Magnitude > 1 then across.Unit else Vector3.new(0, 0, -1)
+	local inCtrl = low - across * SWOOP
+	local outCtrl = low + across * SWOOP + Vector3.new(0, SWOOP * 0.4, 0)
+
 	local rig = StorkRig.new("StorkBase")
-	local box = Instance.new("Model")
+	rig:play("Fly")
+	local box = Instance.new("Part")
 	box.Name = "CarriedCrate"
-	local body = Instance.new("Part")
-	body.Size = Vector3.new(5, 5, 5)
-	body.Color = C.ParcelKraft
-	body.Material = Enum.Material.SmoothPlastic
-	body.Anchored, body.CanCollide, body.CanQuery, body.CastShadow = true, false, false, false
-	body.Parent = box
-	local top = body:Clone()
+	box.Size = Vector3.new(5, 5, 5)
+	box.Color = C.ParcelKraft
+	box.Material = Enum.Material.SmoothPlastic
+	box.Anchored, box.CanCollide, box.CanQuery, box.CastShadow = true, false, false, false
+	local top = box:Clone()
 	top.Size = Vector3.new(5.4, 0.4, 5.4)
 	top.Color = lid
-	top.Parent = box
-	box.Parent = workspace
-	local flat = (drop - start) * Vector3.new(1, 0, 1)
-	local look = if flat.Magnitude > 0.01 then flat.Unit else Vector3.new(0, 0, -1)
-	local function carry(p: Vector3)
-		storkAt(rig, p, look)
-		body.CFrame = CFrame.new(p - Vector3.new(0, 2.5, 0))
-		top.CFrame = CFrame.new(p + Vector3.new(0, 0.2, 0))
-	end
-	rig:play("Fly")
-	carry(start)
+	box.Parent, top.Parent = workspace, workspace
+
+	pose(rig, gate, inCtrl - gate, 0)
 	task.spawn(fade, rig.Model, 1, 0, FADE)
 	local t = 0
 	while t < seconds do
 		t += RunService.RenderStepped:Wait()
-		carry(start:Lerp(drop, math.min(1, t / seconds)))
+		local s = math.min(1, t / seconds)
+		local u = 1 - (1 - s) ^ 2 -- fast out of the portal, slowing into the drop
+		local at, dir = bezier(gate, inCtrl, low, u)
+		pose(rig, at, dir, 0)
+		local under = at - Vector3.new(0, STORK_HEIGHT + 2.5, 0)
+		box.CFrame = CFrame.new(under)
+		top.CFrame = CFrame.new(under + Vector3.new(0, 2.7, 0))
 	end
 	box:Destroy() -- the server's crate takes over from here and falls
+	top:Destroy()
 	t = 0
 	local faded = false
-	while t < seconds do
+	while t < OUT_SECONDS do
 		t += RunService.RenderStepped:Wait()
-		storkAt(rig, drop:Lerp(start, math.min(1, t / seconds)), -look)
-		if not faded and t > seconds - FADE then
+		local s = math.min(1, t / OUT_SECONDS)
+		local u = s * s -- picks up speed on the climb
+		local at, dir = bezier(low, outCtrl, gate, u)
+		local r = math.min(1, t / ROLL_SECONDS)
+		local roll = (r * r * (3 - 2 * r)) * math.pi * 2
+		pose(rig, at, dir, roll)
+		if not faded and t > OUT_SECONDS - FADE then
 			faded = true
 			task.spawn(fade, rig.Model, 0, 1, FADE)
 		end
@@ -362,7 +329,6 @@ end
 function Crate.init()
 	build()
 	player:GetAttributeChangedSignal("CrateState"):Connect(refresh)
-	Net.on("CrateMenu", openMenu)
 	Net.on("CrateIncoming", function(drop, lid, seconds)
 		task.spawn(flyIn, drop, lid, seconds)
 	end)
@@ -382,10 +348,6 @@ end
 function Crate.start()
 	refresh()
 	RunService.RenderStepped:Connect(function()
-		if menu.Visible then
-			local left = math.max(0, Config.RotateSeconds - (os.clock() - menuOpenAt))
-			menuTimer.Text = string.format("New crates in %d:%02d", left // 60, left % 60)
-		end
 		if not board.Enabled then
 			return
 		end
@@ -394,12 +356,15 @@ function Crate.start()
 		if endsAt then
 			local left = math.max(0, endsAt - workspace:GetServerTimeNow())
 			timerLabel.Text = string.format("%.1f", left)
-			timerLabel.TextColor3 = if left < 3 then C.StampRed else C.CreamPaper
+			timerLabel.TextColor3 = if left < 2 then C.StampRed else C.CreamPaper
 		else
 			timerLabel.Text = "TAP!"
 			timerLabel.TextColor3 = C.Butter
 		end
-		luckFill.Size = UDim2.fromScale(luck, 1)
+		marker.Position = UDim2.fromOffset(10 + BAR_W * luck, 57)
+		local zone = Config.zoneAt(luck)
+		zoneLabel.Text = zone
+		zoneLabel.TextColor3 = (Palette.Rarity :: any)[zone]
 	end)
 end
 

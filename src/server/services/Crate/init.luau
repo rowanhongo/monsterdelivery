@@ -1,11 +1,12 @@
 --!strict
 -- Crate  (server service)  GREYBOX (D50, D51)
 --
--- OWNS: The Crank Crate at each pod. Stand in your pod's red zone and whistle (prompt) ->
---   CrateMenu shows this window's three crates -> CrateOrder(slot) -> the stork brings it
---   (CrateIncoming: the owner's client draws the stork; everyone sees the crate fall) -> TAP to
+-- OWNS: The Crank Crate at each pod. Stand in your pod's red zone and whistle (prompt) -> the
+--   stork brings the current crate (CrateIncoming: the owner's client draws the stork out of the
+--   portal; everyone sees the crate fall in front of the player) -> TAP to
 --   wind (CrateTap) -> pop (CratePop) or the timer runs out -> a baby to the crib (Crib.add).
---   Too-fast tapping strains the crate; full strain bursts it for a Common. Rules: config/Crate.
+--   The baby is the rarity band the luck marker is in; too-fast tapping strains the crate and
+--   full strain bursts it for a Common. Rules: config/Crate.
 --   The server owns luck, strain and the timer; the client only sends taps and pops.
 --
 --   Owner attributes: CrateState ("incoming" | "ready" | nil), CrateLuck, CrateStrain,
@@ -32,7 +33,6 @@ local Station = require(script.Parent.Station) :: any
 local log = Logger.new("Crate")
 
 local SIZE = 5
-local FALL_HEIGHT = 22 -- where the stork lets go, above the crate's resting spot
 local CRACK_STAGES = 3
 local LIDS = { Palette.Core.StampRed, Palette.Core.PostboxTeal, Palette.Core.Butter }
 
@@ -64,9 +64,25 @@ local function weld(a: BasePart, b: BasePart)
 	w.Parent = b
 end
 
-local function homeOf(pod: any): CFrame
-	return CFrame.new(pod.CrateSpot.Position - Vector3.new(0, 4 - SIZE / 2, 0))
-		* pod.CrateSpot.CFrame.Rotation
+-- in front of the player, kept inside the pod, handle side facing them
+local function landing(player: Player, pod: any): CFrame
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local frame: CFrame = pod.Frame
+	local limit = WorldLayout.Pods.Size / 2 - SIZE
+	local at = if root
+		then root.Position + (root.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit * Config.LandAhead
+		else pod.CrateSpot.Position
+	local rel = frame:PointToObjectSpace(at)
+	local pos = frame
+		* Vector3.new(math.clamp(rel.X, -limit, limit), SIZE / 2, math.clamp(rel.Z, -limit, limit))
+	local face = if root
+		then Vector3.new(root.Position.X, pos.Y, root.Position.Z)
+		else frame.Position
+	if (face - pos).Magnitude < 0.1 then
+		face = pos + frame.LookVector
+	end
+	return CFrame.lookAt(pos, Vector3.new(face.X, pos.Y, face.Z))
 end
 
 -- crack strips on the front and both sides, hidden until their stage
@@ -156,9 +172,8 @@ local function finish(player: Player, burst: boolean)
 	boxes[player] = nil
 	cooldown[player] = os.clock() + Config.CooldownSeconds
 	clear(player)
-	local species = if burst
-		then CrateLineup.common(b.Crate, rng)
-		else CrateLineup.roll(b.Crate, b.Luck, rng)
+	local species =
+		CrateLineup.pick(b.Crate, if burst then "Common" else Config.zoneAt(b.Luck), rng)
 	local variant = nil
 	local roll = rng:NextNumber()
 	if roll < Variants.GoldenChance then
@@ -181,6 +196,7 @@ local function finish(player: Player, burst: boolean)
 	log:info("crate", {
 		player = player.UserId,
 		crate = b.Crate.Name,
+		rarity = species.Rarity,
 		burst = burst,
 		luck = math.floor(b.Luck * 100),
 		species = species.Id,
@@ -215,13 +231,9 @@ local function blocked(player: Player, pod: any): string?
 	return nil
 end
 
-local function order(player: Player, slot: number)
-	local pod = Station.pod(player)
-	if pod == nil or blocked(player, pod) then
-		return
-	end
-	local crate = CrateLineup.get(CrateLineup.window(os.time()))[slot]
-	local home = homeOf(pod)
+local function order(player: Player, pod: any)
+	local crate = CrateLineup.get(CrateLineup.window(os.time()))
+	local home = landing(player, pod)
 	local b: Box = {
 		Pod = pod,
 		Crate = crate,
@@ -235,8 +247,8 @@ local function order(player: Player, slot: number)
 	}
 	boxes[player] = b
 	player:SetAttribute("CrateState", "incoming")
-	local lid = LIDS[slot]
-	local drop = home + Vector3.new(0, FALL_HEIGHT, 0)
+	local lid = LIDS[crate.Window % #LIDS + 1]
+	local drop = home + Vector3.new(0, Config.FallHeight, 0)
 	Net.fireClient("CrateIncoming", player, drop.Position, lid, Config.ArriveSeconds)
 	task.delay(Config.ArriveSeconds, function()
 		if boxes[player] ~= b then
@@ -338,11 +350,6 @@ local function step(dt: number)
 end
 
 function Crate.init()
-	Net.listen("CrateOrder", function(player, slot)
-		if Net.isInteger(slot, 1, Config.PerWindow) then
-			order(player, slot)
-		end
-	end)
 	Net.listen("CrateTap", tap)
 	Net.listen("CratePop", function(player)
 		local b = boxes[player]
@@ -375,7 +382,7 @@ function Crate.start()
 		prompt.Triggered:Connect(function(player)
 			local why = blocked(player, pod)
 			if why == nil then
-				Net.fireClient("CrateMenu", player, CrateLineup.secondsLeft(os.time()))
+				order(player, pod)
 			elseif why ~= "" then
 				Net.fireClient("CrateOpened", player, { Message = why })
 			end
