@@ -27,10 +27,10 @@ Crate.MaxTapsPerSecond = 14 -- extra taps are ignored (anti auto-clicker)
 
 Crate.TapSmoothing = 0.5 -- seconds: the tap pace is a smoothed rate, so the meters glide
 Crate.Cruise = 3.5 -- taps/s: below this the marker drains
-Crate.Safe = 5.3 -- taps/s: above this the crate strains
-Crate.LuckGain = 0.11 -- marker per second, per tap/s above Cruise (D58)
-Crate.LuckTaper = 0.35 -- the climb slows near the top: gain x (1 - LuckTaper x marker)
-Crate.LuckDrain = 0.36 -- marker per second, per tap/s below Cruise
+Crate.Safe = 6 -- taps/s: above this the crate strains
+Crate.LuckGain = 0.145 -- marker per second, per tap/s above Cruise (D59)
+Crate.LuckTaper = 0.85 -- the climb slows near the top: gain x (1 - LuckTaper x marker)
+Crate.LuckDrain = 0.18 -- marker per second, per tap/s below Cruise
 Crate.StrainGain = 3 -- strain per second, per tap/s above Safe
 Crate.StrainEase = 0.08 -- strain per second while at or under Safe
 Crate.StrainKeep = 0.5 -- easing off never takes strain below this share of its peak: cracks stay

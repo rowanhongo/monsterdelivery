@@ -855,3 +855,11 @@ taps/s, the marker climbs at 0.11 per tap/s over 3.5, and the climb slows near t
 (x (1 - 0.35 x marker)). Simulated (3,000 crates per pace, drifting tap rate): ~4.5/s -> Common
 33, Rare 41, Epic 10, Legendary 1, Mythic 1, burst 13%; ~4.8/s -> Common 12, Rare 29, Epic 18,
 Legendary 4, Mythic 4, burst 32%.
+
+## D59 — Easier to leave Common: cracks at 6 taps/s, slower drain (2026-11-11)
+
+Playtest: too hard to get past Common. The crate now strains only above 6 taps/s, and the
+marker falls back at half the speed (LuckDrain 0.18). To keep the top bands rare with the
+wider safe zone, the marker climbs faster (LuckGain 0.145) but slows harder near the top
+(LuckTaper 0.85). Simulated: ~4.5/s -> Common 32, Rare 56, Epic 11, no bursts; ~5/s -> Rare 36,
+Epic 46, Legendary 8, Mythic 1, burst 6%; ~5.3/s -> Legendary 22, Mythic 6, burst 16%.
