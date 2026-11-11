@@ -26,6 +26,11 @@ local C = Palette.Core
 local W = 560
 local ROW_H = 64
 local HEAD_H = 70
+local SECTION_H = 30 -- the shelf headers: "EVERY 5 MINUTES" and "SPECIAL BASKETS"
+local SECTIONS = {
+	Quick = "EVERY 5 MINUTES",
+	Big = "SPECIAL BASKETS  ·  best odds, every 30 min",
+}
 local FOOT_H = 84
 
 local CrateShop = {}
@@ -35,6 +40,7 @@ local panel: Frame
 local scale: UIScale
 local title: TextLabel
 local clocks: TextLabel
+local headers: { [string]: TextLabel } = {}
 local inside: TextLabel
 type Row = {
 	Odds: TextLabel,
@@ -104,7 +110,7 @@ local function build()
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local h = HEAD_H + #Config.Tiers * (ROW_H + 8) + FOOT_H
+	local h = HEAD_H + #Config.Tiers * (ROW_H + 8) + 2 * SECTION_H + FOOT_H
 	panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.52)
@@ -137,9 +143,21 @@ local function build()
 		gui.Enabled = false
 	end)
 
-	for i, tier in Config.Tiers do
+	local y = HEAD_H
+	local shelf = ""
+	for _, tier in Config.Tiers do
+		if tier.Shelf ~= shelf then
+			-- a header per shelf, so the 30-minute "special" baskets read as their own shelf
+			shelf = tier.Shelf
+			local head = text(panel, "", if shelf == "Big" then C.PostboxTeal else C.InkPlum)
+			head.Position = UDim2.fromOffset(16, y + 4)
+			head.Size = UDim2.new(1, -32, 0, SECTION_H - 8)
+			headers[shelf] = head
+			y += SECTION_H
+		end
 		local row = Instance.new("Frame")
-		row.Position = UDim2.fromOffset(12, HEAD_H + (i - 1) * (ROW_H + 8))
+		row.Position = UDim2.fromOffset(12, y)
+		y += ROW_H + 8
 		row.Size = UDim2.new(1, -24, 0, ROW_H)
 		row.BackgroundColor3 = C.PaperShade
 		edge(row, 12, 2)
@@ -212,7 +230,7 @@ end
 
 local function fit()
 	local view = workspace.CurrentCamera.ViewportSize
-	local h = HEAD_H + #Config.Tiers * (ROW_H + 8) + FOOT_H
+	local h = HEAD_H + #Config.Tiers * (ROW_H + 8) + 2 * SECTION_H + FOOT_H
 	scale.Scale = math.min(1, (view.X - 24) / W, (view.Y - 24) / h)
 end
 
@@ -222,11 +240,12 @@ local function refresh()
 	local window = CrateLineup.window(now, "Quick")
 	local restock = CrateLineup.get(window)
 	title.Text = restock.Name
-	clocks.Text = string.format(
-		"Next restock %s  ·  Big baskets %s",
-		clock(CrateLineup.secondsLeft(now, "Quick")),
-		clock(CrateLineup.secondsLeft(now, "Big"))
-	)
+	clocks.Text = "Pick a basket: dearer baskets have better odds"
+	for shelf, head in headers do
+		head.Text = (SECTIONS :: any)[shelf]
+			.. "  ·  restock in "
+			.. clock(CrateLineup.secondsLeft(now, shelf))
+	end
 	if window ~= shownWindow then
 		shownWindow = window
 		local lines = {}
