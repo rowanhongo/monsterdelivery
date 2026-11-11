@@ -16,7 +16,7 @@ export type Rarity = {
 	PriceRobux: number?, -- nil = not sold for Robux (the product itself is in config/Products)
 	WarmSeconds: number,
 	TipsMin: number,
-	TipsMax: number?, -- nil = open-ended (Secret is "5M+")
+	TipsMax: number?, -- nil = open-ended (Secret is "500k+")
 	Color: Color3, -- placeholder UI colour
 	HasAura: boolean, -- babies of this rarity drop an aura (D10; auras ported from Anime Nexus later)
 }
@@ -42,7 +42,7 @@ Rarities.ById = {
 		PriceRobux = nil,
 		WarmSeconds = 60,
 		TipsMin = 60,
-		TipsMax = 150,
+		TipsMax = 140,
 		Color = Color3.fromRGB(200, 200, 200),
 	},
 	Rare = {
@@ -52,8 +52,8 @@ Rarities.ById = {
 		PriceTips = 400,
 		PriceRobux = nil,
 		WarmSeconds = 3 * 60,
-		TipsMin = 500,
-		TipsMax = 1_200,
+		TipsMin = 190,
+		TipsMax = 460,
 		Color = Color3.fromRGB(90, 160, 255),
 	},
 	Epic = {
@@ -63,8 +63,8 @@ Rarities.ById = {
 		PriceTips = 3_000,
 		PriceRobux = nil,
 		WarmSeconds = 20 * 60,
-		TipsMin = 4_000,
-		TipsMax = 9_000,
+		TipsMin = 800,
+		TipsMax = 1800,
 		Color = Color3.fromRGB(170, 90, 255),
 	},
 	Legendary = {
@@ -74,8 +74,8 @@ Rarities.ById = {
 		PriceTips = 25_000,
 		PriceRobux = nil,
 		WarmSeconds = 45 * 60,
-		TipsMin = 30_000,
-		TipsMax = 70_000,
+		TipsMin = 3750,
+		TipsMax = 8700,
 		Color = Color3.fromRGB(255, 180, 40),
 	},
 	Mythic = {
@@ -85,8 +85,8 @@ Rarities.ById = {
 		PriceTips = 150_000,
 		PriceRobux = 999,
 		WarmSeconds = 2 * 3600,
-		TipsMin = 200_000,
-		TipsMax = 450_000,
+		TipsMin = 20_000,
+		TipsMax = 45_000,
 		Color = Color3.fromRGB(255, 80, 120),
 	},
 	Cosmic = {
@@ -96,8 +96,8 @@ Rarities.ById = {
 		PriceTips = 1_000_000,
 		PriceRobux = 1_499,
 		WarmSeconds = 4 * 3600,
-		TipsMin = 1_000_000,
-		TipsMax = 2_500_000,
+		TipsMin = 100_000,
+		TipsMax = 250_000,
 		Color = Color3.fromRGB(60, 230, 230),
 	},
 	-- Never sold: Secret cocoons come only from lost cocoons on Secret runs.
@@ -108,7 +108,7 @@ Rarities.ById = {
 		PriceTips = nil,
 		PriceRobux = nil,
 		WarmSeconds = 8 * 3600,
-		TipsMin = 5_000_000,
+		TipsMin = 500_000,
 		TipsMax = nil,
 		Color = Color3.fromRGB(30, 30, 30),
 	},

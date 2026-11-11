@@ -67,25 +67,29 @@ Earnings over 5 hours:
 The current payouts are about 7x too generous. Under the proposal, an engaged player earns
 ~129k an hour, so the first rebirth (100k) lands in about 50 minutes.
 
-## Long run (proposed payouts)
+## Long run (adopted payouts, islands as built) (D67)
 
 Assumptions:
 - **Play time:** casual 30 min a day, 4 days a week; engaged 1 hour a day, 6 days a week;
   skilled and whale 2.5 hours a day, every day.
-- **Islands:** 3 at launch (×1, ×4, ×16 Tips), then a new island every 60 days at ×4 the last.
+- **Islands as built:** the three islands pay nearly the same (×1, ×1.08, ×1.15), and each
+  later island adds about 8%.
 - **Rebirths:** cost ×4.5 each, +5% Tips each.
 
 | | casual | engaged | skilled | whale |
 |---|---|---|---|---|
 | Day 1 | 20k | 129k | 0.73M | 2.5M |
-| 1 month | 0.36M | 6.0M | 219M | 1.2B |
-| 3 months | 1.1M | 38M | 1.9B | 9.1B |
-| 6 months | 2.2M | 201M | 7.4B | 69B |
-| 1 year | 9.5M | 615M | 30B | 232B |
+| 1 month | 0.36M | 3.7M | 26M | 93M |
+| 3 months | 1.1M | 12M | 84M | 307M |
+| 6 months | 2.2M | 25M | 175M | 650M |
+| 1 year | 4.6M | 51M | 372M | 1.4B |
 
-**The problem this shows:** by six months a whale has earned about 30,000× a casual player.
-That is the new-versus-veteran gap that hurt Grow a Garden. The cause is compounding: island
-multipliers stack on hours played.
+After a year a whale has about 300× a casual player. That gap is explained by 8× the hours,
+skill and the 3.4× paid stack, not by compounding.
+
+**Rejected alternative: ×4 per island.** It reached 7.4B (skilled) and 69B (whale) by six
+months, about 30,000× a casual player, the Grow a Garden new-versus-veteran trap. Keep islands
+as side-grades (fix 2 below).
 
 ## Fixes to adopt (proposed)
 
@@ -108,8 +112,8 @@ multipliers stack on hours played.
 
 ## Open questions for the user
 
-- Apply the proposed payouts to `content/species/*.luau`?
-- Which fixes (1-6) to adopt, especially island side-grades versus ×4 islands?
+- Applied (D67): the proposed payouts are now in `content/species/*.luau` and config/Rarities.
+- Which other fixes (1, 3-6) to adopt? Islands stay side-grades (fix 2) as built.
 - The rebirth cap is 4 at launch (config/Rebirths), but the long-run model assumes no cap.
   Raise it per update?
 

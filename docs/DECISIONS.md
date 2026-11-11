@@ -938,3 +938,13 @@ Design notes recorded, not built:
   Tips pill: bottom-left on PC, top-left on touch screens (the thumbstick owns bottom-left).
 - Once you start tapping a crate, the top row, ID card and rates card hide; only the crate's own
   bar stays. They come back when it opens.
+
+## D67 — Payouts cut to the economy plan (2026-11-11)
+
+Adopted docs/ECONOMY.md's payouts. Every species' Tips is scaled per rarity, on all three
+islands: Common ×0.92 (~90), Rare ×0.385 (~300), Epic ×0.2 (~1,200), Legendary ×0.124
+(~5,500), Mythic, Cosmic and Secret ×0.1 (30k, 150k, 500k). config/Rarities TipsMin/TipsMax
+are scaled to match. Target as modelled: a skilled free player earns ~1.4M in 5 hours and a
+whale (2x Tips pass, Delivery Club, luck) ~4.7M. Islands stay near-equal side-grades as
+already built; the x4-per-island option was rejected (30,000x whale/casual gap by 6 months
+in the model).
