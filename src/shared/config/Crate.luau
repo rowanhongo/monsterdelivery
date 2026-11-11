@@ -35,7 +35,18 @@ Crate.StrainGain = 3 -- strain per second, per tap/s above Safe
 Crate.StrainEase = 0.08 -- strain per second while at or under Safe
 Crate.StrainKeep = 0.5 -- easing off never takes strain below this share of its peak: cracks stay
 
--- The bands on the bar: opening with the marker at or past From gives this rarity.
+-- Each crate rolls its OWN band widths (D66), so one crate's Mythic is 3% of the bar and the
+-- next one's 7%: worth checking every crate. Widths in percent of the bar, rolled uniformly in
+-- [Min, Max]; Common gets the rest but never less than CommonMin (the others shrink to fit).
+Crate.BandRanges = {
+	{ Rarity = "Rare", Min = 14, Max = 24 },
+	{ Rarity = "Epic", Min = 8, Max = 16 },
+	{ Rarity = "Legendary", Min = 4, Max = 10 },
+	{ Rarity = "Mythic", Min = 2, Max = 9 },
+}
+Crate.CommonMin = 45
+
+-- Fallback bands (a crate always carries its own rolled set; see util/CrateLineup).
 Crate.Zones = {
 	{ From = 0, Rarity = "Common" },
 	{ From = 0.55, Rarity = "Rare" },
@@ -62,9 +73,9 @@ Crate.Names = {
 	"Marshmallow",
 }
 
-function Crate.zoneAt(luck: number): string
+function Crate.zoneAt(luck: number, zones: { { From: number, Rarity: string } }?): string
 	local r = "Common"
-	for _, z in Crate.Zones do
+	for _, z in zones or Crate.Zones do
 		if luck >= z.From then
 			r = z.Rarity
 		end

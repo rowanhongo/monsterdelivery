@@ -924,3 +924,17 @@ Design notes recorded, not built:
   before purchase, show boosted odds live, block restricted regions server-side).
 - Gifting babies to friends: yes, like Grow a Garden. Policy: players in regions where paid
   random items are restricted must not trade or receive babies that came from paid luck.
+
+## D66 — Jack-in-the-box crate, per-crate odds, top row, employee ID card, clear UI (2026-11-11)
+
+- Jack-in-the-box: the crate swells up to 22% bigger as luck climbs while you crank; when it
+  opens, everyone nearby sees the baby spring out of the lid on a coil (CratePopped).
+- Each crate rolls its own band widths (seeded by the window, so every server and the client
+  agree): Rare 14-24%, Epic 8-16%, Legendary 4-10%, Mythic 2-9%; Common takes the rest and never
+  drops below 45% (the others shrink to fit). The bar and rates card redraw for each crate.
+- Top row, small and centred so it clears Roblox's buttons, with a UIScale for phones: HOME
+  (pod) | NEXT CRATE countdown | DEPLOY (warps in front of the Route Board on Floor 1).
+- Employee ID card ("MONSTER DELIVERY · EMPLOYEE", headshot, name, Stars, Tips) replaces the
+  Tips pill: bottom-left on PC, top-left on touch screens (the thumbstick owns bottom-left).
+- Once you start tapping a crate, the top row, ID card and rates card hide; only the crate's own
+  bar stays. They come back when it opens.

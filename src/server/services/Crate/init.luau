@@ -34,6 +34,7 @@ local log = Logger.new("Crate")
 
 local SIZE = 5
 local CRACK_STAGES = 3
+local BULGE = 0.22 -- the jack-in-the-box swells by this share at full luck (D66)
 local LIDS = { Palette.Core.StampRed, Palette.Core.PostboxTeal, Palette.Core.Butter }
 
 type Box = {
@@ -52,6 +53,7 @@ type Box = {
 	EndsAt: number?,
 	Ready: boolean,
 	Spin: number,
+	Scale: number,
 }
 
 local Crate = {}
@@ -174,7 +176,7 @@ local function finish(player: Player, burst: boolean)
 	boxes[player] = nil
 	cooldown[player] = os.clock() + Config.CooldownSeconds
 	clear(player)
-	local species = CrateLineup.pick(b.Crate, Config.zoneAt(b.Luck), rng)
+	local species = CrateLineup.pick(b.Crate, Config.zoneAt(b.Luck, b.Crate.Zones), rng)
 	local variant = nil
 	local roll = rng:NextNumber()
 	if roll < Variants.GoldenChance then
@@ -188,6 +190,8 @@ local function finish(player: Player, burst: boolean)
 	end
 	Crib.add(player, b.Pod, species)
 	Net.fireAllClients("Confetti", at + Vector3.new(0, 3, 0))
+	-- jack-in-the-box: everyone sees the baby spring out of the lid (D66)
+	Net.fireAllClients("CratePopped", at + Vector3.new(0, SIZE / 2 * b.Scale, 0), species.Rarity)
 	Net.fireClient("CrateOpened", player, {
 		Burst = burst,
 		Rarity = species.Rarity,
@@ -247,6 +251,7 @@ local function order(player: Player, pod: any)
 		Rate = 0,
 		Ready = false,
 		Spin = 0,
+		Scale = 1,
 	}
 	boxes[player] = b
 	player:SetAttribute("CrateState", "incoming")
@@ -339,17 +344,25 @@ local function step(dt: number)
 				p.Transparency = if s <= stage then 0 else 1
 			end
 		end
+		-- the crate swells with luck, like a jack-in-the-box wound tight
+		local want = 1 + BULGE * b.Luck
+		local model = b.Model
+		if model and math.abs(want - b.Scale) > 0.01 then
+			model:ScaleTo(model:GetScale() * want / b.Scale)
+			b.Scale = want
+		end
 		local a = b.Strain * b.Strain * 0.15
 		body.CFrame = b.Home
+			* CFrame.new(0, (b.Scale - 1) * SIZE / 2, 0)
 			* CFrame.new(rng:NextNumber(-a, a), 0, rng:NextNumber(-a, a))
 			* CFrame.Angles(rng:NextNumber(-a, a) * 0.5, 0, rng:NextNumber(-a, a) * 0.5)
 		b.Spin += dt * speed * 1.6
 		local handle = b.Handle
 		if handle then
 			handle.CFrame = body.CFrame
-				* CFrame.new(0, 0, -SIZE / 2 - 0.4)
+				* CFrame.new(0, 0, (-SIZE / 2 - 0.4) * b.Scale)
 				* CFrame.Angles(0, 0, -b.Spin)
-				* CFrame.new(0, 1.2, 0)
+				* CFrame.new(0, 1.2 * b.Scale, 0)
 		end
 	end
 end

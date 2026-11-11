@@ -63,11 +63,15 @@ local remotes: { [string]: Kind } = {
 	CrateIncoming = "Event",
 	CrateTap = "Event",
 	CrateOpened = "Event",
+	-- server -> all `CratePopped(at: Vector3, rarity: string)`: the baby springs out (D66).
+	CratePopped = "Event",
 	-- Crib (D54): server -> owner `CribOffer(baby: table)` when they click a baby; client -> server
 	-- `CribDeliver(id)` to pick it up or `CribSend(id)` to pay Baby Inc to take it.
 	CribOffer = "Event",
 	-- Top bar (D65): client -> server `GoHome()` to warp to your pod.
 	GoHome = "Event",
+	-- Top bar (D66): client -> server `GoDeploy()` to warp to the Route Board room (Floor 1).
+	GoDeploy = "Event",
 	CribDeliver = "Event",
 	CribSend = "Event",
 	Dizzy = "Event",

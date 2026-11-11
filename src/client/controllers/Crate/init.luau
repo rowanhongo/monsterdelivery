@@ -36,14 +36,16 @@ local BAR_W = 220
 local RATES_RANGE = 22 -- studs: the rates card and tap bar show only this close to your crate
 local MIN_SHOWN = 0.07 -- no band is DRAWN thinner than this share of the bar, so Mythic reads
 
--- Where each band is drawn. The rules use the real widths (config/Crate.Zones); the bar stretches
--- thin bands up to MIN_SHOWN and shrinks the rest to fit, and the marker is mapped band by band
--- so it is always inside the band it is really in.
+-- Where each band is drawn. The rules use the crate's real widths (its own rolled Zones, D66);
+-- the bar stretches thin bands up to MIN_SHOWN and shrinks the rest to fit, and the marker is
+-- mapped band by band so it is always inside the band it is really in.
+local zones: { { From: number, Rarity: string } } = Config.Zones
 local drawn: { { From: number, To: number, Start: number, Width: number } } = {}
-do
+local function layoutBands()
+	drawn = {}
 	local total = 0
-	for i, z in Config.Zones do
-		local to = if Config.Zones[i + 1] then Config.Zones[i + 1].From else 1
+	for i, z in zones do
+		local to = if zones[i + 1] then zones[i + 1].From else 1
 		local w = math.max(to - z.From, MIN_SHOWN)
 		drawn[i] = { From = z.From, To = to, Start = 0, Width = w }
 		total += w
@@ -55,6 +57,7 @@ do
 		at += d.Width
 	end
 end
+layoutBands()
 
 local function onBar(luck: number): number
 	for _, d in drawn do
@@ -73,6 +76,7 @@ local rates: Frame
 local ratesTitle: TextLabel
 local ratesSwatch: Frame
 local ratesRows: { [string]: { Range: TextLabel, Names: TextLabel } } = {}
+local bar: Frame
 
 local gui: ScreenGui
 local controls: Frame
@@ -241,7 +245,7 @@ local function build()
 	board.Parent = gui.Parent -- a BillboardGui inside a ScreenGui never draws
 	timerLabel = label(board, "", C.CreamPaper)
 	timerLabel.Size = UDim2.new(1, 0, 0, 40)
-	local bar = Instance.new("Frame")
+	bar = Instance.new("Frame")
 	bar.Position = UDim2.fromOffset(10, 46)
 	bar.Size = UDim2.fromOffset(BAR_W, 22)
 	bar.BackgroundColor3 = C.InkPlum
@@ -249,14 +253,6 @@ local function build()
 	stroke(bar)
 	bar.ClipsDescendants = true
 	bar.Parent = board
-	for i, z in Config.Zones do
-		local band = Instance.new("Frame")
-		band.BorderSizePixel = 0
-		band.BackgroundColor3 = (Palette.Rarity :: any)[z.Rarity]
-		band.Position = UDim2.fromScale(drawn[i].Start, 0)
-		band.Size = UDim2.fromScale(drawn[i].Width, 1)
-		band.Parent = bar
-	end
 	marker = Instance.new("Frame")
 	marker.AnchorPoint = Vector2.new(0.5, 0.5)
 	marker.Position = UDim2.fromOffset(10, 57)
@@ -404,6 +400,46 @@ local function flyIn(drop: any, lid: any, seconds: any)
 	rig:destroy()
 end
 
+-- Jack-in-the-box pop: a coil shoots up out of the lid with the baby on top, overshoots,
+-- bobs, then fades. Everyone near sees it (D66).
+local function popOut(at: any, rarity: any)
+	if typeof(at) ~= "Vector3" or type(rarity) ~= "string" then
+		return
+	end
+	local colour = (Palette.Rarity :: any)[rarity] or C.CreamPaper
+	local folder = Instance.new("Folder")
+	folder.Name = "CratePop"
+	local function part(shape: Enum.PartType, size: Vector3, col: Color3): Part
+		local p = Instance.new("Part")
+		p.Shape = shape
+		p.Size = size
+		p.Color = col
+		p.Material = Enum.Material.SmoothPlastic
+		p.Anchored, p.CanCollide, p.CanQuery, p.CastShadow = true, false, false, false
+		p.Parent = folder
+		return p
+	end
+	local coil = part(Enum.PartType.Cylinder, Vector3.new(0.1, 1.2, 1.2), C.Butter)
+	local baby = part(Enum.PartType.Ball, Vector3.one * 2.6, colour)
+	folder.Parent = workspace
+	local up = CFrame.Angles(0, 0, math.pi / 2)
+	local t = 0
+	local life = 1.6
+	while t < life do
+		t += RunService.RenderStepped:Wait()
+		-- spring curve: shoot past 5 studs, settle back to it with a damped bob
+		local h = 5 * (1 - math.exp(-t * 7) * math.cos(t * 16))
+		coil.Size = Vector3.new(math.max(h, 0.1), 1.2, 1.2)
+		coil.CFrame = CFrame.new(at + Vector3.new(0, h / 2, 0)) * up
+		baby.CFrame = CFrame.new(at + Vector3.new(0, h + 1.3, 0))
+		if t > life - 0.4 then
+			local f = (t - (life - 0.4)) / 0.4
+			coil.Transparency, baby.Transparency = f, f
+		end
+	end
+	folder:Destroy()
+end
+
 local function stationPrompts(enabled: boolean)
 	local pods = workspace:FindFirstChild("Pods")
 	if pods == nil then
@@ -426,6 +462,23 @@ end
 -- fill the rates panel from this window's crate (the same roll the server makes)
 local function fillRates()
 	local crate = CrateLineup.get(CrateLineup.window(workspace:GetServerTimeNow()))
+	-- this crate's own bands on the bar
+	zones = crate.Zones
+	layoutBands()
+	for _, old in bar:GetChildren() do
+		if old.Name == "Band" then
+			old:Destroy()
+		end
+	end
+	for i, z in zones do
+		local band = Instance.new("Frame")
+		band.Name = "Band"
+		band.BorderSizePixel = 0
+		band.BackgroundColor3 = (Palette.Rarity :: any)[z.Rarity]
+		band.Position = UDim2.fromScale(drawn[i].Start, 0)
+		band.Size = UDim2.fromScale(drawn[i].Width, 1)
+		band.Parent = bar
+	end
 	ratesTitle.Text = crate.Name
 	ratesSwatch.BackgroundColor3 = LIDS[crate.Window % #LIDS + 1]
 	for _, z in Config.Zones do
@@ -466,6 +519,9 @@ function Crate.init()
 		task.spawn(flyIn, drop, lid, seconds)
 	end)
 	Net.on("CrateOpened", show)
+	Net.on("CratePopped", function(at, rarity)
+		task.spawn(popOut, at, rarity)
+	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed or not controls.Visible then
 			return
@@ -486,7 +542,16 @@ function Crate.start()
 		local near = body ~= nil
 			and root ~= nil
 			and (root.Position - body.Position).Magnitude <= RATES_RANGE
-		rates.Visible = near
+		-- once you start tapping, clear the screen: only the crate's own bar stays (D66)
+		local tapping = player:GetAttribute("CrateEndsAt") ~= nil
+		rates.Visible = near and not tapping
+		local pg = player:FindFirstChild("PlayerGui")
+		for _, name in { "TopBar", "Hud" } do
+			local other = pg and pg:FindFirstChild(name) :: ScreenGui?
+			if other then
+				other.Enabled = not tapping
+			end
+		end
 		-- the tap bar above the crate shows only up close too (D65)
 		for _, child in board:GetChildren() do
 			if child:IsA("GuiObject") then
@@ -517,7 +582,7 @@ function Crate.start()
 			zoneLabel.Text = "TOO FAST! CRACKING"
 			zoneLabel.TextColor3 = C.StampRed
 		else
-			local zone = Config.zoneAt(luck)
+			local zone = Config.zoneAt(luck, zones)
 			zoneLabel.Text = zone
 			zoneLabel.TextColor3 = (Palette.Rarity :: any)[zone]
 		end
