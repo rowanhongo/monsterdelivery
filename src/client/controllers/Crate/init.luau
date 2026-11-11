@@ -29,6 +29,37 @@ local OUT_SECONDS = 2.6 -- drop point back into the portal
 local ROLL_SECONDS = 0.7 -- the barrel roll right after letting go
 local FADE = 0.35
 local BAR_W = 220
+local MIN_SHOWN = 0.07 -- no band is DRAWN thinner than this share of the bar, so Mythic reads
+
+-- Where each band is drawn. The rules use the real widths (config/Crate.Zones); the bar stretches
+-- thin bands up to MIN_SHOWN and shrinks the rest to fit, and the marker is mapped band by band
+-- so it is always inside the band it is really in.
+local drawn: { { From: number, To: number, Start: number, Width: number } } = {}
+do
+	local total = 0
+	for i, z in Config.Zones do
+		local to = if Config.Zones[i + 1] then Config.Zones[i + 1].From else 1
+		local w = math.max(to - z.From, MIN_SHOWN)
+		drawn[i] = { From = z.From, To = to, Start = 0, Width = w }
+		total += w
+	end
+	local at = 0
+	for _, d in drawn do
+		d.Width /= total
+		d.Start = at
+		at += d.Width
+	end
+end
+
+local function onBar(luck: number): number
+	for _, d in drawn do
+		if luck < d.To or d == drawn[#drawn] then
+			local t = math.clamp((luck - d.From) / (d.To - d.From), 0, 1)
+			return d.Start + t * d.Width
+		end
+	end
+	return 1
+end
 
 local Crate = {}
 
@@ -145,12 +176,11 @@ local function build()
 	bar.ClipsDescendants = true
 	bar.Parent = board
 	for i, z in Config.Zones do
-		local nextFrom = if Config.Zones[i + 1] then Config.Zones[i + 1].From else 1
 		local band = Instance.new("Frame")
 		band.BorderSizePixel = 0
 		band.BackgroundColor3 = (Palette.Rarity :: any)[z.Rarity]
-		band.Position = UDim2.fromScale(z.From, 0)
-		band.Size = UDim2.fromScale(nextFrom - z.From, 1)
+		band.Position = UDim2.fromScale(drawn[i].Start, 0)
+		band.Size = UDim2.fromScale(drawn[i].Width, 1)
 		band.Parent = bar
 	end
 	marker = Instance.new("Frame")
@@ -368,7 +398,7 @@ function Crate.start()
 			timerLabel.Text = "TAP!"
 			timerLabel.TextColor3 = C.Butter
 		end
-		marker.Position = UDim2.fromOffset(10 + BAR_W * luck, 57)
+		marker.Position = UDim2.fromOffset(10 + BAR_W * onBar(luck), 57)
 		shownStrain += (((player:GetAttribute("CrateStrain") or 0) :: number) - shownStrain) * ease
 		local strain = shownStrain
 		strainFill.Size = UDim2.fromScale(strain, 1)

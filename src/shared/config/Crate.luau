@@ -41,7 +41,7 @@ Crate.Zones = {
 	{ From = 0.55, Rarity = "Rare" },
 	{ From = 0.75, Rarity = "Epic" },
 	{ From = 0.9, Rarity = "Legendary" },
-	{ From = 0.99, Rarity = "Mythic" },
+	{ From = 0.97, Rarity = "Mythic" },
 }
 
 -- The rotation: one crate per window, holding this many babies of each rarity.

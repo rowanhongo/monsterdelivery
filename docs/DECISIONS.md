@@ -876,3 +876,13 @@ in (a burst still costs you the rest of the timer, so pushing too hard stops you
 POP button, F key and CratePop remote are removed: the timer was never long enough to use them,
 so the crate opens when the timer ends or when it bursts. Bands: Common 0-55, Rare 55-75,
 Epic 75-90, Legendary 90-99, Mythic 99-100.
+
+## D62 — Legendary 90-97, Mythic 97-100; thin bands drawn wider (2026-11-11)
+
+Bands: Legendary 90-97, Mythic 97-100. The bar draws no band thinner than 7% of its width
+(others shrink to fit) and maps the marker band by band, so Mythic is easy to see while the
+rules still use the real widths.
+Odds (Roblox paid random items policy): crates got free by playing need no odds shown, but once
+a Robux lucky potion (or Tips bought with Robux) can change crate odds, the outcomes and odds
+must be shown before the purchase and update live while a boost is active; regions where
+PolicyService says paid random items are restricted must be blocked from those purchases.
