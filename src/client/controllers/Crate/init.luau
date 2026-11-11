@@ -8,7 +8,7 @@
 --   * while the crate is ready: above it, a timer and a bar in rarity bands with a marker (what
 --     you'd get right now); tap C (or the TAP button on touch) to wind; it opens when the
 --     timer ends or it bursts;
---   * the rates panel (D63): from the moment you whistle until the crate opens, the crate's
+--   * the rates panel (D63, D64): while you stand near your crate, the crate's
 --     name, each rarity's band on the bar and every baby inside it. Shown on EVERY crate,
 --     free or not, so boosted odds can slot in later (Roblox paid random items policy);
 --   * the result banner (CrateOpened).
@@ -33,6 +33,7 @@ local OUT_SECONDS = 2.6 -- drop point back into the portal
 local ROLL_SECONDS = 0.7 -- the barrel roll right after letting go
 local FADE = 0.35
 local BAR_W = 220
+local RATES_RANGE = 22 -- studs: the rates card shows only this close to your crate
 local MIN_SHOWN = 0.07 -- no band is DRAWN thinner than this share of the bar, so Mythic reads
 
 -- Where each band is drawn. The rules use the real widths (config/Crate.Zones); the bar stretches
@@ -444,10 +445,9 @@ end
 
 local function refresh()
 	local state = player:GetAttribute("CrateState")
-	if state ~= nil and not rates.Visible then
+	if state ~= nil then
 		fillRates()
 	end
-	rates.Visible = state ~= nil
 	controls.Visible = state == "ready"
 	stationPrompts(state == nil)
 	if state == "ready" then
@@ -479,6 +479,13 @@ end
 function Crate.start()
 	refresh()
 	RunService.RenderStepped:Connect(function(dt)
+		-- the rates card only while you stand near your crate
+		local body = if board.Enabled then board.Adornee :: BasePart? else nil
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		rates.Visible = body ~= nil
+			and root ~= nil
+			and (root.Position - body.Position).Magnitude <= RATES_RANGE
 		if not board.Enabled then
 			shownLuck, shownStrain = 0, 0
 			return

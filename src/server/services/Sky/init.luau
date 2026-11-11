@@ -40,6 +40,8 @@ end
 
 local Sky = {}
 
+local CLOUDS_ABOVE_Y = 1150 -- above the sky portal (y 980)
+
 function Sky.init()
 	for k, v in LOOK do
 		(Lighting :: any)[k] = v
@@ -73,12 +75,20 @@ function Sky.init()
 	if sky then
 		sky.SkyboxDn = sky.SkyboxUp
 	end
-	-- wispy light clouds overhead, so the sky above the Aviary is not empty (D53)
-	local clouds = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
-	clouds.Cover = 0.62
-	clouds.Density = 0.35
-	clouds.Color = Color3.new(1, 1, 1)
-	clouds.Parent = workspace.Terrain
+	-- the sky above the Aviary: a copy of the painted beam clouds below (workspace.clouds,
+	-- y 223), lifted above the portal, so the sky matches top and bottom (D64; replaces the
+	-- Roblox Terrain clouds of D53)
+	local old = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if old then
+		old:Destroy()
+	end
+	local below = workspace:FindFirstChild("clouds")
+	if below and below:IsA("Model") and workspace:FindFirstChild("cloudsAbove") == nil then
+		local above = below:Clone()
+		above.Name = "cloudsAbove"
+		above:PivotTo(below:GetPivot() + Vector3.new(0, CLOUDS_ABOVE_Y - below:GetPivot().Y, 0))
+		above.Parent = workspace
+	end
 	log:debug("applied")
 end
 

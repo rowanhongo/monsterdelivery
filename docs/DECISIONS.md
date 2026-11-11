@@ -901,3 +901,10 @@ the rates panel live with the player's true boosted odds while active, (3) gate 
 random path server-side on Policy.arePaidRandomItemsRestricted(player), which fails CLOSED
 (unknown = restricted); never trust the client. Re-read
 https://create.roblox.com/docs/production/monetization/paid-random-items before shipping.
+
+## D64 — Painted clouds above; rates only near your crate (2026-11-11)
+
+The Roblox Terrain clouds (D53) looked unlike ours: removed. The Sky service now copies the
+painted beam clouds below the Aviary (workspace.clouds, y 223) to y 1150, above the sky portal,
+so the sky matches above and below. The crate rates card shows only while you are within 22
+studs of your crate (not during the stork flight).
