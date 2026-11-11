@@ -41,6 +41,7 @@ end
 local Sky = {}
 
 local CLOUDS_ABOVE_Y = 1700 -- well above the sky portal (y 980) so it is never hidden
+local CLOUDS_SPREAD = 2 -- the painted cloud sheets are stretched this much wider
 
 function Sky.init()
 	for k, v in LOOK do
@@ -84,6 +85,16 @@ function Sky.init()
 	end
 	local below = workspace:FindFirstChild("clouds")
 	if below and below:IsA("Model") and workspace:FindFirstChild("cloudsAbove") == nil then
+		-- stretch the painted sheets wider in every direction (spread from the centre and
+		-- grow each sheet by the same factor), so the edge never shows from the islands
+		local centre = below:GetBoundingBox().Position
+		for _, part in below:GetDescendants() do
+			if part:IsA("BasePart") then
+				local off = part.Position - centre
+				part.Size = Vector3.new(part.Size.X * CLOUDS_SPREAD, part.Size.Y, part.Size.Z * CLOUDS_SPREAD)
+				part.Position = centre + Vector3.new(off.X * CLOUDS_SPREAD, off.Y, off.Z * CLOUDS_SPREAD)
+			end
+		end
 		local above = below:Clone()
 		above.Name = "cloudsAbove"
 		above:PivotTo(below:GetPivot() + Vector3.new(0, CLOUDS_ABOVE_Y - below:GetPivot().Y, 0))

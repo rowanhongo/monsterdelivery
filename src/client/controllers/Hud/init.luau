@@ -3,8 +3,8 @@
 --
 -- OWNS: The always-on HUD: the employee ID card. "MONSTER DELIVERY · EMPLOYEE" on a teal strip,
 --   your avatar headshot, your name, your Stars and your Tips (the player's "Stars" and "Tips"
---   attributes). Bottom-left on PC; top-left under Roblox's buttons on touch screens, where
---   the bottom-left belongs to the thumbstick. A placeholder for a better card later.
+--   attributes). Bottom-left on PC; on touch screens a smaller card at the left edge,
+--   middle height, because the top belongs to Roblox's buttons and the bottom-left to the stick. A placeholder for a better card later.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -59,7 +59,13 @@ function Hud.start()
 	card.Name = "IdCard"
 	card.Size = UDim2.fromOffset(270, 104)
 	if UserInputService.TouchEnabled then
-		card.Position = UDim2.fromOffset(16, 72)
+		-- phones: a smaller card on the left edge, middle height (where Grow a Garden and
+		-- Pet Simulator keep currency), clear of the top buttons and the thumbstick
+		card.AnchorPoint = Vector2.new(0, 0.5)
+		card.Position = UDim2.new(0, 12, 0.42, 0)
+		local small = Instance.new("UIScale")
+		small.Scale = 0.72
+		small.Parent = card
 	else
 		card.AnchorPoint = Vector2.new(0, 1)
 		card.Position = UDim2.new(0, 16, 1, -16)

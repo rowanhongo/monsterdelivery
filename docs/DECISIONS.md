@@ -948,3 +948,9 @@ are scaled to match. Target as modelled: a skilled free player earns ~1.4M in 5 
 whale (2x Tips pass, Delivery Club, luck) ~4.7M. Islands stay near-equal side-grades as
 already built; the x4-per-island option was rejected (30,000x whale/casual gap by 6 months
 in the model).
+
+## D68 — Phone layout pass, FPS/ping readout, wider clouds (2026-11-11)
+- Top row reads HOME / CRATE RESTOCK / DEPLOY plus a testing FPS + ping tag; it centres in the free space beside Roblox's buttons (GuiService.TopbarInset) and scales to fit.
+- No permanent touch buttons (Burp, gear 1/2, E removed from touch; keyboard keeps them). Phones only get context buttons when usable: the crate TAP button (now a centred 104 px circle) and Roblox prompts.
+- ID card on phones: 0.72 scale, left edge at middle height.
+- The painted cloud sheets (below and the copy above) are stretched 2x wider from their centre (Sky, CLOUDS_SPREAD).

@@ -145,23 +145,24 @@ local function build()
 	-- TAP button (touch) or the C hint (keyboard) while the crate is ready
 	controls = Instance.new("Frame")
 	controls.BackgroundTransparency = 1
-	controls.AnchorPoint = Vector2.new(1, 1)
-	controls.Position = UDim2.new(1, -30, 1, -30)
-	controls.Size = UDim2.fromOffset(150, 170)
+	controls.AnchorPoint = Vector2.new(0.5, 1)
+	controls.Position = UDim2.new(0.5, 0, 1, -28) -- bottom centre, clear of the stick and jump
+	controls.Size = UDim2.fromOffset(300, 120)
 	controls.Visible = false
 	controls.Parent = gui
 	if UserInputService.TouchEnabled then
 		local tb = button(controls, "TAP!", C.Butter)
-		tb.AnchorPoint = Vector2.new(1, 1)
-		tb.Position = UDim2.fromScale(1, 1)
-		tb.Size = UDim2.fromOffset(150, 90)
+		tb.AnchorPoint = Vector2.new(0.5, 1)
+		tb.Position = UDim2.fromScale(0.5, 1)
+		tb.Size = UDim2.fromOffset(104, 104)
+		local round = tb:FindFirstChildOfClass("UICorner") :: UICorner
+		round.CornerRadius = UDim.new(0.5, 0) -- a circle
 		tb.Activated:Connect(tap)
 	else
 		local hint = label(controls, "Tap C to wind", C.CreamPaper)
-		hint.AnchorPoint = Vector2.new(1, 1)
-		hint.Position = UDim2.fromScale(1, 1)
+		hint.AnchorPoint = Vector2.new(0.5, 1)
+		hint.Position = UDim2.fromScale(0.5, 1)
 		hint.Size = UDim2.fromOffset(300, 30)
-		hint.TextXAlignment = Enum.TextXAlignment.Right
 	end
 
 	-- the rates panel: cream card, plum outline, one row per rarity from the top band down

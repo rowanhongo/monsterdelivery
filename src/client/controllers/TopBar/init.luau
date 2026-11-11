@@ -7,6 +7,7 @@
 --   Roblox's auto-translation keeps them readable. A UIScale shrinks the row on small screens.
 
 local Players = game:GetService("Players")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -17,7 +18,7 @@ local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local player = Players.LocalPlayer
 local C = Palette.Core
 
-local ROW_W = 470 -- design width; UIScale fits it to the screen
+local ROW_W = 536 -- design width; UIScale fits it into the free top-bar space
 local H = 42
 
 local TopBar = {}
@@ -63,8 +64,7 @@ function TopBar.init()
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
-	row.AnchorPoint = Vector2.new(0.5, 0)
-	row.Position = UDim2.new(0.5, 0, 0, 14)
+	row.AnchorPoint = Vector2.new(0.5, 0.5)
 	row.Size = UDim2.fromOffset(ROW_W, H + 6)
 	row.Parent = gui
 	local scale = Instance.new("UIScale")
@@ -84,7 +84,7 @@ function TopBar.init()
 	-- the next-crate countdown: a cream ticket between the two signs
 	local ticket = Instance.new("Frame")
 	ticket.LayoutOrder = 2
-	ticket.Size = UDim2.fromOffset(190, H)
+	ticket.Size = UDim2.fromOffset(170, H)
 	ticket.BackgroundColor3 = C.CreamPaper
 	edge(ticket, 6, 3)
 	ticket.Parent = row
@@ -94,7 +94,7 @@ function TopBar.init()
 	cap.Size = UDim2.new(1, 0, 0, 13)
 	cap.Font = Enum.Font.FredokaOne
 	cap.TextScaled = true
-	cap.Text = "NEXT CRATE"
+	cap.Text = "CRATE RESTOCK"
 	cap.TextColor3 = C.MutedPlum
 	cap.Parent = ticket
 	local clock = Instance.new("TextLabel")
@@ -110,12 +110,53 @@ function TopBar.init()
 		Net.fire("GoDeploy")
 	end)
 
+	-- testing readout: FPS and ping, a small plum tag after DEPLOY
+	local stats = Instance.new("TextLabel")
+	stats.LayoutOrder = 4
+	stats.Size = UDim2.fromOffset(78, H)
+	stats.BackgroundColor3 = C.InkPlum
+	stats.BackgroundTransparency = 0.2
+	stats.Font = Enum.Font.FredokaOne
+	stats.TextScaled = true
+	stats.TextColor3 = C.CreamPaper
+	edge(stats, 6, 2)
+	local sp = Instance.new("UIPadding")
+	sp.PaddingTop, sp.PaddingBottom = UDim.new(0, 5), UDim.new(0, 5)
+	sp.PaddingLeft, sp.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
+	sp.Parent = stats
+	stats.Parent = row
+
+	-- sit in the space Roblox leaves free beside its own buttons (TopbarInset), centred
+	-- there and scaled to fit, so phones never overlap the menu buttons
 	local function fit()
 		local view = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.clamp((view.X - 24) / ROW_W, 0.6, 1)
+		local inset = GuiService.TopbarInset
+		local left, right = inset.Min.X, inset.Max.X
+		if right - left < 100 then
+			left, right = 0, view.X
+		end
+		local free = right - left - 16
+		scale.Scale = math.clamp(free / ROW_W, 0.45, 1)
+		local y = math.max(inset.Max.Y, 0) / 2
+		if y < (H + 6) * scale.Scale / 2 + 6 then
+			y = (H + 6) * scale.Scale / 2 + 8
+		end
+		row.Position = UDim2.fromOffset((left + right) / 2, y)
 	end
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 	fit()
+
+	local frames, since = 0, os.clock()
+	RunService.RenderStepped:Connect(function()
+		frames += 1
+		local now = os.clock()
+		if now - since >= 0.5 then
+			local ping = math.floor(player:GetNetworkPing() * 1000 + 0.5)
+			stats.Text = string.format("%d FPS\n%d ms", math.floor(frames / (now - since) + 0.5), ping)
+			frames, since = 0, now
+		end
+	end)
 
 	local shown = -1
 	RunService.Heartbeat:Connect(function()

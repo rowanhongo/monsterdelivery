@@ -12,7 +12,8 @@
 -- Walking and jumping are NOT here: they use Roblox's default character controls (walk
 -- speed is set by the server from shared/config/Tuning).
 --
--- Touch positions are placeholders until checked on a real phone.
+-- No on-screen buttons for now (user, D68): phones get only context buttons that appear when
+-- usable (the crate TAP button, Roblox prompts). Burp and gear return with a touch layout.
 
 local Definitions = {}
 
@@ -41,7 +42,6 @@ Definitions.Actions = {
 		Type = Enum.InputActionType.Bool,
 		Keyboard = Enum.KeyCode.E,
 		Gamepad = Enum.KeyCode.ButtonX,
-		Touch = { Label = "E", OffsetX = 170, OffsetY = 90, Size = 70 },
 	},
 	-- The BURP button: tap inside the 1.5 s window when TUNG ambushes; mash it at a
 	-- barricade (5 burps).
@@ -50,7 +50,6 @@ Definitions.Actions = {
 		Type = Enum.InputActionType.Bool,
 		Keyboard = Enum.KeyCode.Q,
 		Gamepad = Enum.KeyCode.ButtonY,
-		Touch = { Label = "BURP", OffsetX = 120, OffsetY = 190, Size = 80 },
 	},
 	-- Job gear: two carried items, single use.
 	{
@@ -58,14 +57,12 @@ Definitions.Actions = {
 		Type = Enum.InputActionType.Bool,
 		Keyboard = Enum.KeyCode.One,
 		Gamepad = Enum.KeyCode.DPadLeft,
-		Touch = { Label = "1", OffsetX = 250, OffsetY = 170, Size = 56 },
 	},
 	{
 		Name = "UseGear2",
 		Type = Enum.InputActionType.Bool,
 		Keyboard = Enum.KeyCode.Two,
 		Gamepad = Enum.KeyCode.DPadRight,
-		Touch = { Label = "2", OffsetX = 250, OffsetY = 240, Size = 56 },
 	},
 } :: { ActionDefinition }
 
