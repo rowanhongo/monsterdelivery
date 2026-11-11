@@ -908,3 +908,19 @@ The Roblox Terrain clouds (D53) looked unlike ours: removed. The Sky service now
 painted beam clouds below the Aviary (workspace.clouds, y 223) to y 1150, above the sky portal,
 so the sky matches above and below. The crate rates card shows only while you are within 22
 studs of your crate (not during the stork flight).
+
+## D65 — HOME button, clouds clear of the portal, tap bar only near the crate (2026-11-11)
+
+A sign-style top bar (Grow a Garden's SEEDS / GARDEN / SELL shape, our colours): HOME warps you
+to your pod's entrance (GoHome; server-side, 2 s cooldown, not during a route run). Short single
+words so Roblox's auto-translation keeps them readable. The mission-room button joins this row
+once its room is chosen. The painted clouds above moved from y 1150 to y 1700 so they never
+cover the portal. The tap bar above the crate shows only within 22 studs, like the rates card.
+
+Design notes recorded, not built:
+- Server luck boost copied from Throw Food for Animals: server-wide, 15 minutes, 2x / 4x / 8x
+  / 16x for 19 / 39 / 79 / 159 Robux; also buyable with Tips at a steep price. No pity meter.
+  It is a paid random item: before it ships, the D63 standing rule applies in full (explain
+  before purchase, show boosted odds live, block restricted regions server-side).
+- Gifting babies to friends: yes, like Grow a Garden. Policy: players in regions where paid
+  random items are restricted must not trade or receive babies that came from paid luck.

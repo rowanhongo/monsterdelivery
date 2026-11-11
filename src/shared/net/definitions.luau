@@ -66,6 +66,8 @@ local remotes: { [string]: Kind } = {
 	-- Crib (D54): server -> owner `CribOffer(baby: table)` when they click a baby; client -> server
 	-- `CribDeliver(id)` to pick it up or `CribSend(id)` to pay Baby Inc to take it.
 	CribOffer = "Event",
+	-- Top bar (D65): client -> server `GoHome()` to warp to your pod.
+	GoHome = "Event",
 	CribDeliver = "Event",
 	CribSend = "Event",
 	Dizzy = "Event",

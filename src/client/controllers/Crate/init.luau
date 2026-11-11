@@ -33,7 +33,7 @@ local OUT_SECONDS = 2.6 -- drop point back into the portal
 local ROLL_SECONDS = 0.7 -- the barrel roll right after letting go
 local FADE = 0.35
 local BAR_W = 220
-local RATES_RANGE = 22 -- studs: the rates card shows only this close to your crate
+local RATES_RANGE = 22 -- studs: the rates card and tap bar show only this close to your crate
 local MIN_SHOWN = 0.07 -- no band is DRAWN thinner than this share of the bar, so Mythic reads
 
 -- Where each band is drawn. The rules use the real widths (config/Crate.Zones); the bar stretches
@@ -483,9 +483,16 @@ function Crate.start()
 		local body = if board.Enabled then board.Adornee :: BasePart? else nil
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		rates.Visible = body ~= nil
+		local near = body ~= nil
 			and root ~= nil
 			and (root.Position - body.Position).Magnitude <= RATES_RANGE
+		rates.Visible = near
+		-- the tap bar above the crate shows only up close too (D65)
+		for _, child in board:GetChildren() do
+			if child:IsA("GuiObject") then
+				child.Visible = near
+			end
+		end
 		if not board.Enabled then
 			shownLuck, shownStrain = 0, 0
 			return

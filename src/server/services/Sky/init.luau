@@ -40,7 +40,7 @@ end
 
 local Sky = {}
 
-local CLOUDS_ABOVE_Y = 1150 -- above the sky portal (y 980)
+local CLOUDS_ABOVE_Y = 1700 -- well above the sky portal (y 980) so it is never hidden
 
 function Sky.init()
 	for k, v in LOOK do
