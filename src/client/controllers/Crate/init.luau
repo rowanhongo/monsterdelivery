@@ -8,6 +8,9 @@
 --   * while the crate is ready: above it, a timer and a bar in rarity bands with a marker (what
 --     you'd get right now); tap C (or the TAP button on touch) to wind; it opens when the
 --     timer ends or it bursts;
+--   * the rates panel (D63): from the moment you whistle until the crate opens, the crate's
+--     name, each rarity's band on the bar and every baby inside it. Shown on EVERY crate,
+--     free or not, so boosted odds can slot in later (Roblox paid random items policy);
 --   * the result banner (CrateOpened).
 --   The server decides everything; this only sends taps and draws.
 
@@ -17,6 +20,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.config.Crate)
+local CrateLineup = require(ReplicatedStorage.Shared.util.CrateLineup)
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
@@ -62,6 +66,12 @@ local function onBar(luck: number): number
 end
 
 local Crate = {}
+
+local LIDS = { C.StampRed, C.PostboxTeal, C.Butter } -- same order as the server's crate lids
+local rates: Frame
+local ratesTitle: TextLabel
+local ratesSwatch: Frame
+local ratesRows: { [string]: { Range: TextLabel, Names: TextLabel } } = {}
 
 local gui: ScreenGui
 local controls: Frame
@@ -148,6 +158,69 @@ local function build()
 		hint.Size = UDim2.fromOffset(300, 30)
 		hint.TextXAlignment = Enum.TextXAlignment.Right
 	end
+
+	-- the rates panel: cream card, plum outline, one row per rarity from the top band down
+	rates = Instance.new("Frame")
+	rates.Name = "Rates"
+	rates.AnchorPoint = Vector2.new(1, 0.5)
+	rates.Position = UDim2.new(1, -24, 0.45, 0) -- right side: the Tips counter is on the left
+	rates.Size = UDim2.fromOffset(300, 64 + #Config.Zones * 50 + 34)
+	rates.BackgroundColor3 = C.CreamPaper
+	rates.Visible = false
+	corner(rates, 18)
+	stroke(rates)
+	rates.Parent = gui
+	ratesSwatch = Instance.new("Frame")
+	ratesSwatch.Position = UDim2.fromOffset(16, 14)
+	ratesSwatch.Size = UDim2.fromOffset(34, 34)
+	corner(ratesSwatch, 8)
+	stroke(ratesSwatch)
+	ratesSwatch.Parent = rates
+	ratesTitle = label(rates, "", C.InkPlum)
+	ratesTitle.TextStrokeTransparency = 1
+	ratesTitle.Position = UDim2.fromOffset(60, 12)
+	ratesTitle.Size = UDim2.new(1, -76, 0, 38)
+	ratesTitle.TextXAlignment = Enum.TextXAlignment.Left
+	for i = #Config.Zones, 1, -1 do
+		local z = Config.Zones[i]
+		local row = Instance.new("Frame")
+		row.BackgroundColor3 = C.PaperShade
+		row.Position = UDim2.fromOffset(12, 60 + (#Config.Zones - i) * 50)
+		row.Size = UDim2.new(1, -24, 0, 44)
+		corner(row, 12)
+		row.Parent = rates
+		local pill = Instance.new("TextLabel")
+		pill.BackgroundColor3 = (Palette.Rarity :: any)[z.Rarity]
+		pill.Position = UDim2.fromOffset(6, 6)
+		pill.Size = UDim2.fromOffset(98, 32)
+		pill.Font = Enum.Font.FredokaOne
+		pill.TextScaled = true
+		pill.Text = z.Rarity
+		pill.TextColor3 = C.InkPlum
+		corner(pill, 10)
+		stroke(pill)
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+		pad.Parent = pill
+		pill.Parent = row
+		local range = label(row, "", C.InkPlum)
+		range.TextStrokeTransparency = 1
+		range.Position = UDim2.fromOffset(112, 3)
+		range.Size = UDim2.new(1, -118, 0, 20)
+		range.TextXAlignment = Enum.TextXAlignment.Left
+		local names = label(row, "", C.MutedPlum)
+		names.TextStrokeTransparency = 1
+		names.Font = Enum.Font.GothamMedium
+		names.Position = UDim2.fromOffset(112, 23)
+		names.Size = UDim2.new(1, -118, 0, 17)
+		names.TextXAlignment = Enum.TextXAlignment.Left
+		ratesRows[z.Rarity] = { Range = range, Names = names }
+	end
+	local foot = label(rates, "Your band on the bar = your rarity", C.MutedPlum)
+	foot.TextStrokeTransparency = 1
+	foot.Position = UDim2.new(0, 16, 1, -30)
+	foot.Size = UDim2.new(1, -32, 0, 20)
 
 	banner = label(gui, "", C.CreamPaper)
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -349,8 +422,32 @@ local function myCrate(): BasePart?
 	return crate and crate:FindFirstChild("Body") :: BasePart?
 end
 
+-- fill the rates panel from this window's crate (the same roll the server makes)
+local function fillRates()
+	local crate = CrateLineup.get(CrateLineup.window(workspace:GetServerTimeNow()))
+	ratesTitle.Text = crate.Name
+	ratesSwatch.BackgroundColor3 = LIDS[crate.Window % #LIDS + 1]
+	for _, z in Config.Zones do
+		local row = ratesRows[z.Rarity]
+		local babies = crate.Mix[z.Rarity] or {}
+		local list = {}
+		for _, sp in babies do
+			table.insert(list, sp.Name)
+		end
+		row.Range.Text = if #babies > 1
+			then string.format("1 in %d each", #babies)
+			elseif #babies == 1 then "1 in 1"
+			else "none"
+		row.Names.Text = table.concat(list, ", ")
+	end
+end
+
 local function refresh()
 	local state = player:GetAttribute("CrateState")
+	if state ~= nil and not rates.Visible then
+		fillRates()
+	end
+	rates.Visible = state ~= nil
 	controls.Visible = state == "ready"
 	stationPrompts(state == nil)
 	if state == "ready" then

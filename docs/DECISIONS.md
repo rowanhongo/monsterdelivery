@@ -886,3 +886,18 @@ Odds (Roblox paid random items policy): crates got free by playing need no odds 
 a Robux lucky potion (or Tips bought with Robux) can change crate odds, the outcomes and odds
 must be shown before the purchase and update live while a boost is active; regions where
 PolicyService says paid random items are restricted must be blocked from those purchases.
+
+## D63 — Rates panel on every crate; paid random items rule (BIG NOTE) (2026-11-11)
+
+From the whistle until the crate opens, a cream rates card (right side) shows the crate's name
+and lid colour, and one row per rarity (Mythic at top): the rarity pill in its colour and the
+babies of that rarity inside the crate as "1 in N each" (no percentages, by choice). Footer:
+"Your band on the bar = your rarity". Shown on EVERY crate, free ones included.
+
+STANDING RULE (user, BIG NOTE): never risk the game being taken down over Roblox's paid random
+items policy. Before ANY Robux luck item (lucky potions), Robux-bought Tips spent on random
+things, or anything that changes crate odds ships: (1) explain it before purchase, (2) update
+the rates panel live with the player's true boosted odds while active, (3) gate every paid
+random path server-side on Policy.arePaidRandomItemsRestricted(player), which fails CLOSED
+(unknown = restricted); never trust the client. Re-read
+https://create.roblox.com/docs/production/monetization/paid-random-items before shipping.
