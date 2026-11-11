@@ -91,8 +91,13 @@ function Sky.init()
 		for _, part in below:GetDescendants() do
 			if part:IsA("BasePart") then
 				local off = part.Position - centre
-				part.Size = Vector3.new(part.Size.X * CLOUDS_SPREAD, part.Size.Y, part.Size.Z * CLOUDS_SPREAD)
-				part.Position = centre + Vector3.new(off.X * CLOUDS_SPREAD, off.Y, off.Z * CLOUDS_SPREAD)
+				part.Size = Vector3.new(
+					part.Size.X * CLOUDS_SPREAD,
+					part.Size.Y,
+					part.Size.Z * CLOUDS_SPREAD
+				)
+				part.Position = centre
+					+ Vector3.new(off.X * CLOUDS_SPREAD, off.Y, off.Z * CLOUDS_SPREAD)
 			end
 		end
 		local above = below:Clone()

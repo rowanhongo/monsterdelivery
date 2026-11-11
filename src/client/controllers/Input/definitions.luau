@@ -12,8 +12,8 @@
 -- Walking and jumping are NOT here: they use Roblox's default character controls (walk
 -- speed is set by the server from shared/config/Tuning).
 --
--- On-screen buttons (D68, D71): only FLY for now; phones otherwise get context buttons that
--- appear when usable (Roblox prompts). Burp and gear return with a touch layout.
+-- No on-screen buttons for now (D68): phones get only context buttons that appear when
+-- usable (Roblox prompts). Burp and gear return with a touch layout.
 
 local Definitions = {}
 
@@ -48,16 +48,8 @@ Definitions.Actions = {
 	{
 		Name = "Burp",
 		Type = Enum.InputActionType.Bool,
-		Keyboard = Enum.KeyCode.F, -- was Q; Q is Fly now (D71)
-		Gamepad = Enum.KeyCode.ButtonY,
-	},
-	-- Stork flight test (D71): take off and hover in place / land again.
-	{
-		Name = "Fly",
-		Type = Enum.InputActionType.Bool,
 		Keyboard = Enum.KeyCode.Q,
-		Gamepad = Enum.KeyCode.ButtonR1,
-		Touch = { Label = "FLY", OffsetX = 95, OffsetY = 190, Size = 76 },
+		Gamepad = Enum.KeyCode.ButtonY,
 	},
 	-- Job gear: two carried items, single use.
 	{

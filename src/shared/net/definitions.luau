@@ -75,9 +75,6 @@ local remotes: { [string]: Kind } = {
 	CribDeliver = "Event",
 	CribSend = "Event",
 	Dizzy = "Event",
-	-- Stork players (D72): client -> server `StorkFly(on: boolean)`; the server mirrors it to the
-	-- player's "Flying" attribute so every client plays that stork's Fly clip.
-	StorkFly = "Event",
 }
 Definitions.Remotes = remotes
 

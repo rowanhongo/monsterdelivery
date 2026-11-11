@@ -981,3 +981,8 @@ in the model).
 - Camera back to Roblox's default (D71's zoom/offset removed).
 - Walk speed 21 -> 42 (Tuning). Flight cap stays 63 (what was tested). Route times shrink with faster walking; earnings are capped by basket stock, so no payout change.
 - Walk clip wing rotations x2.2 (StorkRig WALK_WING_SWING).
+
+## D73 — Stork players scrapped; busy aviary of NPC storks (2026-11-11)
+- Players stay as their avatars (user: "people being the storks is a bad idea"). Removed StorkPlayer, services/Stork, the StorkFly remote and the Fly action; Burp is back on Q. Walk speed stays 42 (D72) unless the user says otherwise.
+- controllers/AviaryStorks: 7 client-drawn worker storks walk the HQ's 4 floors (spots found by raycasting each floor), visit the Boss's desk to "talk", and ride the tube between floors.
+- Baskets still read as gambling to the user; a non-random way to get babies is being pitched (D74 pending).
