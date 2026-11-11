@@ -5,10 +5,13 @@
 --   item at a time; everyone sees it. Greybox items are spheres in the baby's colour.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BabyLook = require(ReplicatedStorage.Shared.util.BabyLook)
 
 local Carry = {}
 
-local held: { [Player]: BasePart } = {}
+local held: { [Player]: Instance } = {}
 
 function Carry.hold(player: Player, name: string, color: Color3, size: number)
 	Carry.drop(player)
@@ -31,6 +34,37 @@ function Carry.hold(player: Player, name: string, color: Color3, size: number)
 	weld.Parent = ball
 	ball.Parent = character
 	held[player] = ball
+end
+
+-- a workshop baby (D74): the baby the player built, held above their head
+function Carry.holdLook(player: Player, look: any, crown: boolean?)
+	Carry.drop(player)
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head") :: BasePart?
+	if head == nil then
+		return
+	end
+	local m = BabyLook.build(look)
+	m.Name = "Carried_Baby"
+	if crown then -- the Server Request winner's baby
+		local c = Instance.new("Part")
+		c.Name = "Crown"
+		c.Shape = Enum.PartType.Cylinder
+		c.Size = Vector3.new(0.9, 1.6, 1.6)
+		c.CFrame = CFrame.new(0, 2.6, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		c.Color = Color3.fromRGB(242, 193, 78)
+		c.Material = Enum.Material.SmoothPlastic
+		c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.Massless =
+			true, false, false, false, true
+		c.Parent = m
+	end
+	m:PivotTo(head.CFrame * CFrame.new(0, 2.8, 0))
+	BabyLook.weld(m)
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = head, m.PrimaryPart
+	weld.Parent = m
+	m.Parent = character
+	held[player] = m
 end
 
 function Carry.drop(player: Player)

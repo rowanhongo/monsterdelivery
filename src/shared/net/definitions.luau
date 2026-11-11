@@ -56,24 +56,29 @@ local remotes: { [string]: Kind } = {
 	-- Vfx cues, server -> all clients: `Confetti(position: Vector3)` on a hatch or a delivery;
 	-- `Dizzy(player: Player, seconds: number)` draws stars round that player's head.
 	Confetti = "Event",
-	-- Baskets (D69; code says "crate"): client -> server `CrateBuy(tierId)` to buy from the restock
-	-- shop; server -> owner `CrateIncoming(drop: Vector3, seconds)` so the owner's
-	-- client flies the two storks in (the rarity is revealed after landing, D70); server -> owner (or all, for a Mythic
-	-- shout) `CrateOpened(result)` with Rarity/Name/Variant, or Message = why a buy was refused.
-	CrateIncoming = "Event",
-	CrateBuy = "Event",
-	CrateOpened = "Event",
-	-- server -> all `CratePopped(at: Vector3, rarity: string)`: the baby springs out (D66).
-	CratePopped = "Event",
-	-- Crib (D54): server -> owner `CribOffer(baby: table)` when they click a baby; client -> server
-	-- `CribDeliver(id)` to pick it up or `CribSend(id)` to pay Baby Inc to take it.
-	CribOffer = "Event",
+	-- Baby Workshop (D74): server -> owner `WorkshopOpen(request, opts?)` at the bench (opts.Event
+	-- = the Server Request build, opts.Ends = server time); client -> server `WorkshopBuild(look)`;
+	-- server -> owner `WorkshopResult({Stars, Tips, Event})`; server -> owner `Notice(text)`.
+	WorkshopOpen = "Event",
+	WorkshopBuild = "Event",
+	WorkshopResult = "Event",
+	Notice = "Event",
+	-- Stork drop (D75): server -> all `StorkDrop({UserId, Look, At, Lands})` (two storks fly the
+	-- built baby to the pod and set it down at server time Lands); server -> owner
+	-- `BabyLanded(at | nil)`; client -> server `WorkshopPickup()` near the baby.
+	StorkDrop = "Event",
+	BabyLanded = "Event",
+	WorkshopPickup = "Event",
+	-- Server Request event (D74): server -> all `ServerRequest(phase, payload)` with phase
+	-- "Join" | "Build" | "Vote" | "Race" | "Results" | "Idle"; client -> server `RequestJoin()`
+	-- in the Join phase and `RequestVote(userId)` in the Vote phase.
+	ServerRequest = "Event",
+	RequestJoin = "Event",
+	RequestVote = "Event",
 	-- Top bar (D65): client -> server `GoHome()` to warp to your pod.
 	GoHome = "Event",
 	-- Top bar (D66): client -> server `GoDeploy()` to warp to the Route Board room (Floor 1).
 	GoDeploy = "Event",
-	CribDeliver = "Event",
-	CribSend = "Event",
 	Dizzy = "Event",
 }
 Definitions.Remotes = remotes

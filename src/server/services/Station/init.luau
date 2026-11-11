@@ -2,7 +2,7 @@
 -- Station  (server service)  GREYBOX (D28)
 --
 -- OWNS: The 12 Cloud Pods docked around Floor 2 and who owns which. A pod is a cloud deck
---   with a bridge to the HQ shelf, an incubator at the back, a crib on the left, a spawn pad
+--   with a bridge to the HQ shelf, the Baby Workshop bench on the left (D74), a spawn pad
 --   by the entrance and a Station Board with the owner's name. Players spawn in their pod and
 --   the stork brings them home to it (Station.sendHome).
 --   Built from parts in the final colours; the real pods replace the builder, not the API.
@@ -26,8 +26,7 @@ export type Pod = {
 	Folder: Folder,
 	Frame: CFrame, -- pod centre on the deck surface, -Z looking at the HQ
 	Spawn: CFrame,
-	CrateSpot: BasePart, -- where the stork drops the crate (D50)
-	Crib: BasePart,
+	Bench: BasePart, -- the Baby Workshop counter (D74)
 	Board: BasePart,
 }
 
@@ -228,66 +227,25 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 			{ CanCollide = false }
 		)
 	end
-	-- crate spot (invisible), the red whistle zone in front of it, and the crib (D50, D51)
-	local incCf = frame * CFrame.new(0, 0, half - 9)
-	local crateSpot = Greybox.part(
+	-- the Baby Workshop bench (D74): a walnut counter with a cream top, a sign above it and
+	-- the "Build a baby" prompt. Babies go straight from here into your arms.
+	local benchCf = frame * CFrame.new(-half + 9, 0, 4) * CFrame.Angles(0, math.rad(-90), 0)
+	Greybox.part(f, "BenchBody", benchCf * CFrame.new(0, 1.6, 0), Vector3.new(10, 3.2, 4), C.Walnut)
+	local bench = Greybox.part(
 		f,
-		"CrateSpot",
-		incCf * CFrame.new(0, 4, 0),
-		Vector3.new(6, 6, 6),
-		C.CreamPaper,
-		{
-			Transparency = 1,
-			CanCollide = false,
-		}
-	)
-	local cribCf = frame * CFrame.new(-half + 9, 0, 4)
-	-- a simple crib: walnut frame on four legs, cream mattress, rails round the top
-	Greybox.part(f, "CribBase", cribCf * CFrame.new(0, 2.3, 0), Vector3.new(8, 0.6, 12), C.Walnut)
-	Greybox.part(
-		f,
-		"CribMattress",
-		cribCf * CFrame.new(0, 3.1, 0),
-		Vector3.new(7.2, 1, 11.2),
+		"Bench",
+		benchCf * CFrame.new(0, 3.35, 0),
+		Vector3.new(10.4, 0.3, 4.4),
 		C.CreamPaper
 	)
-	for _, x in { -3.7, 3.7 } do
-		for _, z in { -5.7, 5.7 } do
-			Greybox.part(
-				f,
-				"CribPost",
-				cribCf * CFrame.new(x, 3.1, z),
-				Vector3.new(0.6, 6, 0.6),
-				C.Walnut
-			)
-		end
-		Greybox.part(
-			f,
-			"CribRail",
-			cribCf * CFrame.new(x, 5.6, 0),
-			Vector3.new(0.4, 0.4, 10.8),
-			ACCENT
-		)
-	end
-	for _, z in { -5.7, 5.7 } do
-		Greybox.part(
-			f,
-			"CribRail",
-			cribCf * CFrame.new(0, 5.6, z),
-			Vector3.new(6.8, 0.4, 0.4),
-			ACCENT
-		)
-	end
-	local crib = Greybox.part(
+	Greybox.sign(
 		f,
-		"Crib",
-		cribCf * CFrame.new(0, 4.5, 0),
-		Vector3.new(8, 2, 12),
-		C.CreamPaper,
-		{
-			Transparency = 1,
-			CanCollide = false,
-		}
+		"BenchSign",
+		benchCf * CFrame.new(0, 8, 1.5),
+		Vector2.new(10, 2.4),
+		"BABY WORKSHOP",
+		ACCENT,
+		C.InkPlum
 	)
 	-- Station Board at the entrance
 	local spawnCf = frame * CFrame.new(0, 0, -half + 10)
@@ -353,8 +311,7 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 		Folder = f,
 		Frame = frame,
 		Spawn = spawnCf * CFrame.new(0, 3.5, 0), -- facing the HQ
-		CrateSpot = crateSpot,
-		Crib = crib,
+		Bench = bench,
 		Board = board,
 	}
 end

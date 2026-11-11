@@ -1,11 +1,11 @@
 --!strict
 -- Session  (server service)  GREYBOX (D28)
 --
--- OWNS: One player's loop state for this server visit: Tips, the crib, the baby being carried, and the chosen house.
+-- OWNS: One player's loop state for this server visit: Tips, the baby being carried, and the chosen house.
 --   Not saved yet: the Data service takes this over when the loop is final. Other services
 --   read and change it only through this API, so the swap is one module.
 --
---   Replicated to the owner as attributes: Tips.
+--   Replicated to the owner as attributes: Tips, Stars (workshop stars, D75).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,11 +22,13 @@ export type Baby = {
 	Rarity: string,
 	Tips: number,
 	Color: Color3,
-	Ball: Part?,
+	Look: any?, -- the workshop look (D74)
+	Stars: number?,
+	OnDelivered: ((player: Player) -> ())?, -- the Server Request race (D74)
 }
 export type State = {
 	Tips: number,
-	Crib: { Baby },
+	Stars: number,
 	Carrying: Baby?,
 	House: number?,
 	Pod: number?,
@@ -37,9 +39,10 @@ local Session = {}
 local states: { [Player]: State } = {}
 
 local function create(player: Player): State
-	local s: State = { Tips = 0, Crib = {} }
+	local s: State = { Tips = 0, Stars = 0 }
 	states[player] = s
 	player:SetAttribute("Tips", 0)
+	player:SetAttribute("Stars", 0)
 	log:debug("session", { player = player.UserId })
 	return s
 end
@@ -60,6 +63,15 @@ function Session.addTips(player: Player, amount: number)
 	end
 end
 
+-- Stars earned at the Baby Workshop; shown on the player's ID card (D75).
+function Session.addStars(player: Player, amount: number)
+	local s = states[player]
+	if s then
+		s.Stars += amount
+		player:SetAttribute("Stars", s.Stars)
+	end
+end
+
 function Session.init()
 	Players.PlayerAdded:Connect(function(player)
 		Session.get(player)
@@ -70,14 +82,6 @@ function Session.init()
 		end)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		local s = states[player]
-		if s then
-			for _, b in s.Crib do
-				if b.Ball then
-					b.Ball:Destroy()
-				end
-			end
-		end
 		states[player] = nil
 	end)
 end

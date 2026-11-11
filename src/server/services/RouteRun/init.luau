@@ -206,6 +206,9 @@ local function deliver(player: Player, door: BasePart)
 		"delivered",
 		{ player = player.UserId, grade = grade.Id, tips = tips, seconds = elapsed }
 	)
+	if baby.OnDelivered then
+		baby.OnDelivered(player)
+	end
 	task.wait(2.2)
 	stork(player)
 	player:SetAttribute("InRun", nil)

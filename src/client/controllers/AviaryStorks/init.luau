@@ -36,6 +36,7 @@ type Worker = {
 local rng = Random.new()
 local spots: { [number]: { Vector3 } } = {}
 local doors: { [number]: Vector3 } = {}
+local centres: { [number]: Vector3 } = {} -- the tube's middle on each floor
 local bossFront: Vector3? = nil
 local workers: { Worker } = {}
 
@@ -71,6 +72,7 @@ local function findSpots(model: Model)
 			end
 		end
 		spots[f] = list
+		centres[f] = HqLayout.onFloor(pivot, f, Vector2.zero)
 		local a = math.rad(HqLayout.TUBE_DOOR_DEG)
 		local r = HqLayout.TUBE_RADIUS + 3
 		doors[f] = HqLayout.onFloor(pivot, f, Vector2.new(math.cos(a) * r, math.sin(a) * r))
@@ -80,8 +82,32 @@ end
 
 local errand: (w: Worker) -> ()
 
+-- Walk round the tube, never through it (D75): a leg that passes too close to the tube's
+-- middle gets a corner beside the tube on the side it was already passing.
+local CLEAR = HqLayout.TUBE_RADIUS + 4
+
+local function route(centre: Vector3, from: Vector3, to: Vector3, depth: number): { Vector3 }
+	local a = (from - centre) * Vector3.new(1, 0, 1)
+	local d = (to - from) * Vector3.new(1, 0, 1)
+	local len2 = d:Dot(d)
+	local k = if len2 > 0 then math.clamp(-a:Dot(d) / len2, 0, 1) else 0
+	local near = a + d * k
+	if depth >= 3 or near.Magnitude >= CLEAR then
+		return { to }
+	end
+	local side = if near.Magnitude > 0.1 then near.Unit else d:Cross(Vector3.yAxis).Unit
+	local corner = centre + side * CLEAR * 1.5
+	corner = Vector3.new(corner.X, from.Y + (to.Y - from.Y) * k, corner.Z)
+	local path = route(centre, from, corner, depth + 1)
+	for _, p in route(centre, corner, to, depth + 1) do
+		table.insert(path, p)
+	end
+	return path
+end
+
 local function goTo(w: Worker, target: Vector3, after: () -> ())
-	w.Path = { target }
+	local centre = centres[w.Floor]
+	w.Path = if centre then route(centre, w.At, target, 0) else { target }
 	w.Next = after
 end
 

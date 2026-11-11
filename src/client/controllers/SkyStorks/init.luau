@@ -22,6 +22,9 @@ local RINGS = {
 	{ Count = 7, Radius = { 135, 175 }, Height = { 190, 310 }, Visits = true }, -- Floor 1 to roof
 	{ Count = 3, Radius = { 120, 190 }, Height = { 110, 165 }, Visits = false }, -- below the HQ
 	{ Count = 2, Radius = { 55, 95 }, Height = { 410, 450 }, Visits = false }, -- near the portal
+	-- the far sky (D75), so no stretch of it is empty: a middle ring and a distant one
+	{ Count = 6, Radius = { 280, 420 }, Height = { 150, 420 }, Visits = false },
+	{ Count = 7, Radius = { 520, 800 }, Height = { 120, 520 }, Visits = false },
 }
 -- Storks crossing the sky in straight lines over the HQ, under the portal (z 480).
 local CROSSERS = { 360, 405, 445 } -- one per Blender z
