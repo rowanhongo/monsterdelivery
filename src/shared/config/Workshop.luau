@@ -145,7 +145,8 @@ function Workshop.random(rng: Random): Look
 	return look :: any
 end
 
-function Workshop.request(rng: Random): Request
+-- `force` picks the kind (the first order of a visit is always Exact: it teaches, D77)
+function Workshop.request(rng: Random, force: string?): Request
 	local total = 0
 	for _, w in Workshop.KindWeights do
 		total += w
@@ -159,6 +160,7 @@ function Workshop.request(rng: Random): Request
 			break
 		end
 	end
+	kind = force or kind
 	local family = Workshop.Families[rng:NextInteger(1, #Workshop.Families)]
 	if kind == "Theme" then
 		local t = Workshop.Themes[rng:NextInteger(1, #Workshop.Themes)]

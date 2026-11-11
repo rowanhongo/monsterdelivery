@@ -77,7 +77,9 @@ end
 local function requestOf(player: Player): any
 	local r = requests[player]
 	if r == nil then
-		r = Config.request(rng)
+		-- until the first baby is built (the tutorial's), the order spells out every row
+		local s = Session.get(player)
+		r = Config.request(rng, if s and s.Stars == 0 then "Exact" else nil)
 		requests[player] = r
 	end
 	return r

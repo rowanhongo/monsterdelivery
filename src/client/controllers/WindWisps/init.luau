@@ -11,14 +11,17 @@ local RunService = game:GetService("RunService")
 
 local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 
-local COUNT = 10 -- alive at once
+local COUNT = 26 -- alive at once
 local LIFE = NumberRange.new(2.5, 4) -- seconds per wisp
 local SPEED = 24 -- studs per second along the breeze
 local WIDTH = 0.35 -- ribbon thickness
 -- Where they blow, in Blender units round the tube: over the pods (deck z 226) and under the HQ.
+-- D77: a third band far out past the pods, at eye level from a pod, with wider, longer
+-- ribbons so they still read at a distance.
 local BANDS = {
-	{ Weight = 0.7, Radius = { 95, 230 }, Height = { 242, 260 } },
-	{ Weight = 0.3, Radius = { 30, 140 }, Height = { 150, 195 } },
+	{ Weight = 0.35, Radius = { 95, 230 }, Height = { 242, 260 }, Width = 1, Lifetime = 0.9 },
+	{ Weight = 0.15, Radius = { 30, 140 }, Height = { 150, 195 }, Width = 1, Lifetime = 0.9 },
+	{ Weight = 0.5, Radius = { 240, 520 }, Height = { 215, 300 }, Width = 3, Lifetime = 1.6 },
 }
 
 local WindWisps = {}
@@ -89,7 +92,21 @@ local function pathAt(w: Wisp, t: number): Vector3
 end
 
 local function respawn(w: Wisp, now: number)
-	local band = if rng:NextNumber() < BANDS[1].Weight then BANDS[1] else BANDS[2]
+	local roll, band = rng:NextNumber(), BANDS[#BANDS]
+	for _, b in BANDS do
+		roll -= b.Weight
+		if roll < 0 then
+			band = b
+			break
+		end
+	end
+	local half = WIDTH * band.Width / 2
+	for _, a in w.Part:GetChildren() do
+		if a:IsA("Attachment") then
+			a.Position = Vector3.new(0, if a.Position.Y > 0 then half else -half, 0)
+		end
+	end
+	w.Trail.Lifetime = band.Lifetime
 	w.Angle = rng:NextNumber(0, math.pi * 2)
 	w.Radius = rng:NextNumber(band.Radius[1], band.Radius[2])
 	w.Z = rng:NextNumber(band.Height[1], band.Height[2])

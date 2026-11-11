@@ -177,6 +177,9 @@ function BabyLook.build(look: any): Model
 			BUTTER
 		)
 	end
+	-- pivot upright at the body's centre, whatever way the body part itself is turned (the
+	-- Tall body is a cylinder on its side), so PivotTo never tips the baby over (D77)
+	body.PivotOffset = body.CFrame:Inverse() * CFrame.new(body.Position)
 	return m
 end
 

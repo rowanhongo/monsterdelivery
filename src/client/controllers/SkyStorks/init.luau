@@ -24,6 +24,8 @@ local RINGS = {
 	{ Count = 2, Radius = { 55, 95 }, Height = { 410, 450 }, Visits = false }, -- near the portal
 	-- the far sky (D75), so no stretch of it is empty: a middle ring and a distant one
 	{ Count = 6, Radius = { 280, 420 }, Height = { 150, 420 }, Visits = false },
+	-- D77: just past the pods at eye level, so looking out from your base there are storks
+	{ Count = 8, Radius = { 230, 360 }, Height = { 215, 285 }, Visits = false },
 	{ Count = 7, Radius = { 520, 800 }, Height = { 120, 520 }, Visits = false },
 }
 -- Storks crossing the sky in straight lines over the HQ, under the portal (z 480).

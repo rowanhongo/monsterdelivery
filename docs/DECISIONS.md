@@ -1013,3 +1013,10 @@ in the model).
 - **The Server Delivery ticket, first tap while it counts down:** the Boss explains it ("when the timer hits zero... tap JOIN, build, vote, race"), once per visit (`Tutorial.tip`). During the join window the tap joins, as before.
 - **Stork animation level of detail.** Every bone write re-skins the mesh, and ~36 storks did it every frame. Now storks within 120 studs pose every frame, up to 300 every 3rd frame, further every 6th, and behind the camera every 12th. Their clocks still run, so the motion stays in time.
 - **Frame skips measured in Studio:** irregular 50–270 ms client stalls, not periodic, not on the server, with steady memory and instance count. That points at Play-in-Studio (server, client and editor in one process) rather than the game. To be checked in the real Roblox player.
+
+## D77 — First order is exact, wind and storks past the pods, upright babies (2026-11-11)
+
+- **The first order of a visit is always Exact** (every row spelled out), so the tutorial's baby teaches matching. Partial and Theme orders come after the first build (`Config.request(rng, force)`, forced while the player's Stars are 0).
+- **Wind past the pods:** WindWisps adds a far band (240–520 studs out, at eye level from a pod) with ribbons 3× wider and longer-lived, so they read at a distance. 26 wisps alive (was 10).
+- **Storks past the pods:** a ring of 8 at 230–360 studs out, at pod eye level.
+- **Babies stay upright.** The Tall body is a cylinder turned on its side, and PivotTo used the body's turn, so dropped (and carried) Tall babies lay down. BabyLook now sets the body's PivotOffset so the model's pivot is upright at the body's centre.
