@@ -975,3 +975,9 @@ in the model).
 - Test build (controllers/StorkPlayer): your avatar is hidden on your own screen and a StorkBase rig plays Idle/Walk/Fly in its place. Fly = Q / FLY button / R1: lift off, hover in place; stick moves you, accelerating (28 studs/s^2) to 3x walk speed (63); let go to brake to a hover; camera pitch climbs/dives while moving. Fly again to land. Camera: third person, min zoom 18, offset up 3, to frame the taller bird.
 - Burp moved from Q to F.
 - Not yet: other players still see your avatar (needs a server-side morph).
+
+## D72 — Everyone is a stork, normal camera, walk x2, bigger wing swing (2026-11-11)
+- Every client draws EVERY player as a StorkBase rig (avatars hidden locally), so testers see each other as storks. Flying is mirrored by the server to the player's "Flying" attribute (StorkFly remote, services/Stork) so others see the Fly clip.
+- Camera back to Roblox's default (D71's zoom/offset removed).
+- Walk speed 21 -> 42 (Tuning). Flight cap stays 63 (what was tested). Route times shrink with faster walking; earnings are capped by basket stock, so no payout change.
+- Walk clip wing rotations x2.2 (StorkRig WALK_WING_SWING).

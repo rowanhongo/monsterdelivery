@@ -25,6 +25,8 @@ local Palette = require(script.Parent.Parent.config.Palette)
 -- The clips stand the storks a touch back on their heels; tip them forward about the feet.
 local LEAN = CFrame.Angles(-math.rad(8), 0, 0)
 
+local WALK_WING_SWING = 2.2 -- the Walk clip's wing rotations are multiplied by this (D72)
+
 local HEIGHT = { StorkBoss = 9, StorkBase = 8.6, StorkSis = 8.6 } -- studs, standing (D39)
 
 type Clip = { Length: number, Times: { number }, Poses: { { [string]: CFrame } } }

@@ -18,7 +18,7 @@ Tuning.CocoonShop = {
 }
 
 Tuning.Movement = {
-	WalkSpeed = 21, -- studs/second (D33: 18.4 still felt slow), base, before rebirth/job/VIP bonuses
+	WalkSpeed = 42, -- studs/second (D72: doubled for the stork; D33: 18.4 still felt slow), base, before rebirth/job/VIP bonuses
 	-- No stamina.
 }
 
