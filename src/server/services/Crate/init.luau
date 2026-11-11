@@ -4,10 +4,10 @@
 -- OWNS: The Crank Crate at each pod. Stand in your pod's red zone and whistle (prompt) -> the
 --   stork brings the current crate (CrateIncoming: the owner's client draws the stork out of the
 --   portal; everyone sees the crate fall in front of the player) -> TAP to
---   wind (CrateTap) -> pop (CratePop) or the timer runs out -> a baby to the crib (Crib.add).
+--   wind (CrateTap) -> the timer runs out (or it bursts) -> a baby to the crib (Crib.add).
 --   The baby is the rarity band the luck marker is in; too-fast tapping strains the crate and
---   full strain bursts it for a Common. Rules: config/Crate.
---   The server owns luck, strain and the timer; the client only sends taps and pops.
+--   full strain bursts it early, still giving the band you reached (D61). Rules: config/Crate.
+--   The server owns luck, strain and the timer; the client only sends taps.
 --
 --   Owner attributes: CrateState ("incoming" | "ready" | nil), CrateLuck, CrateStrain,
 --   CrateEndsAt (server time; absent until the first tap).
@@ -174,8 +174,7 @@ local function finish(player: Player, burst: boolean)
 	boxes[player] = nil
 	cooldown[player] = os.clock() + Config.CooldownSeconds
 	clear(player)
-	local species =
-		CrateLineup.pick(b.Crate, if burst then "Common" else Config.zoneAt(b.Luck), rng)
+	local species = CrateLineup.pick(b.Crate, Config.zoneAt(b.Luck), rng)
 	local variant = nil
 	local roll = rng:NextNumber()
 	if roll < Variants.GoldenChance then
@@ -357,12 +356,6 @@ end
 
 function Crate.init()
 	Net.listen("CrateTap", tap)
-	Net.listen("CratePop", function(player)
-		local b = boxes[player]
-		if b and b.EndsAt then
-			finish(player, false)
-		end
-	end)
 	Players.PlayerRemoving:Connect(function(player)
 		local b = boxes[player]
 		if b and b.Model then

@@ -868,3 +868,11 @@ Epic 46, Legendary 8, Mythic 1, burst 6%; ~5.3/s -> Legendary 22, Mythic 6, burs
 
 Playtest: the top bands were too easy at 6. The crate now strains above 5.5 taps/s; nothing
 else changed.
+
+## D61 — Burst keeps your band; no POP; wider Rare and Epic (2026-11-11)
+
+A burst no longer forces a Common: it opens the crate early and gives the band the marker was
+in (a burst still costs you the rest of the timer, so pushing too hard stops your climb). The
+POP button, F key and CratePop remote are removed: the timer was never long enough to use them,
+so the crate opens when the timer ends or when it bursts. Bands: Common 0-55, Rare 55-75,
+Epic 75-90, Legendary 90-99, Mythic 99-100.

@@ -6,7 +6,8 @@
 --     arcs down to its lowest point just above the pod, lets the crate go in front of the
 --     player, barrel-rolls and climbs back into the portal;
 --   * while the crate is ready: above it, a timer and a bar in rarity bands with a marker (what
---     you'd get right now); tap C (or the TAP button on touch) to wind, F (or POP) to open;
+--     you'd get right now); tap C (or the TAP button on touch) to wind; it opens when the
+--     timer ends or it bursts;
 --   * the result banner (CrateOpened).
 --   The server decides everything; this only sends taps and draws.
 
@@ -88,12 +89,6 @@ local function tap()
 	end
 end
 
-local function pop()
-	if player:GetAttribute("CrateEndsAt") then
-		Net.fire("CratePop")
-	end
-end
-
 local function build()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Crate"
@@ -101,7 +96,7 @@ local function build()
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- TAP / POP while the crate is ready
+	-- TAP button (touch) or the C hint (keyboard) while the crate is ready
 	controls = Instance.new("Frame")
 	controls.BackgroundTransparency = 1
 	controls.AnchorPoint = Vector2.new(1, 1)
@@ -109,22 +104,16 @@ local function build()
 	controls.Size = UDim2.fromOffset(150, 170)
 	controls.Visible = false
 	controls.Parent = gui
-	local pb = button(controls, "POP!", C.StampRed)
-	pb.TextColor3 = C.CreamPaper
-	pb.AnchorPoint = Vector2.new(1, 1)
-	pb.Position = UDim2.fromScale(1, 1)
-	pb.Size = UDim2.fromOffset(130, 70)
-	pb.Activated:Connect(pop)
 	if UserInputService.TouchEnabled then
 		local tb = button(controls, "TAP!", C.Butter)
 		tb.AnchorPoint = Vector2.new(1, 1)
-		tb.Position = UDim2.new(1, 0, 1, -80)
+		tb.Position = UDim2.fromScale(1, 1)
 		tb.Size = UDim2.fromOffset(150, 90)
 		tb.Activated:Connect(tap)
 	else
-		local hint = label(controls, "Tap C to wind   F to pop", C.CreamPaper)
+		local hint = label(controls, "Tap C to wind", C.CreamPaper)
 		hint.AnchorPoint = Vector2.new(1, 1)
-		hint.Position = UDim2.new(1, 0, 1, -80)
+		hint.Position = UDim2.fromScale(1, 1)
 		hint.Size = UDim2.fromOffset(300, 30)
 		hint.TextXAlignment = Enum.TextXAlignment.Right
 	end
@@ -200,7 +189,8 @@ local function show(result: any)
 	if result.Message then
 		text, colour = tostring(result.Message), C.CreamPaper
 	elseif result.Burst then
-		text, colour = "BURST! A Common " .. tostring(result.Name), C.StampRed
+		text, colour =
+			"BURST! " .. tostring(result.Rarity) .. " " .. tostring(result.Name), C.StampRed
 	else
 		local v = if result.Variant then result.Variant .. " " else ""
 		text = tostring(result.Rarity) .. "! " .. v .. tostring(result.Name)
@@ -355,8 +345,6 @@ function Crate.init()
 		end
 		if input.KeyCode == Enum.KeyCode.C then
 			tap()
-		elseif input.KeyCode == Enum.KeyCode.F then
-			pop()
 		end
 	end)
 end

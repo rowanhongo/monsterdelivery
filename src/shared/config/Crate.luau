@@ -8,8 +8,8 @@
 --   * keep a steady pace (taps per second above Cruise) and the marker climbs;
 --   * slow down and it drains back toward Common;
 --   * tap faster than Safe and the crate STRAINS: cracks spread, and at full strain it bursts
---     (a Common). Ease off and the strain settles.
--- POP whenever you like; when the timer runs out it pops by itself. You get a baby of the band
+--     early, still giving the band you reached (D61). Ease off and the strain settles.
+-- When the timer runs out the crate opens. You get a baby of the band
 -- the marker is in, picked from the current crate's babies of that rarity.
 --
 -- One crate at a time, changing every RotateSeconds on the UTC clock (same in every server).
@@ -35,12 +35,12 @@ Crate.StrainGain = 3 -- strain per second, per tap/s above Safe
 Crate.StrainEase = 0.08 -- strain per second while at or under Safe
 Crate.StrainKeep = 0.5 -- easing off never takes strain below this share of its peak: cracks stay
 
--- The bands on the bar: popping with the marker at or past From gives this rarity.
+-- The bands on the bar: opening with the marker at or past From gives this rarity.
 Crate.Zones = {
 	{ From = 0, Rarity = "Common" },
-	{ From = 0.6, Rarity = "Rare" },
-	{ From = 0.82, Rarity = "Epic" },
-	{ From = 0.94, Rarity = "Legendary" },
+	{ From = 0.55, Rarity = "Rare" },
+	{ From = 0.75, Rarity = "Epic" },
+	{ From = 0.9, Rarity = "Legendary" },
 	{ From = 0.99, Rarity = "Mythic" },
 }
 

@@ -58,11 +58,10 @@ local remotes: { [string]: Kind } = {
 	Confetti = "Event",
 	-- Crate (D50-D52): after a whistle in the red zone, server -> owner `CrateIncoming(drop: Vector3,
 	-- lid: Color3, seconds)` so the owner's client flies the stork in; client -> server
-	-- `CrateTap()` per tap and `CratePop()`; server -> owner `CrateOpened(result)` with
+	-- `CrateTap()` per tap; server -> owner `CrateOpened(result)` with
 	-- Burst/Rarity/Name/Variant, or Message = why a whistle was refused.
 	CrateIncoming = "Event",
 	CrateTap = "Event",
-	CratePop = "Event",
 	CrateOpened = "Event",
 	-- Crib (D54): server -> owner `CribOffer(baby: table)` when they click a baby; client -> server
 	-- `CribDeliver(id)` to pick it up or `CribSend(id)` to pay Baby Inc to take it.
