@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local WorkshopConfig = require(ReplicatedStorage.Shared.config.Workshop)
+local Tutorial = require(script.Parent.Tutorial) :: any
 local Workshop = require(script.Parent.Workshop) :: any
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
@@ -109,8 +110,19 @@ function TopBar.init()
 	clock.TextColor3 = C.InkPlum
 	clock.Parent = ticket
 
+	-- Tapping it while it counts down: the first time, the Boss explains it (D76)
+	local explained = false
 	ticket.Activated:Connect(function()
-		Workshop.join()
+		if Workshop.phase() == "Join" then
+			Workshop.join()
+		elseif not explained then
+			explained = true
+			Tutorial.tip(
+				"That's the Server Delivery! When the timer hits zero, everyone here can join. "
+					.. "Tap JOIN, build a baby for the same family, vote for the best one, then race to deliver it!",
+				9
+			)
+		end
 	end)
 
 	sign(row, "DELIVER", C.StampRed, 3).Activated:Connect(function()

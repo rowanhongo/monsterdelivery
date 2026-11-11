@@ -25,23 +25,25 @@ local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 local StorkDrop = require(script.Parent.StorkDrop) :: any
+local Workshop = require(script.Parent.Workshop) :: any
 
 local C = Palette.Core
 local player = Players.LocalPlayer
 
-local ARROWS = 9 -- in the trail
-local GAP = 5 -- studs between arrows
-local FIRST = 4 -- studs from the player to the first arrow
+local MAX_ARROWS = 60
+local GAP = 6 -- studs between arrows
+local FIRST = 5 -- studs from the player to the first arrow
 local HEAD = 112 -- portrait size, px
 
 local Tutorial = {}
 
 local gui: ScreenGui
 local bubbleText: TextLabel
-local trail: { Model } = {}
 local target: (() -> { Vector3 }?)? = nil -- returns the waypoints to walk, last = goal
 local step = 0
 local running = false
+local lastLine = ""
+local tipUntil = 0
 
 -- the boss's head ---------------------------------------------------------------------------
 
@@ -161,6 +163,7 @@ local function buildUi()
 end
 
 local function say(text: string)
+	lastLine = text
 	gui.Enabled = true
 	task.spawn(function()
 		bubbleText.Text = ""
@@ -175,11 +178,19 @@ local function say(text: string)
 end
 
 -- the arrow trail -------------------------------------------------------------------------------
+-- Laid once along the whole way (D76), fixed to the ground: they never slide with the player.
+-- Arrows you've walked past disappear; a soft shine runs along the rest toward the goal.
+-- The trail is laid again only when the goal moves or you wander off it.
 
-local function arrow(): Model
+local SHINE = Color3.fromRGB(255, 244, 196)
+
+type Arrow = { Model: Model, Bars: { BasePart }, At: Vector3 }
+
+local function arrow(): Arrow
 	local m = Instance.new("Model")
 	m.Name = "GuideArrow"
-	local function bar(name: string, size: Vector3, cf: CFrame, col: Color3)
+	local bars = {}
+	local function bar(name: string, size: Vector3, cf: CFrame, col: Color3): Part
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Size = size
@@ -191,86 +202,126 @@ local function arrow(): Model
 		p.Parent = m
 		return p
 	end
-	-- a fat chevron pointing along -Z, with a plum rim under it so it reads on any floor
-	for _, s in { -1, 1 } do
-		local cf = CFrame.new(s * 0.75, 0, 0.2) * CFrame.Angles(0, s * math.rad(40), 0)
-		bar("Rim", Vector3.new(0.95, 0.2, 2.75), cf * CFrame.new(0, -0.06, 0), C.InkPlum)
-		bar("Bar", Vector3.new(0.6, 0.24, 2.4), cf, C.Butter)
+	-- a chevron pointing along -Z: two arms meeting at the tip, a diamond filling the joint,
+	-- and a plum rim under all of it so it reads on any floor
+	local tip = Vector3.new(0, 0, -1)
+	for _, side in { -1, 1 } do
+		local back = Vector3.new(side * math.sin(math.rad(45)), 0, math.cos(math.rad(45)))
+		local mid = tip + back * 1.15
+		local cf = CFrame.lookAt(mid, tip)
+		bar("Rim", Vector3.new(0.95, 0.16, 2.65), cf * CFrame.new(0, -0.05, 0), C.InkPlum)
+		table.insert(bars, bar("Bar", Vector3.new(0.6, 0.2, 2.3), cf, C.Butter))
 	end
-	-- an unrotated, invisible root, so PivotTo points the chevron straight down the path
+	local joint = CFrame.new(tip + Vector3.new(0, 0, 0.3)) * CFrame.Angles(0, math.rad(45), 0)
+	bar("RimJoint", Vector3.new(0.95, 0.16, 0.95), joint * CFrame.new(0, -0.05, 0), C.InkPlum)
+	table.insert(bars, bar("Joint", Vector3.new(0.6, 0.2, 0.6), joint, C.Butter))
 	local root = bar("Root", Vector3.new(0.1, 0.1, 0.1), CFrame.new(), C.Butter)
 	root.Transparency = 1
 	m.PrimaryPart = root
 	m.Parent = workspace
-	return m
+	return { Model = m, Bars = bars, At = Vector3.zero }
 end
+
+local trail: { Arrow } = {}
+local trailGoal: Vector3? = nil
 
 local function clearTrail()
 	for _, a in trail do
-		a:Destroy()
+		a.Model:Destroy()
 	end
 	trail = {}
+	trailGoal = nil
 end
 
 local castParams = RaycastParams.new()
 castParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function ground(p: Vector3): Vector3
-	local list: { Instance } = { workspace:FindFirstChild("DroppedBabies") :: Instance }
+	local list: { Instance } = {}
+	for _, name in { "DroppedBabies" } do
+		local f = workspace:FindFirstChild(name)
+		if f then
+			table.insert(list, f)
+		end
+	end
 	if player.Character then
 		table.insert(list, player.Character)
 	end
 	for _, a in trail do
-		table.insert(list, a)
+		table.insert(list, a.Model)
 	end
 	castParams.FilterDescendantsInstances = list
 	local hit = workspace:Raycast(p + Vector3.new(0, 6, 0), Vector3.new(0, -14, 0), castParams)
 	return if hit then hit.Position else p - Vector3.new(0, 3, 0)
 end
 
--- Lays the arrows along the waypoints from the player's feet, each pointing the way on.
-local function drawTrail(points: { Vector3 })
+local function rootPos(): Vector3?
 	local root = player.Character
 		and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if root == nil then
+	return root and root.Position
+end
+
+-- lays the arrows from the player's feet along the waypoints to the goal
+local function layTrail(points: { Vector3 })
+	clearTrail()
+	local from = rootPos()
+	if from == nil then
 		return
 	end
-	local path = { root.Position }
+	local path = { from }
 	for _, p in points do
 		table.insert(path, p)
 	end
-	local pulse = os.clock() * 2.2
-	local leg, along = 1, FIRST
-	for i = 1, ARROWS do
-		local a = trail[i] or arrow()
-		trail[i] = a
-		-- walk `along` studs down the path
-		while leg < #path do
-			local seg = (path[leg + 1] - path[leg]) * Vector3.new(1, 0, 1)
-			if along <= seg.Magnitude then
-				break
-			end
-			along -= seg.Magnitude
-			leg += 1
+	local along = FIRST
+	for leg = 1, #path - 1 do
+		local a, b = path[leg], path[leg + 1]
+		local seg = (b - a) * Vector3.new(1, 0, 1)
+		local len = seg.Magnitude
+		local dir = if len > 0.01 then seg.Unit else Vector3.new(0, 0, -1)
+		while along <= len and #trail < MAX_ARROWS do
+			local at = a
+				+ dir * along
+				+ Vector3.new(0, (b.Y - a.Y) * along / math.max(len, 0.01), 0)
+			local g = ground(at) + Vector3.new(0, 0.18, 0)
+			local ar = arrow()
+			ar.At = g
+			ar.Model:PivotTo(CFrame.lookAt(g, g + dir))
+			table.insert(trail, ar)
+			along += GAP
 		end
-		if leg >= #path then
-			for k = i, #trail do
-				trail[k]:PivotTo(CFrame.new(0, -1000, 0))
-			end
-			break
-		end
-		local from, to = path[leg], path[leg + 1]
-		local seg = (to - from) * Vector3.new(1, 0, 1)
-		local dir = if seg.Magnitude > 0.01 then seg.Unit else Vector3.new(0, 0, -1)
-		local at = from
-			+ dir * along
-			+ Vector3.new(0, (to.Y - from.Y) * (along / math.max(seg.Magnitude, 0.01)), 0)
-		local g = ground(at)
-		-- a wave runs along the trail toward the goal
-		local lift = 0.35 + math.max(0, math.sin(pulse - i * 0.7)) * 0.5
-		a:PivotTo(CFrame.lookAt(g + Vector3.new(0, lift, 0), g + Vector3.new(0, lift, 0) + dir))
-		along += GAP
+		along -= len
 	end
+	trailGoal = points[#points]
+end
+
+-- each frame: hide arrows already passed, run the shine; true if the player left the trail
+local function updateTrail(): boolean
+	local me = rootPos()
+	if me == nil or #trail == 0 then
+		return false
+	end
+	local nearest, nearD = 0, math.huge
+	for i, a in trail do
+		local d = ((a.At - me) * Vector3.new(1, 0, 1)).Magnitude
+		if d < nearD then
+			nearest, nearD = i, d
+		end
+	end
+	local t = os.clock() * 6
+	for i, a in trail do
+		local passed = i < nearest or (i == nearest and nearD < 2.5)
+		for _, bar in a.Bars do
+			bar.Transparency = if passed then 1 else 0
+			local w = math.max(0, math.cos((i - nearest) * 0.55 - t)) ^ 6
+			bar.Color = C.Butter:Lerp(SHINE, w)
+		end
+		for _, rim in a.Model:GetChildren() do
+			if rim.Name == "Rim" or rim.Name == "RimJoint" then
+				(rim :: BasePart).Transparency = if passed then 1 else 0
+			end
+		end
+	end
+	return nearD > 20
 end
 
 -- targets -------------------------------------------------------------------------------------
@@ -411,6 +462,19 @@ function go(n: number)
 	end
 end
 
+-- A one-off line from the Boss (e.g. the first tap on the Server Delivery ticket), shown for
+-- `seconds`; the tutorial's own line comes back afterwards.
+function Tutorial.tip(text: string, seconds: number)
+	local resume = lastLine
+	tipUntil = os.clock() + seconds
+	say(text)
+	task.delay(seconds, function()
+		if os.clock() >= tipUntil - 0.05 and running and lastLine == text then
+			say(resume)
+		end
+	end)
+end
+
 function Tutorial.finish()
 	running = false
 	step = 0
@@ -457,25 +521,43 @@ function Tutorial.start()
 	task.wait(3) -- let the spawn and the HQ stream in
 	running = true
 	go(1)
-	local lastLook, cachedStep, cached = 0, -1, nil :: { Vector3 }?
+	local lastLook, laidStep = 0, -1
 	RunService.Heartbeat:Connect(function()
+		-- the boss steps aside while the workshop room is up
+		local inRoom = Workshop.isOpen()
+		gui.Enabled = (running or os.clock() < tipUntil) and not inRoom
 		if not running then
+			return
+		end
+		if inRoom then
+			if #trail > 0 then
+				clearTrail()
+			end
 			return
 		end
 		if step == 1 and nearGoal(9) then
 			go(2)
 			return
 		end
-		-- finding the goal walks the workspace, so only a few times a second
-		if os.clock() - lastLook > 0.4 or cachedStep ~= step then
-			lastLook, cachedStep = os.clock(), step
-			cached = target and target()
-		end
-		local pts = cached
-		if pts and #pts > 0 then
-			drawTrail(pts)
-		else
-			clearTrail()
+		local wandered = updateTrail()
+		-- finding the goal walks the workspace, so only twice a second
+		if laidStep ~= step or os.clock() - lastLook > 0.5 then
+			lastLook = os.clock()
+			local pts = target and target()
+			if pts == nil or #pts == 0 then
+				clearTrail()
+			else
+				local goal = pts[#pts]
+				if
+					laidStep ~= step
+					or wandered
+					or trailGoal == nil
+					or (goal - (trailGoal :: Vector3)).Magnitude > 6
+				then
+					layTrail(pts)
+				end
+			end
+			laidStep = step
 		end
 	end)
 end

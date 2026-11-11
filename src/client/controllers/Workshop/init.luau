@@ -816,6 +816,11 @@ local function onPhase(p: any, data: any)
 	end
 end
 
+-- true while the workshop room is up (the tutorial's boss steps aside, D76)
+function Workshop.isOpen(): boolean
+	return builder ~= nil and builder.Visible
+end
+
 -- for the top bar ticket
 function Workshop.phase(): (string, number)
 	return phase, phaseEnds

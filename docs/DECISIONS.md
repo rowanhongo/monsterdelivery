@@ -1005,3 +1005,11 @@ in the model).
 - **Aviary storks walk round the tube** (a corner beside the tube for any leg passing within tube radius + 4).
 - **More storks in the far sky:** two more rings (6 at 280–420 studs, 7 at 520–800 studs, varied heights).
 - **Tutorial** (client `Tutorial`): the Boss's floating head (portrait at the left edge, 112 px, FredokaOne 21 px bubble, SKIP) and a trail of 9 chevrons on the ground from your feet to the goal, with a wave running along it. Steps: to your pod (out along its bridge, round the tube) → build a baby → walk to the dropped baby, DELIVER IT → pick a house → shout at the hatch → deliver at the door → "Now go explore the Aviary!". Arrows aim at the nearest ProximityPrompt by ActionText. Runs every join until saving lands.
+
+## D76 — Fixed guide arrows, Boss explains the ticket, stork LOD (2026-11-11)
+
+- **Guide arrows are laid once and stay put.** The trail is placed along the whole way (an arrow every 6 studs, up to 60), grounded once, and never slides with the player. Arrows you've passed vanish; a soft shine runs along the rest toward the goal (colour only, no movement). It is laid again only when the goal moves more than 6 studs or you wander more than 20 studs off it. New chevron: two 45° arms meeting at a diamond tip, with a plum rim.
+- **The Boss steps aside in the workshop room**, and the guide arrows clear while it's open (`Workshop.isOpen()`).
+- **The Server Delivery ticket, first tap while it counts down:** the Boss explains it ("when the timer hits zero... tap JOIN, build, vote, race"), once per visit (`Tutorial.tip`). During the join window the tap joins, as before.
+- **Stork animation level of detail.** Every bone write re-skins the mesh, and ~36 storks did it every frame. Now storks within 120 studs pose every frame, up to 300 every 3rd frame, further every 6th, and behind the camera every 12th. Their clocks still run, so the motion stays in time.
+- **Frame skips measured in Studio:** irregular 50–270 ms client stalls, not periodic, not on the server, with steady memory and instance count. That points at Play-in-Studio (server, client and editor in one process) rather than the game. To be checked in the real Roblox player.

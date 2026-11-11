@@ -197,12 +197,30 @@ function StorkRig.new(kind: string): Rig
 		Clock = 0,
 		Rest = standUp(model),
 	}, StorkRig) :: any
+	(self :: any).Phase = math.random(0, 11)
 	live[self] = true
 	if not stepping then
 		stepping = true
+		-- Level of detail (D76): every bone write re-skins the mesh, so far storks pose less
+		-- often (their clocks still run on), and storks behind the camera not at all.
+		local frame = 0
 		RunService.RenderStepped:Connect(function(dt)
+			frame += 1
+			local cam = workspace.CurrentCamera
+			local camPos, look = cam.CFrame.Position, cam.CFrame.LookVector
 			for r in live do
-				sample(r, dt)
+				local rr = r :: any
+				rr.Pending = (rr.Pending or 0) + dt
+				local to = r.Model:GetPivot().Position - camPos
+				local dist = to.Magnitude
+				local every = if dist < 120 then 1 elseif dist < 300 then 3 else 6
+				if dist > 20 and to:Dot(look) < 0 then
+					every = 12 -- behind the camera
+				end
+				if (frame + rr.Phase) % every == 0 then
+					sample(r, rr.Pending)
+					rr.Pending = 0
+				end
 			end
 		end)
 	end
