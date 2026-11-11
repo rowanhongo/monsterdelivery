@@ -1,25 +1,28 @@
 --!strict
--- util/CrateLineup  GREYBOX (D51, D52)
+-- util/CrateLineup  GREYBOX (D51, D69)
 --
--- The crate of a 15-minute UTC window. Rolled from the window number, so every server (and the
--- client's label) gets the same crate with no network traffic.
+-- What a restock holds. Rolled from the window number (and the player for stock), so every
+-- server and the client's shop get the same answer with no network traffic.
+--   get(window)            this Quick restock's name and babies of each rarity
+--   stock(userId, q, b)    how many of each tier this player may buy, and the lucky tier
 
 local Config = require(script.Parent.Parent.config.Crate)
 local Rarities = require(script.Parent.Parent.config.Rarities)
 local TownSpecies = require(script.Parent.Parent.content.species.town) :: any
 
-export type Zone = { From: number, Rarity: string }
-export type Crate = { Window: number, Name: string, Mix: { [string]: { any } }, Zones: { Zone } }
+export type Crate = { Window: number, Name: string, Mix: { [string]: { any } } }
+export type Stock = { Counts: { [string]: number }, Lucky: string? }
 
 local CrateLineup = {}
 
-function CrateLineup.window(now: number): number
-	return math.floor(now / Config.RotateSeconds)
+function CrateLineup.window(now: number, shelf: string?): number
+	return math.floor(now / (Config.Shelves :: any)[shelf or "Quick"])
 end
 
--- seconds until the next crate
-function CrateLineup.secondsLeft(now: number): number
-	return Config.RotateSeconds - (now % Config.RotateSeconds)
+-- seconds until that shelf restocks
+function CrateLineup.secondsLeft(now: number, shelf: string?): number
+	local every = (Config.Shelves :: any)[shelf or "Quick"]
+	return every - (now % every)
 end
 
 function CrateLineup.get(window: number): Crate
@@ -43,27 +46,49 @@ function CrateLineup.get(window: number): Crate
 		end
 		mix[rarity] = picked
 	end
-	-- this crate's own band widths (D66)
-	local widths = {}
-	local others = 0
-	for _, b in Config.BandRanges do
-		local w = rng:NextNumber(b.Min, b.Max)
-		widths[b.Rarity] = w
-		others += w
-	end
-	local room = 100 - Config.CommonMin
-	local squeeze = if others > room then room / others else 1
-	local zones = { { From = 0, Rarity = "Common" } }
-	local at = 100 - others * squeeze
-	for _, b in Config.BandRanges do
-		table.insert(zones, { From = at / 100, Rarity = b.Rarity })
-		at += widths[b.Rarity] * squeeze
-	end
 	local name = Config.Names[window % #Config.Names + 1]
-	return { Window = window, Name = name .. " Crate", Mix = mix, Zones = zones }
+	return { Window = window, Name = name .. " Restock", Mix = mix }
 end
 
--- one of the crate's babies of this rarity (falls back to Common if the rarity is empty)
+-- This player's stock for the current Quick and Big windows (before anything is bought).
+function CrateLineup.stock(userId: number, quick: number, big: number): Stock
+	local counts = {}
+	local inStock = {}
+	for i, t in Config.Tiers do
+		local window = if t.Shelf == "Big" then big else quick
+		local rng = Random.new((userId % 1_000_003) * 31 + window * 7919 + i * 104729)
+		local n = if rng:NextNumber() < t.Chance then t.Count else 0
+		counts[t.Id] = n
+		if n ~= 0 and i < #Config.Tiers then
+			table.insert(inStock, t.Id)
+		end
+	end
+	local rng = Random.new((userId % 1_000_003) * 17 + quick * 4241)
+	local lucky = nil
+	if #inStock > 0 and rng:NextNumber() < Config.LuckyChance then
+		lucky = inStock[rng:NextInteger(1, #inStock)]
+	end
+	return { Counts = counts, Lucky = lucky }
+end
+
+-- one rarity from a tier's odds (percent)
+function CrateLineup.roll(odds: { [string]: number }, rng: Random): string
+	local r = rng:NextNumber() * 100
+	local last = "Common"
+	for _, rarity in Rarities.Order do
+		local p = odds[rarity]
+		if p then
+			last = rarity
+			if r < p then
+				return rarity
+			end
+			r -= p
+		end
+	end
+	return last
+end
+
+-- one of the restock's babies of this rarity (falls back to Common if the rarity is empty)
 function CrateLineup.pick(crate: Crate, rarity: string, rng: Random): any
 	local pool = crate.Mix[rarity]
 	if pool == nil or #pool == 0 then

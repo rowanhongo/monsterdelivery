@@ -7,8 +7,10 @@
 -- Required by the server loader ONLY when RunService:IsStudio(), and it re-checks that
 -- itself: nothing in here may ever run on a live server.
 --
--- STUB. No commands yet.
+-- Commands are SERVER attributes, set from Studio's command bar or an MCP server script:
+--   player:SetAttribute("DevTips", 50000)   grant that many Tips (then the attribute clears)
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -23,7 +25,22 @@ function Dev.init()
 		log:error("dev commands refused outside Studio")
 		return
 	end
-	log:debug("dev commands ready", { count = 0 })
+	local Session = require(script.Parent.services.Session) :: any
+	local function watch(player: Player)
+		player:GetAttributeChangedSignal("DevTips"):Connect(function()
+			local n = player:GetAttribute("DevTips")
+			if type(n) == "number" then
+				player:SetAttribute("DevTips", nil)
+				Session.addTips(player, n)
+				log:info("granted tips", { player = player.UserId, tips = n })
+			end
+		end)
+	end
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
+	Players.PlayerAdded:Connect(watch)
+	log:debug("dev commands ready", { count = 1 })
 end
 
 return Dev

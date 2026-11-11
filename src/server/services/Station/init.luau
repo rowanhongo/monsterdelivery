@@ -27,7 +27,6 @@ export type Pod = {
 	Frame: CFrame, -- pod centre on the deck surface, -Z looking at the HQ
 	Spawn: CFrame,
 	CrateSpot: BasePart, -- where the stork drops the crate (D50)
-	RedZone: BasePart, -- stand here to whistle for a crate (D51)
 	Crib: BasePart,
 	Board: BasePart,
 }
@@ -46,7 +45,6 @@ end
 local ENTRY = 7 -- half-width of the pod's front opening
 -- every pod's accent: all pods look the same until rebirth changes yours (D46, D48)
 local ACCENT = C.Butter
-local RED_ZONE = Color3.fromRGB(196, 30, 36) -- deeper than StampRed, which reads pink on the cream deck
 
 -- A balustrade from a to b (both on the walking surface): kickboard, posts with ball
 -- finials every ~4 studs, walnut handrail. Posts are wider than rail and board, so no two
@@ -243,14 +241,6 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 			CanCollide = false,
 		}
 	)
-	local redZone = Greybox.part(
-		f,
-		"RedZone",
-		frame * CFrame.new(0, 0.28, half - 18),
-		Vector3.new(12, 0.16, 8),
-		RED_ZONE,
-		{ CanCollide = false }
-	)
 	local cribCf = frame * CFrame.new(-half + 9, 0, 4)
 	-- a simple crib: walnut frame on four legs, cream mattress, rails round the top
 	Greybox.part(f, "CribBase", cribCf * CFrame.new(0, 2.3, 0), Vector3.new(8, 0.6, 12), C.Walnut)
@@ -364,7 +354,6 @@ local function buildPod(root: Folder, k: number, pivot: CFrame): Pod
 		Frame = frame,
 		Spawn = spawnCf * CFrame.new(0, 3.5, 0), -- facing the HQ
 		CrateSpot = crateSpot,
-		RedZone = redZone,
 		Crib = crib,
 		Board = board,
 	}

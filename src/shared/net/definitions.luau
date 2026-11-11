@@ -56,12 +56,12 @@ local remotes: { [string]: Kind } = {
 	-- Vfx cues, server -> all clients: `Confetti(position: Vector3)` on a hatch or a delivery;
 	-- `Dizzy(player: Player, seconds: number)` draws stars round that player's head.
 	Confetti = "Event",
-	-- Crate (D50-D52): after a whistle in the red zone, server -> owner `CrateIncoming(drop: Vector3,
-	-- lid: Color3, seconds)` so the owner's client flies the stork in; client -> server
-	-- `CrateTap()` per tap; server -> owner `CrateOpened(result)` with
-	-- Burst/Rarity/Name/Variant, or Message = why a whistle was refused.
+	-- Baskets (D69; code says "crate"): client -> server `CrateBuy(tierId)` to buy from the restock
+	-- shop; server -> owner `CrateIncoming(drop: Vector3, rarity: string, seconds)` so the owner's
+	-- client flies the stork in, levelling up to the rarity; server -> owner (or all, for a Mythic
+	-- shout) `CrateOpened(result)` with Rarity/Name/Variant, or Message = why a buy was refused.
 	CrateIncoming = "Event",
-	CrateTap = "Event",
+	CrateBuy = "Event",
 	CrateOpened = "Event",
 	-- server -> all `CratePopped(at: Vector3, rarity: string)`: the baby springs out (D66).
 	CratePopped = "Event",

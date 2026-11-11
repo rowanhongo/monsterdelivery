@@ -954,3 +954,13 @@ in the model).
 - No permanent touch buttons (Burp, gear 1/2, E removed from touch; keyboard keeps them). Phones only get context buttons when usable: the crate TAP button (now a centred 104 px circle) and Roblox prompts.
 - ID card on phones: 0.72 scale, left edge at middle height.
 - The painted cloud sheets (below and the copy above) are stretched 2x wider from their centre (Sky, CLOUDS_SPREAD).
+
+## D69 — Basket restock shop replaces the Crank Crate (2026-11-11)
+- Research: reports/Crate restock shop design.md (notes in research_notes/). The user picked: fixed price + fixed odds per tier, random stock; two clock-synced shelves (Quick 5 min, Big 30 min); per-player stock; no pity; no Robux-only anything.
+- Players see BASKETS with a blanket, never crates ("a crate feels like gambling"); code keeps the Crate names.
+- Tiers (config/Crate): Starter 160 / Common 480 / Uncommon 1.2k / Rare 2.5k (75% stocked) on Quick; Epic 5k x2 / Legendary 9k (60%) on Big. Price = 40% of expected delivery Tips at B grade (tools/econ_shop.py). Odds shown as % summing to 100 before buying; a LUCKY tier (15% per Quick restock) sells at the next tier's odds and shows them.
+- Payouts doubled again (species + Rarities) so stock-capped earnings hit ~1.6M skilled / 5 h.
+- Flow: BASKET RESTOCK ticket opens the shop -> buy -> stork flies it to your pod, levelling up mid-flight (Rare second stork, Epic balloons, Legendary golden stork + crown, Mythic rainbow trail; never the Boss Stork) -> basket lands and wiggles -> "Pull the blanket" -> baby springs out (jack-in-the-box) -> crib. Mythic is shouted to the server.
+- Policy: server refuses baskets while Policy.arePaidRandomItemsRestricted (fails closed); the shop shows N/A.
+- Removed: winding, bands, strain, tap button, rates billboard, red zone, whistle prompt.
+- Known gap: stock is kept in memory, so leaving and rejoining refills it. Dev: player:SetAttribute("DevTips", n) in Studio grants Tips.

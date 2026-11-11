@@ -2,8 +2,8 @@
 -- TopBar  (client controller)  GREYBOX (D65, D66)
 --
 -- OWNS: The sign-style row across the top of the screen (Grow a Garden's SEEDS / GARDEN / SELL
---   shape, in our colours): HOME (your pod, GoHome) on the left, the countdown to the next crate
---   in the middle, DELIVER (the Route Board room, GoDeploy) on the right. Short single words, so
+--   shape, in our colours): HOME (your pod, GoHome) on the left, the countdown to the next basket
+--   restock in the middle (click it: the basket shop, controllers/CrateShop), DELIVER (the Route Board room, GoDeploy) on the right. Short single words, so
 --   Roblox's auto-translation keeps them readable. A UIScale shrinks the row on small screens.
 
 local Players = game:GetService("Players")
@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CrateLineup = require(ReplicatedStorage.Shared.util.CrateLineup)
+local CrateShop = require(script.Parent.CrateShop) :: any
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 
@@ -82,7 +83,9 @@ function TopBar.init()
 	end)
 
 	-- the next-crate countdown: a cream ticket between the two signs
-	local ticket = Instance.new("Frame")
+	local ticket = Instance.new("TextButton")
+	ticket.Text = ""
+	ticket.AutoButtonColor = true
 	ticket.LayoutOrder = 2
 	ticket.Size = UDim2.fromOffset(170, H)
 	ticket.BackgroundColor3 = C.CreamPaper
@@ -94,7 +97,7 @@ function TopBar.init()
 	cap.Size = UDim2.new(1, 0, 0, 13)
 	cap.Font = Enum.Font.FredokaOne
 	cap.TextScaled = true
-	cap.Text = "CRATE RESTOCK"
+	cap.Text = "BASKET RESTOCK"
 	cap.TextColor3 = C.MutedPlum
 	cap.Parent = ticket
 	local clock = Instance.new("TextLabel")
@@ -105,6 +108,10 @@ function TopBar.init()
 	clock.TextScaled = true
 	clock.TextColor3 = C.InkPlum
 	clock.Parent = ticket
+
+	ticket.Activated:Connect(function()
+		CrateShop.toggle()
+	end)
 
 	sign(row, "DELIVER", C.StampRed, 3).Activated:Connect(function()
 		Net.fire("GoDeploy")
@@ -153,7 +160,8 @@ function TopBar.init()
 		local now = os.clock()
 		if now - since >= 0.5 then
 			local ping = math.floor(player:GetNetworkPing() * 1000 + 0.5)
-			stats.Text = string.format("%d FPS\n%d ms", math.floor(frames / (now - since) + 0.5), ping)
+			stats.Text =
+				string.format("%d FPS\n%d ms", math.floor(frames / (now - since) + 0.5), ping)
 			frames, since = 0, now
 		end
 	end)
