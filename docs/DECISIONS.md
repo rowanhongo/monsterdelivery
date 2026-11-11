@@ -969,3 +969,9 @@ in the model).
 - Every basket is flown in by TWO storks carrying it between them (buying is not the main game, so no flight level-ups). The blanket is cream in the air.
 - After landing, the server cycles the blanket through the rarity colours, slowing like a prize wheel, and stops on the baby's rarity; confetti; then the basket wiggles and "Pull the blanket" appears.
 - Shop rebuilt for phones: fixed text sizes (no UIScale shrink), panel fits the screen, tabs EVERY 5 MIN / SPECIAL with countdowns, scrolling cards with coloured odds chips (%), BUY/SAVING/SOLD OUT button, tap outside to close.
+
+## D71 — Players are storks (greybox flight test) (2026-11-11)
+- Direction (user): players are storks. Flying is ONLY for fetching babies' baskets in the portal (monster world); delivering to the monster house in the human world stays on foot, obby style. The Boss hands out a quota (Lethal Company style), e.g. 4 described babies. Portal-run ideas: research_notes/Stork player research/portal_run_design.md (not decided).
+- Test build (controllers/StorkPlayer): your avatar is hidden on your own screen and a StorkBase rig plays Idle/Walk/Fly in its place. Fly = Q / FLY button / R1: lift off, hover in place; stick moves you, accelerating (28 studs/s^2) to 3x walk speed (63); let go to brake to a hover; camera pitch climbs/dives while moving. Fly again to land. Camera: third person, min zoom 18, offset up 3, to frame the taller bird.
+- Burp moved from Q to F.
+- Not yet: other players still see your avatar (needs a server-side morph).
