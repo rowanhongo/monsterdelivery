@@ -3,7 +3,7 @@
 --
 -- OWNS: The sign-style row across the top of the screen (Grow a Garden's SEEDS / GARDEN / SELL
 --   shape, in our colours): HOME (your pod, GoHome) on the left, the countdown to the next crate
---   in the middle, DEPLOY (the Route Board room, GoDeploy) on the right. Short single words, so
+--   in the middle, DELIVER (the Route Board room, GoDeploy) on the right. Short single words, so
 --   Roblox's auto-translation keeps them readable. A UIScale shrinks the row on small screens.
 
 local Players = game:GetService("Players")
@@ -106,7 +106,7 @@ function TopBar.init()
 	clock.TextColor3 = C.InkPlum
 	clock.Parent = ticket
 
-	sign(row, "DEPLOY", C.StampRed, 3).Activated:Connect(function()
+	sign(row, "DELIVER", C.StampRed, 3).Activated:Connect(function()
 		Net.fire("GoDeploy")
 	end)
 
