@@ -2,11 +2,11 @@
 -- Crate  (client controller)  GREYBOX (D69; players see BASKETS, the code says crate)
 --
 -- OWNS: This player's side of a basket delivery:
---   * the stork (CrateIncoming), drawn only for this player: out of the sky portal, an arc
---     down to just above the pod, let go, a barrel roll and back into the portal. On the way
---     down it LEVELS UP to the rarity inside: Rare a second stork joins, Epic balloons,
---     Legendary the stork turns gold with a crown, Mythic a rainbow trail. The blanket takes
---     the rarity's colour at the last level. (Never the Boss Stork: he is the boss.)
+--   * the delivery (CrateIncoming), drawn only for this player: TWO storks come out of the
+--     sky portal carrying the basket between them (every basket, cheap or dear: buying is not
+--     the main game), arc down to just above the pod, let go, barrel-roll apart and fly back.
+--     The blanket is cream in the air; after it lands the server cycles it through the rarity
+--     colours and stops on yours (D70);
 --   * the jack-in-the-box pop when the blanket is pulled (CratePopped, everyone near);
 --   * the result banner (CrateOpened), including refusals and the server-wide Mythic shout.
 --   The shop is controllers/CrateShop. The server decides everything; this only draws.
@@ -17,7 +17,6 @@ local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
-local Rarities = require(ReplicatedStorage.Shared.config.Rarities)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 
 local player = Players.LocalPlayer
@@ -27,8 +26,6 @@ local SWOOP = 140 -- how far before and after the drop point the arc runs level-
 local OUT_SECONDS = 2.6 -- drop point back into the portal
 local ROLL_SECONDS = 0.7 -- the barrel roll right after letting go
 local FADE = 0.35
-local LEVELS = { "Rare", "Epic", "Legendary", "Mythic" } -- the level-ups, in order
-local LEVEL_AT = { 0.3, 0.5, 0.68, 0.84 } -- share of the flight where each level-up lands
 
 local Crate = {}
 
@@ -117,18 +114,8 @@ local function pose(rig: StorkRig.Rig, at: Vector3, dir: Vector3, roll: number)
 	rig:moveTo(CFrame.lookAt(at, at + look) * CFrame.Angles(0, 0, roll))
 end
 
-local function rank(rarity: string): number
-	for i, r in Rarities.Order do
-		if r == rarity then
-			return i
-		end
-	end
-	return 1
-end
-
-local function prop(parent: Instance, shape: Enum.PartType, size: Vector3, col: Color3): Part
+local function prop(parent: Instance, size: Vector3, col: Color3): Part
 	local p = Instance.new("Part")
-	p.Shape = shape
 	p.Size = size
 	p.Color = col
 	p.Material = Enum.Material.SmoothPlastic
@@ -137,18 +124,11 @@ local function prop(parent: Instance, shape: Enum.PartType, size: Vector3, col: 
 	return p
 end
 
-local RAINBOW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 110, 90)),
-	ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 200, 80)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(120, 220, 120)),
-	ColorSequenceKeypoint.new(0.75, Color3.fromRGB(90, 160, 255)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(170, 120, 255)),
-})
-
--- Out of the portal, a swooping arc that bottoms out just above the drop point, levelling up
--- on the way, let go, a barrel roll, and a climb back into the portal.
-local function flyIn(drop: any, rarity: any, seconds: any)
-	if typeof(drop) ~= "Vector3" or type(rarity) ~= "string" or typeof(seconds) ~= "number" then
+-- Two storks out of the portal, carrying the basket between them on a swooping arc that
+-- bottoms out just above the drop point; they let go, barrel-roll apart and climb back in.
+-- The blanket is plain cream: the rarity is revealed after landing (server colour cycle).
+local function flyIn(drop: any, seconds: any)
+	if typeof(drop) ~= "Vector3" or typeof(seconds) ~= "number" then
 		return
 	end
 	local portal = workspace:FindFirstChild("SkyPortal")
@@ -165,106 +145,35 @@ local function flyIn(drop: any, rarity: any, seconds: any)
 	local folder = Instance.new("Folder")
 	folder.Name = "StorkDelivery"
 	folder.Parent = workspace
-	local rig = StorkRig.new("StorkBase")
-	rig:play("Fly")
-	local basket = prop(folder, Enum.PartType.Block, Vector3.new(5, 3, 5), C.ParcelKraft)
-	basket.Material = Enum.Material.Fabric
-	local blanket = prop(folder, Enum.PartType.Block, Vector3.new(5.4, 0.4, 5.4), C.CreamPaper)
-	local wingman: any = nil
-	local balloons: { Part } = {}
-	local crown: Part? = nil
-	local level = 0
-	local top = rank(rarity) - 1 -- how many level-ups this delivery gets
-
-	local function levelUp(k: number)
-		local name = LEVELS[k]
-		local colour = (Palette.Rarity :: any)[name]
-		show({ Message = name .. "!", Colour = colour })
-		if k == 1 then
-			wingman = StorkRig.new("StorkBase")
-			wingman:play("Fly")
-		elseif k == 2 then
-			for i, col in { C.Butter, C.PostboxTeal, C.StampRed } do
-				local b = prop(folder, Enum.PartType.Ball, Vector3.one * 1.8, col)
-				b.Name = "Balloon" .. i
-				table.insert(balloons, b)
-			end
-		elseif k == 3 then
-			local glow = Instance.new("Highlight")
-			glow.FillColor = (Palette.Rarity :: any).Golden
-			glow.FillTransparency = 0.25
-			glow.OutlineTransparency = 1
-			glow.Parent = rig.Model
-			crown = prop(
-				folder,
-				Enum.PartType.Cylinder,
-				Vector3.new(0.8, 1.6, 1.6),
-				(Palette.Rarity :: any).Golden
-			)
-		elseif k == 4 then
-			local a0 = Instance.new("Attachment")
-			a0.Position = Vector3.new(-2.5, 0, 0)
-			a0.Parent = basket
-			local a1 = Instance.new("Attachment")
-			a1.Position = Vector3.new(2.5, 0, 0)
-			a1.Parent = basket
-			local tr = Instance.new("Trail")
-			tr.Attachment0, tr.Attachment1 = a0, a1
-			tr.Lifetime = 1.2
-			tr.LightEmission = 0.3
-			tr.Color = RAINBOW
-			tr.Parent = basket
-		end
-		if k == top then
-			blanket.Color = colour
-		end
+	local storks = {}
+	for i = 1, 2 do
+		local rig = StorkRig.new("StorkBase")
+		rig:play("Fly")
+		storks[i] = rig
+		task.spawn(fade, rig.Model, 1, 0, FADE)
 	end
+	local SPREAD = 3.2 -- each stork this far to the side of the basket
+	local basket = prop(folder, Vector3.new(5, 3, 5), C.ParcelKraft)
+	basket.Material = Enum.Material.Fabric
+	local blanket = prop(folder, Vector3.new(5.4, 0.4, 5.4), C.CreamPaper)
 
-	pose(rig, gate, inCtrl - gate, 0)
-	task.spawn(fade, rig.Model, 1, 0, FADE)
 	local t = 0
 	while t < seconds do
 		t += RunService.RenderStepped:Wait()
 		local s = math.min(1, t / seconds)
-		while level < top and s >= LEVEL_AT[level + 1] do
-			level += 1
-			levelUp(level)
-		end
 		local u = 1 - (1 - s) ^ 2 -- fast out of the portal, slowing into the drop
 		local at, dir = bezier(gate, inCtrl, low, u)
-		pose(rig, at, dir, 0)
+		for i, rig in storks do
+			local k = if i == 1 then -1 else 1
+			pose(rig, at + side * SPREAD * k + Vector3.new(0, math.sin(t * 6 + i) * 0.3, 0), dir, 0)
+		end
 		local under = at - Vector3.new(0, STORK_HEIGHT + 1.5, 0)
 		basket.CFrame = CFrame.new(under)
 		blanket.CFrame = CFrame.new(under + Vector3.new(0, 1.7, 0))
-		if wingman then
-			pose(wingman, at + side * 6 + Vector3.new(0, 1.5 + math.sin(t * 6) * 0.4, 0), dir, 0)
-		end
-		for i, b in balloons do
-			b.CFrame =
-				CFrame.new(under + Vector3.new((i - 2) * 1.6, 6 + math.sin(t * 3 + i) * 0.3, 0))
-		end
-		if crown then
-			crown.CFrame = CFrame.new(at + Vector3.new(0, 3.2, 0))
-				* CFrame.Angles(0, 0, math.pi / 2)
-		end
 	end
-	if top == 0 then
-		blanket.Color = (Palette.Rarity :: any).Common
-	end
-	-- the server's basket takes over from here and falls; balloons float off
+	-- the server's basket takes over from here and falls
 	basket:Destroy()
 	blanket:Destroy()
-	for _, b in balloons do
-		task.spawn(function()
-			local from = b.Position
-			local k = 0
-			while k < 1.5 and b.Parent do
-				k += RunService.RenderStepped:Wait()
-				b.CFrame = CFrame.new(from + Vector3.new(0, k * 14, 0))
-				b.Transparency = k / 1.5
-			end
-		end)
-	end
 	t = 0
 	local faded = false
 	while t < OUT_SECONDS do
@@ -274,25 +183,20 @@ local function flyIn(drop: any, rarity: any, seconds: any)
 		local at, dir = bezier(low, outCtrl, gate, u)
 		local r = math.min(1, t / ROLL_SECONDS)
 		local roll = (r * r * (3 - 2 * r)) * math.pi * 2
-		pose(rig, at, dir, roll)
-		if wingman then
-			pose(wingman, at + side * 6, dir, -roll)
-		end
-		if crown then
-			crown.CFrame = CFrame.new(at + Vector3.new(0, 3.2, 0))
-				* CFrame.Angles(0, 0, math.pi / 2)
+		for i, rig in storks do
+			local k = if i == 1 then -1 else 1
+			-- they peel apart as they roll, mirror images of each other
+			pose(rig, at + side * (SPREAD + s * 6) * k, dir, roll * k)
 		end
 		if not faded and t > OUT_SECONDS - FADE then
 			faded = true
-			task.spawn(fade, rig.Model, 0, 1, FADE)
-			if wingman then
-				task.spawn(fade, wingman.Model, 0, 1, FADE)
+			for _, rig in storks do
+				task.spawn(fade, rig.Model, 0, 1, FADE)
 			end
 		end
 	end
-	rig:destroy()
-	if wingman then
-		wingman:destroy()
+	for _, rig in storks do
+		rig:destroy()
 	end
 	folder:Destroy()
 end
@@ -339,8 +243,8 @@ end
 
 function Crate.init()
 	build()
-	Net.on("CrateIncoming", function(drop, rarity, seconds)
-		task.spawn(flyIn, drop, rarity, seconds)
+	Net.on("CrateIncoming", function(drop, seconds)
+		task.spawn(flyIn, drop, seconds)
 	end)
 	Net.on("CrateOpened", show)
 	Net.on("CratePopped", function(at, rarity)

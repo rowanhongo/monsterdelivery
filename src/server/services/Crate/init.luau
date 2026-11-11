@@ -5,8 +5,9 @@
 --   history; players only ever see BASKETS, D69: a crate read as gambling.)
 --   CrateBuy(tierId) -> checks (policy, stock, Tips, crib room, one crate at a time) -> takes
 --   the Tips, rolls the rarity from the tier's odds (config/Crate) and a baby from this
---   restock's babies (util/CrateLineup) -> CrateIncoming tells the owner's client to fly the
---   stork in, levelling up to the rarity -> the basket drops onto the pod and wiggles -> the
+--   restock's babies (util/CrateLineup) -> CrateIncoming tells the owner's client to fly two
+--   storks in -> the basket drops onto the pod, its blanket cycles through the rarity colours
+--   and stops on the baby's (D70) -> it wiggles -> the
 --   owner pulls the blanket (prompt) -> the baby springs out and goes to the crib (Crib.add).
 --   The server decides everything; the client only asks to buy and draws.
 --
@@ -161,6 +162,38 @@ local function build(b: Box, from: CFrame, colour: Color3)
 	b.Model, b.Body = m, body
 end
 
+-- After landing, the blanket flicks through the rarity colours, slowing down like a prize
+-- wheel, and stops on the baby's rarity (D70). Yields until it stops. Everyone near sees it.
+local CYCLE = { "Common", "Rare", "Epic", "Legendary", "Mythic" }
+local function reveal(b: Box, rarity: string)
+	local m = b.Model
+	if m == nil then
+		return
+	end
+	local cloth = {}
+	for _, p in m:GetChildren() do
+		if p.Name == "Blanket" or p.Name == "Bump" then
+			table.insert(cloth, p)
+		end
+	end
+	local final = table.find(CYCLE, rarity) or 1
+	local i = rng:NextInteger(1, #CYCLE)
+	local wait = 0.06
+	-- spin fast, slow down, and make sure the last step lands on the real rarity
+	while wait < 0.42 or i ~= final do
+		i = i % #CYCLE + 1
+		for _, p in cloth do
+			p.Color = (Palette.Rarity :: any)[CYCLE[i]]
+		end
+		task.wait(wait)
+		if m.Parent == nil then
+			return
+		end
+		wait = math.min(wait * 1.16, 0.5)
+	end
+	Net.fireAllClients("Confetti", (b.Body :: Part).Position + Vector3.new(0, 3, 0))
+end
+
 -- ---------------------------------------------------------------- stock
 
 local function refreshStock(player: Player)
@@ -282,9 +315,8 @@ local function buy(player: Player, id: any)
 	local b: Box = { Pod = pod, Species = species, Variant = variant, Home = home, Ready = false }
 	boxes[player] = b
 	player:SetAttribute("CrateState", "incoming")
-	local colour = (Palette.Rarity :: any)[species.Rarity] or Palette.Core.ParcelKraft
 	local drop = home + Vector3.new(0, Config.FallHeight, 0)
-	Net.fireClient("CrateIncoming", player, drop.Position, species.Rarity, Config.ArriveSeconds)
+	Net.fireClient("CrateIncoming", player, drop.Position, Config.ArriveSeconds)
 	log:info("crate bought", {
 		player = player.UserId,
 		tier = id,
@@ -297,7 +329,7 @@ local function buy(player: Player, id: any)
 		if boxes[player] ~= b then
 			return
 		end
-		build(b, drop, colour)
+		build(b, drop, Palette.Core.CreamPaper)
 		local tw = TweenService:Create(
 			b.Body :: Part,
 			TweenInfo.new(Config.FallSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
@@ -305,6 +337,10 @@ local function buy(player: Player, id: any)
 		)
 		tw:Play()
 		tw.Completed:Connect(function()
+			if boxes[player] ~= b or b.Body == nil then
+				return
+			end
+			reveal(b, species.Rarity)
 			if boxes[player] ~= b or b.Body == nil then
 				return
 			end

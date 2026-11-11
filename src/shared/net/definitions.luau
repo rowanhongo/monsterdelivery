@@ -57,8 +57,8 @@ local remotes: { [string]: Kind } = {
 	-- `Dizzy(player: Player, seconds: number)` draws stars round that player's head.
 	Confetti = "Event",
 	-- Baskets (D69; code says "crate"): client -> server `CrateBuy(tierId)` to buy from the restock
-	-- shop; server -> owner `CrateIncoming(drop: Vector3, rarity: string, seconds)` so the owner's
-	-- client flies the stork in, levelling up to the rarity; server -> owner (or all, for a Mythic
+	-- shop; server -> owner `CrateIncoming(drop: Vector3, seconds)` so the owner's
+	-- client flies the two storks in (the rarity is revealed after landing, D70); server -> owner (or all, for a Mythic
 	-- shout) `CrateOpened(result)` with Rarity/Name/Variant, or Message = why a buy was refused.
 	CrateIncoming = "Event",
 	CrateBuy = "Event",

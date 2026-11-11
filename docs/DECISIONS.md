@@ -964,3 +964,8 @@ in the model).
 - Policy: server refuses baskets while Policy.arePaidRandomItemsRestricted (fails closed); the shop shows N/A.
 - Removed: winding, bands, strain, tap button, rates billboard, red zone, whistle prompt.
 - Known gap: stock is kept in memory, so leaving and rejoining refills it. Dev: player:SetAttribute("DevTips", n) in Studio grants Tips.
+
+## D70 — Two storks on every basket, rarity reveal after landing, phone-first shop (2026-11-11)
+- Every basket is flown in by TWO storks carrying it between them (buying is not the main game, so no flight level-ups). The blanket is cream in the air.
+- After landing, the server cycles the blanket through the rarity colours, slowing like a prize wheel, and stops on the baby's rarity; confetti; then the basket wiggles and "Pull the blanket" appears.
+- Shop rebuilt for phones: fixed text sizes (no UIScale shrink), panel fits the screen, tabs EVERY 5 MIN / SPECIAL with countdowns, scrolling cards with coloured odds chips (%), BUY/SAVING/SOLD OUT button, tap outside to close.
