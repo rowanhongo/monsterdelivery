@@ -25,12 +25,18 @@ grade stamp + Tips -> stork home.
 - **The drop**: Jungle Juice's plane drop becomes the stork drop (two storks carry you, let go,
   you glide down onto the start; Monster Delivery already flies babies this way).
 - **HUD pieces**: distance to the house, the race strip (for Server Delivery races), route map.
-- **Bots**: ghost racers for Server Delivery in quiet servers (D74 asked for them).
+- **Phone controls during the run**: Jungle Juice's run buttons (left/right arrows, Jump, Slide)
+  and swipes.
 
 ## What does not come over
 
 Extraction gates and the bag (the house door is the natural end), juice, the temple picker
 (the Route Board picks the house), Jungle Juice's lobby and shop.
+
+## Decided 2026-11-17
+
+- No ghost/bot runners: a delivery is not a race. You compete with yourself and the timer.
+  Other players may run the same route at the same time, but nobody needs to be faked.
 
 ## Open (decide while building)
 
@@ -43,4 +49,3 @@ Extraction gates and the bag (the house door is the natural end), juice, the tem
 - The Jungle Juice assets copied into the Monster Delivery place: ReplicatedStorage.Assets
   (MapKit, ForestMonster, TigerRig, DropPlane, ParachuteBag). Meshes are on the same account,
   so a copy and paste between the two Studio places works.
-- A GitHub repo URL for Monster Delivery (no remote is set yet).
