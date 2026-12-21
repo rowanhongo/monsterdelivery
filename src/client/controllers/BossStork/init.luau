@@ -11,8 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
-local Palette = require(ReplicatedStorage.Shared.config.Palette)
+local StorkLines = require(ReplicatedStorage.Shared.config.StorkLines)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
+local StorkTalk = require(script.Parent.Parent.ui.StorkTalk)
+local Tutorial = require(script.Parent.Tutorial) :: any
 
 -- His cloud of smoke (StorkAssets.BossSmoke), hugging him like a mantle, still: its width as a
 -- share of his, and its centre as a share of his height. The mesh's arches open to his front.
@@ -22,45 +24,8 @@ local SMOKE_DEPTH = 0.58 -- front-to-back squash, so it doesn't stick out behind
 local SMOKE_FORWARD = 0.6 -- studs toward his front, so the loop rests on his neck
 local SMOKE_BOB = 0.015 -- bob height as a share of his height
 local SMOKE_BOB_SECONDS = 2.4 -- one full up-and-down
-local LINES = {
-	"Oh good, another one is here!",
-	"Welcome to Monster Delivery Inc! I'm the Boss, as you can tell by my stylish moustache.",
-}
 
 local BossStork = {}
-
-local function bubble(rig: StorkRig.Rig, text: string, seconds: number)
-	local head = rig.Model:FindFirstChild("Head", true) :: Bone
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(300, 90)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = 80
-	local box = Instance.new("TextLabel")
-	box.Size = UDim2.fromScale(1, 1)
-	box.BackgroundColor3 = Palette.Core.CreamPaper
-	box.TextColor3 = Palette.Core.InkPlum
-	box.Font = Enum.Font.FredokaOne
-	box.TextScaled = true
-	box.TextWrapped = true
-	box.Text = ""
-	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 16)
-	local stroke = Instance.new("UIStroke", box)
-	stroke.Color, stroke.Thickness = Palette.Core.InkPlum, 3
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	local pad = Instance.new("UIPadding", box)
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
-	box.Parent = gui
-	gui.Adornee = head.Parent :: BasePart
-	gui.Parent = rig.Model
-	-- typewriter
-	for i = 1, #text do
-		box.Text = string.sub(text, 1, i)
-		task.wait(0.025)
-	end
-	task.wait(seconds)
-	gui:Destroy()
-end
 
 -- Hangs the smoke round the standing boss, square to him.
 local function wearSmoke(rig: StorkRig.Rig, feet: CFrame)
@@ -106,11 +71,31 @@ function BossStork.start()
 	rig:moveTo(feet)
 	rig:play(if rig:has("Flex") then "Flex" else "Idle")
 	wearSmoke(rig, feet)
-	local function greet()
-		task.wait(1.5) -- let the camera settle
-		for _, line in LINES do
-			bubble(rig, line, 2.2)
+	-- talking to him (G) opens after your first delivery
+	local talk = StorkTalk.prompt(rig, StorkLines.Boss, nil, 0.8)
+	local function canTalk()
+		if talk then
+			talk.Enabled = ((player:GetAttribute("Deliveries") :: number?) or 0) >= 1
 		end
+	end
+	player:GetAttributeChangedSignal("Deliveries"):Connect(canTalk)
+	canTalk()
+	-- your first day: once the loading screen is gone he says hello from his desk, and the arrows
+	-- lead you to your pod (he used to walk you there, but players outpaced him)
+	local function greet()
+		if player:GetAttribute("Ready") ~= true then
+			player:GetAttributeChangedSignal("Ready"):Wait()
+		end
+		task.wait(0.6)
+		if player:GetAttribute("FirstDay") ~= "Unlock" then
+			if player:GetAttribute("FirstDay") ~= nil then
+				Tutorial.tip("Welcome back! Follow the arrows.", 4)
+			end
+			return
+		end
+		Tutorial.tip("Welcome to Cloud Post!", 2.6)
+		task.wait(2.6)
+		Tutorial.tip("You must be new here. Follow the arrows to your new home!", 5)
 	end
 	player.CharacterAdded:Connect(greet)
 	if player.Character then

@@ -3,7 +3,7 @@
 --
 -- OWNS: Where babies come from. Two ways in, one loop (build, then deliver):
 --   * SOLO, always on: every player has a family's request waiting at their pod's Baby
---     Workshop bench. "Build a baby" opens the builder (WorkshopOpen); the built look comes
+--     Workshop bench. "Build a monster baby" opens the builder (WorkshopOpen); the built look comes
 --     back (WorkshopBuild), is scored 1..3 stars (never a fail), and the baby goes straight
 --     into the player's arms to deliver as usual. A new request follows. No timer.
 --   * SERVER REQUEST, every Workshop.Event.Every seconds on the server clock (optional):
@@ -17,6 +17,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local PhysicsService = game:GetService("PhysicsService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BabyLook = require(ReplicatedStorage.Shared.util.BabyLook)
@@ -36,8 +37,7 @@ local E = Config.Event
 local RACE_HOUSES = 3 -- the greybox Route Board lists the first three houses
 local RACE_BONUS = 1.5 -- Tips x this for finishing the race in time
 local GROUP = "Racers"
-local DROP_SECONDS = 5 -- from DONE to the storks setting the baby down (D75)
-local PICKUP_RANGE = 24
+local DROP_SECONDS = 9 -- (was 5: you were still in the room when they landed, 2026-11-21) from DONE to the storks setting the baby down (D75)
 
 local Workshop = {}
 
@@ -47,6 +47,7 @@ local requests: { [Player]: any } = {}
 local pending: { [Player]: { Req: any, Look: any, Stars: number, At: Vector3, Model: Model? } } = {}
 local dropFolder: Folder
 local nextId = 0
+local previewAt: { [Player]: number } = {}
 
 -- the event
 local phase = "Idle"
@@ -77,9 +78,7 @@ end
 local function requestOf(player: Player): any
 	local r = requests[player]
 	if r == nil then
-		-- until the first baby is built (the tutorial's), the order spells out every row
-		local s = Session.get(player)
-		r = Config.request(rng, if s and s.Stars == 0 then "Exact" else nil)
+		r = Config.request(rng, (player:GetAttribute("Level") or 1) :: number)
 		requests[player] = r
 	end
 	return r
@@ -95,9 +94,13 @@ local function give(player: Player, req: any, look: any, stars: number, crown: b
 		SpeciesId = species.Id,
 		Name = "the " .. req.Family .. "' baby",
 		Rarity = species.Rarity,
-		Tips = math.floor(species.Tips * Config.StarPay[stars]),
+		-- an order from the board pays what its card said at three stars (Orders: req.Gems)
+		Tips = if type(req.Gems) == "number"
+			then math.floor(req.Gems * Config.StarPay[stars] / Config.StarPay[3])
+			else math.floor(species.Tips * Config.StarPay[stars]),
 		Color = (Config.Colours :: any)[look.Colour],
 		Look = look,
+		Xp = req.Xp, -- an order from the board: XP and stars when it's delivered (Orders)
 		Stars = stars,
 	}
 	s.Carrying = baby
@@ -105,11 +108,15 @@ local function give(player: Player, req: any, look: any, stars: number, crown: b
 	return baby
 end
 
--- where the storks set the baby down: on the pod floor between the bench and the pod's middle
+-- where the storks set the baby down: the delivery nest (else the floor by the bench)
 local function dropSpot(player: Player): Vector3?
 	local pod = Station.pod(player)
 	if pod == nil then
 		return nil
+	end
+	if pod.Pad then -- the delivery nest: on its blanket
+		local pad = pod.Pad
+		return pad.Position + Vector3.new(0, pad.Size.Y / 2, 0)
 	end
 	local bench = pod.Bench.Position
 	local mid = pod.Frame.Position
@@ -125,22 +132,41 @@ local function soloBuild(player: Player, look: any)
 	if s.Carrying or pending[player] then
 		return notice(player, "Deliver the baby you've got first!")
 	end
+	if not player:GetAttribute("HasOrder") then
+		return notice(player, "Pick an order at your ORDERS chute first!")
+	end
 	local at = dropSpot(player)
 	if at == nil then
 		return
 	end
 	local req = requestOf(player)
 	local stars = Config.score(req, look)
-	requests[player] = Config.request(rng)
-	Session.addStars(player, stars)
+	-- now and then the baby comes out sparkling: bonus gems, and it glitters all the way home
+	local sparkle = rng:NextNumber() < Config.SparkleChance
+	if sparkle then
+		look.Sparkle = true
+		Session.addTips(player, Config.SparkleGems)
+	end
+	requests[player] = nil
+	player:SetAttribute("HasOrder", nil)
 	local species = speciesFor((Config.KindRarity :: any)[req.Kind] or "Common")
 	Net.fireClient("WorkshopResult", player, {
 		Stars = stars,
-		Tips = math.floor(species.Tips * Config.StarPay[stars]),
+		Reward = reward,
+		Sparkle = sparkle,
+		-- an order from the board pays what its card said at three stars (Orders: req.Gems)
+		Tips = if type(req.Gems) == "number"
+			then math.floor(req.Gems * Config.StarPay[stars] / Config.StarPay[3])
+			else math.floor(species.Tips * Config.StarPay[stars]),
 	})
 	-- the stars pop up first; then two storks fly the baby in and set it down
 	local entry = { Req = req, Look = look, Stars = stars, At = at, Model = nil :: Model? }
 	pending[player] = entry
+	-- the nest is taken from now until the baby is picked up: no napping on it (server Nap)
+	local pod = Station.pod(player)
+	if pod and pod.Pad then
+		pod.Pad:SetAttribute("Baby", true)
+	end
 	local lands = workspace:GetServerTimeNow() + DROP_SECONDS
 	Net.fireAllClients("StorkDrop", { UserId = player.UserId, Look = look, At = at, Lands = lands })
 	task.delay(DROP_SECONDS, function()
@@ -154,47 +180,67 @@ local function soloBuild(player: Player, look: any)
 		entry.Model = m
 		Net.fireClient("BabyLanded", player, at)
 	end)
+	local Babydex = require(script.Parent.Babydex) :: any
+	Babydex.record(player, look)
 	log:info("built", { player = player.UserId, kind = req.Kind, stars = stars })
 end
 
 local function pickUp(player: Player)
 	local entry = pending[player]
-	local root = player.Character
-		and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if entry == nil or entry.Model == nil or root == nil then
 		return
 	end
-	if (root.Position - entry.At).Magnitude > PICKUP_RANGE then
-		return
-	end
+	-- (no range check: the HUD's DELIVER button picks it up from anywhere, D79)
 	pending[player] = nil
 	entry.Model:Destroy()
+	local pod = Station.pod(player)
+	if pod and pod.Pad then
+		pod.Pad:SetAttribute("Baby", nil)
+	end
 	give(player, entry.Req, entry.Look, entry.Stars)
 	Net.fireClient("BabyLanded", player, nil)
 end
 
+-- Opens the builder if this player can build here now, or says why not.
+local function tryOpen(player: Player, pod: any)
+	local mine = Station.pod(player)
+	local why: string? = nil
+	if mine == nil or mine.Index ~= pod.Index then
+		why = "This is someone else's workshop"
+	elseif (Session.get(player) or {} :: any).Carrying then
+		why = "Deliver the baby you're holding first!"
+	elseif pending[player] then
+		why = "Your baby is waiting for you, take it to deliver!"
+	elseif not player:GetAttribute("HasOrder") then
+		why = "Pick an order at your ORDERS chute first!"
+	end
+	if why then
+		notice(player, why)
+		return
+	end
+	Net.fireClient("WorkshopOpen", player, requestOf(player))
+end
+
+-- Your bench opens with E only (2026-11-22: opening it as you walked up was annoying).
 local function wireBenches()
 	while #Station.all() == 0 do
 		task.wait(0.5)
 	end
 	for _, pod in Station.all() do
-		local pr = Greybox.prompt(pod.Bench, "Build a baby", "Baby Workshop")
+		local pr = Greybox.prompt(pod.Bench, "Build your monster order", "")
+		-- floats just above the worktop, over the craft bits
+		pr.UIOffset = Vector2.new(0, -25)
 		pr.HoldDuration = 0
 		pr.Triggered:Connect(function(player)
-			local mine = Station.pod(player)
-			if mine == nil or mine.Index ~= pod.Index then
-				return notice(player, "This is someone else's workshop")
-			end
-			local s = Session.get(player)
-			if s and s.Carrying then
-				return notice(player, "Deliver the baby you're holding first!")
-			end
-			if pending[player] then
-				return notice(player, "Your baby is waiting for you, take it to deliver!")
-			end
-			Net.fireClient("WorkshopOpen", player, requestOf(player))
+			tryOpen(player, pod)
 		end)
 	end
+end
+
+-- A taken order becomes this player's bench request (Orders).
+function Workshop.setRequest(player: Player, req: any)
+	requests[player] = req
 end
 
 -- Server Request ------------------------------------------------------------------------
@@ -353,29 +399,66 @@ function Workshop.init()
 			entry.Model:Destroy()
 		end
 		pending[player] = nil
+		local pod = Station.pod(player)
+		if pod and pod.Pad then
+			pod.Pad:SetAttribute("Baby", nil)
+		end
 	end)
 	PhysicsService:RegisterCollisionGroup(GROUP)
 	PhysicsService:CollisionGroupSetCollidable(GROUP, GROUP, false)
 
 	Net.listen("WorkshopBuild", function(player, look)
+		-- every part is free to use (levels only mark parts NEW), so no level check
 		if not Config.valid(look) then
 			return
 		end
-		local clean =
-			{ Body = look.Body, Face = look.Face, Colour = look.Colour, Extra = look.Extra }
+		local clean = {
+			Body = look.Body,
+			Face = look.Face,
+			Nose = look.Nose,
+			Colour = look.Colour,
+			Extra = look.Extra,
+			Pattern = look.Pattern,
+			Outfit = look.Outfit,
+		}
 		if phase == "Build" and joined[player] then
-			if entries[player] == nil then
-				Session.addStars(player, Config.score(current, clean))
-			end
 			entries[player] = clean
-			Net.fireClient(
-				"WorkshopResult",
-				player,
-				{ Stars = Config.score(current, clean), Event = true }
-			)
+			Net.fireClient("WorkshopResult", player, { Stars = Config.score(current, clean), Event = true })
 			return
 		end
 		soloBuild(player, clean)
+	end)
+	-- the build bubble over your workshop (BuildBubble draws it): the look you're making, or
+	-- nil when you leave the bench. Stored as JSON on your pod's Bench part.
+	Net.listen("WorkshopPreview", function(player, look)
+		local pod = Station.pod(player)
+		if pod == nil then
+			return
+		end
+		if look ~= nil and not Config.validPart(look, math.huge) then
+			return
+		end
+		local now = os.clock()
+		if look ~= nil and now - (previewAt[player] or 0) < 0.15 then
+			return -- tapping fast: a few updates a second is plenty
+		end
+		previewAt[player] = now
+		pod.Bench:SetAttribute(
+			"BuildLook",
+			if look
+				then HttpService:JSONEncode({
+					Body = look.Body,
+					Face = look.Face,
+					Nose = look.Nose,
+					Nose = look.Nose,
+					Colour = look.Colour,
+					Extra = look.Extra,
+					Pattern = look.Pattern,
+					Outfit = look.Outfit,
+				})
+				else nil
+		)
+		pod.Bench:SetAttribute("Builder", if look then player.DisplayName else nil)
 	end)
 	Net.listen("RequestJoin", function(player)
 		if phase == "Join" then
@@ -394,12 +477,19 @@ function Workshop.init()
 	end)
 	Players.PlayerRemoving:Connect(function(p)
 		requests[p] = nil
+		previewAt[p] = nil
 		joined[p], entries[p], votes[p] = nil, nil, nil
 	end)
 end
 
+-- Server Delivery is paused while the core loop is built (docs/RUNNER_PORT.md, planned).
+local SERVER_DELIVERY_ON = false
+
 function Workshop.start()
 	task.spawn(wireBenches)
+	if not SERVER_DELIVERY_ON then
+		return
+	end
 	task.spawn(function()
 		while true do
 			-- the next round on the shared clock; Studio: workspace:SetAttribute("RequestNow", true)

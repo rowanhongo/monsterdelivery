@@ -5,9 +5,9 @@
 --   result panel); then two storks fly in from the sky with the new baby slung between them,
 --   lower it over the pod and let go: it drops the last few studs with a bounce and a puff.
 --   The server sets the real baby down at the same moment (DroppedBabies/<UserId>).
---   For its owner the baby wears a bouncing "YOUR BABY!" tag, and walking up to it shows the
---   DELIVER IT! panel: that picks it up (WorkshopPickup) and goes to the Route Board (GoDeploy).
---   Everyone sees everyone's storks (within DRAW_RANGE); only the owner gets the tag and panel.
+--   The owner then presses the top bar's DELIVER (an arrow points at it): that picks it up
+--   (WorkshopPickup) and goes to the Route Board (GoDeploy). Everyone sees everyone's storks
+--   (within DRAW_RANGE).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +19,7 @@ local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
+local Sounds = require(script.Parent.Parent.ui.Sounds)
 
 local C = Palette.Core
 local player = Players.LocalPlayer
@@ -27,12 +28,10 @@ local DRAW_RANGE = 400 -- studs; other players' drops further away are skipped
 local SIDE = 2.8 -- each stork this far either side of the baby
 local CARRY_Y = 6.2 -- storks' feet over the ground while lowering the baby
 local HANG = 1.7 -- baby centre this far under the storks' feet
-local NEAR = 14 -- studs from the baby to show DELIVER IT!
 
 local StorkDrop = {}
 
 local landedAt: Vector3? = nil
-local panel: Frame
 local listeners: { (Vector3?) -> () } = {}
 
 local function smooth(a: number): number
@@ -60,6 +59,30 @@ local function puff(at: Vector3)
 			p:Destroy()
 		end)
 	end
+end
+
+-- your own baby lands in a column of golden light, with a choir (2026-11-21)
+local function glory(at: Vector3, hold: number)
+	local beam = Instance.new("Part")
+	beam.Shape = Enum.PartType.Cylinder
+	beam.Size = Vector3.new(40, 7, 7)
+	beam.CFrame = CFrame.new(at + Vector3.new(0, 20, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	beam.Color = C.Butter
+	beam.Material = Enum.Material.Neon
+	beam.Transparency = 0.55
+	beam.Anchored, beam.CanCollide, beam.CanQuery, beam.CanTouch = true, false, false, false
+	beam.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color, light.Brightness, light.Range = C.Butter, 4, 18
+	light.Parent = beam
+	beam.Parent = workspace
+	local ti = TweenInfo.new(2.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.wait(hold)
+	TweenService:Create(beam, ti, { Transparency = 1, Size = Vector3.new(40, 2, 2) }):Play()
+	TweenService:Create(light, ti, { Brightness = 0 }):Play()
+	task.delay(2.3, function()
+		beam:Destroy()
+	end)
 end
 
 local function strap(): Part
@@ -138,6 +161,11 @@ local function fly(data: any)
 		local a = smooth(math.min(1, t / inT))
 		place(start:Lerp(over, a), over - start)
 	end
+	-- the choir and the golden light as they lower it, not once it's down (2026-11-21)
+	if data.UserId == player.UserId then
+		Sounds.play("Angel")
+		task.spawn(glory, at, downT + 0.6)
+	end
 	t = 0
 	while t < downT do
 		t += RunService.Heartbeat:Wait()
@@ -185,87 +213,6 @@ local function fly(data: any)
 end
 
 -- the owner's tag over their landed baby
-local function tag(m: Model)
-	local bb = Instance.new("BillboardGui")
-	bb.Name = "YourBaby"
-	bb.Size = UDim2.fromOffset(150, 56)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0)
-	bb.AlwaysOnTop = true
-	bb.Adornee = m.PrimaryPart
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromScale(1, 1)
-	l.Font = Enum.Font.FredokaOne
-	l.TextScaled = true
-	l.Text = "YOUR BABY!\n▼"
-	l.TextColor3 = C.Butter
-	l.TextStrokeColor3 = C.InkPlum
-	l.TextStrokeTransparency = 0
-	l.Parent = bb
-	bb.Parent = player:WaitForChild("PlayerGui")
-	local t0 = os.clock()
-	local conn
-	conn = RunService.Heartbeat:Connect(function()
-		if m.Parent == nil then
-			conn:Disconnect()
-			bb:Destroy()
-			return
-		end
-		bb.StudsOffsetWorldSpace =
-			Vector3.new(0, 4.2 + math.abs(math.sin((os.clock() - t0) * 3)) * 0.8, 0)
-	end)
-end
-
-local function buildPanel()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "StorkDrop"
-	gui.IgnoreGuiInset = true
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 14
-	gui.Parent = player:WaitForChild("PlayerGui")
-	panel = Instance.new("Frame")
-	panel.AnchorPoint = Vector2.new(0.5, 1)
-	panel.Position = UDim2.new(0.5, 0, 1, -28)
-	panel.Size = UDim2.fromOffset(300, 118)
-	panel.BackgroundColor3 = C.CreamPaper
-	panel.Visible = false
-	Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 16)
-	local s = Instance.new("UIStroke", panel)
-	s.Color, s.Thickness = C.InkPlum, 3
-	panel.Parent = gui
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Position = UDim2.fromOffset(12, 8)
-	l.Size = UDim2.new(1, -24, 0, 34)
-	l.Font = Enum.Font.FredokaOne
-	l.TextScaled = true
-	l.Text = "Your baby is here!"
-	l.TextColor3 = C.InkPlum
-	l.Parent = panel
-	local b = Instance.new("TextButton")
-	b.Position = UDim2.new(0, 16, 1, -66)
-	b.Size = UDim2.new(1, -32, 0, 52)
-	b.BackgroundColor3 = C.StampRed
-	b.Font = Enum.Font.FredokaOne
-	b.TextScaled = true
-	b.Text = "DELIVER IT!"
-	b.TextColor3 = C.CreamPaper
-	b.TextStrokeColor3 = C.InkPlum
-	b.TextStrokeTransparency = 0
-	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 12)
-	local bs = Instance.new("UIStroke", b)
-	bs.Color, bs.Thickness = C.InkPlum, 3
-	bs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	local pad = Instance.new("UIPadding", b)
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
-	b.Parent = panel
-	b.Activated:Connect(function()
-		panel.Visible = false
-		Net.fire("WorkshopPickup")
-		Net.fire("GoDeploy")
-	end)
-end
-
 -- where the local player's landed baby is, or nil (the tutorial follows this)
 function StorkDrop.landed(): Vector3?
 	return landedAt
@@ -275,31 +222,52 @@ function StorkDrop.onLanded(fn: (Vector3?) -> ())
 	table.insert(listeners, fn)
 end
 
+-- your own baby is coming: once you're out of the workshop, turn you and the camera to where
+-- it lands, so you watch the storks bring it (2026-11-22: it came down behind you)
+local function faceDrop(at: Vector3)
+	local waited = 0
+	while player:GetAttribute("InWorkshop") and waited < 15 do
+		waited += task.wait(0.1)
+	end
+	task.wait(0.15) -- the workshop hands the camera back first
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root == nil then
+		return
+	end
+	local flat = Vector3.new(at.X, root.Position.Y, at.Z)
+	if (flat - root.Position).Magnitude < 2 then
+		return
+	end
+	local dir = (flat - root.Position).Unit
+	root.CFrame = CFrame.lookAt(root.Position, flat)
+	local cam = workspace.CurrentCamera
+	local goal = CFrame.lookAt(root.Position - dir * 14 + Vector3.new(0, 7, 0), at)
+	for _ = 1, 3 do -- a few frames, so the camera module takes the new angle
+		cam.CFrame = goal
+		task.wait()
+	end
+end
+
 function StorkDrop.init()
-	buildPanel()
 	Net.on("StorkDrop", function(data)
 		task.spawn(fly, data)
+		if data.UserId == player.UserId and typeof(data.At) == "Vector3" then
+			task.spawn(faceDrop, data.At)
+		end
 	end)
 	Net.on("BabyLanded", function(at)
 		landedAt = if typeof(at) == "Vector3" then at else nil
-		if landedAt == nil then
-			panel.Visible = false
-		else
+		if landedAt ~= nil then
 			local folder = workspace:WaitForChild("DroppedBabies", 5)
 			local m = folder and folder:WaitForChild(tostring(player.UserId), 5) :: Model?
-			if m then
-				tag(m)
-			end
+			-- (no "YOUR BABY!" tag or DELIVER IT! panel any more: the top DELIVER button
+			-- picks it up and an arrow points at it, D79)
+			local _ = m
 		end
 		for _, fn in listeners do
 			task.spawn(fn, landedAt)
 		end
-	end)
-	RunService.Heartbeat:Connect(function()
-		local at = landedAt
-		local root = player.Character
-			and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		panel.Visible = at ~= nil and root ~= nil and (root.Position - at).Magnitude <= NEAR
 	end)
 end
 

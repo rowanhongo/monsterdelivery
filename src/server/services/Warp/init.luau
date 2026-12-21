@@ -16,7 +16,7 @@ local Station = require(script.Parent.Station) :: any
 
 local log = Logger.new("Warp")
 
-local COOLDOWN = 2
+local COOLDOWN = 0.3 -- just enough to stop double taps
 -- in front of the Route Board (RouteRun puts the table at x -38, y 8 on Floor 1), facing it
 local DEPLOY_SPOT = Vector2.new(-30, 8)
 local BOARD = Vector2.new(-38, 8)
@@ -31,6 +31,7 @@ function Warp.init()
 		if
 			character == nil
 			or player:GetAttribute("InRun")
+			or not player:GetAttribute("BaseUnlocked") -- nowhere to warp until the pod is open
 			or (last[player] or 0) + COOLDOWN > os.clock()
 		then
 			return nil
@@ -42,6 +43,7 @@ function Warp.init()
 		local pod = Station.pod(player)
 		local character = pod and ready(player)
 		if character then
+			pcall(player.RequestStreamAroundAsync, player, pod.Spawn.Position, 2)
 			character:PivotTo(pod.Spawn)
 			log:debug("home", { player = player.UserId, pod = pod.Index })
 		end
@@ -53,7 +55,10 @@ function Warp.init()
 			local pivot = model:GetPivot()
 			local at = HqLayout.onFloor(pivot, 1, DEPLOY_SPOT) + Vector3.new(0, 3, 0)
 			local look = HqLayout.onFloor(pivot, 1, BOARD) + Vector3.new(0, 3, 0)
+			pcall(player.RequestStreamAroundAsync, player, at, 2)
 			character:PivotTo(CFrame.lookAt(at, look))
+			-- and the map is already open: tap a stop and go (fewer presses, 2026-11-21)
+			Net.fireClient("OpenRouteMap", player)
 			log:debug("deploy", { player = player.UserId })
 		end
 	end)

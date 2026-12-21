@@ -1,0 +1,219 @@
+{
+ "torch slow 0.8, 30 studs, 2.5 s": {
+  "5": {
+   "killer_win": 0.06,
+   "reasons": {
+    "unmasked": 0.94,
+    "kills": 0.06
+   },
+   "length": 69.908,
+   "length_median": 63.8,
+   "first_kill": 27.268,
+   "kills": 1.36,
+   "chases": 0.86,
+   "chase_escapes": 0.276,
+   "deliveries": 7.232,
+   "delivered_any": 0.986,
+   "dead_share": 0.157,
+   "unmask_tries": 0.94,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.272,
+   "glows": 0.0,
+   "destroyed": 0.64,
+   "close": 0.3,
+   "events_per_min": 17.498,
+   "suspects_left": 1.092
+  },
+  "8": {
+   "killer_win": 0.064,
+   "reasons": {
+    "unmasked": 0.936,
+    "kills": 0.064
+   },
+   "length": 78.825,
+   "length_median": 67.0,
+   "first_kill": 24.335,
+   "kills": 1.58,
+   "chases": 0.844,
+   "chase_escapes": 0.236,
+   "deliveries": 13.484,
+   "delivered_any": 0.953,
+   "dead_share": 0.111,
+   "unmask_tries": 0.936,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.168,
+   "glows": 0.0,
+   "destroyed": 0.328,
+   "close": 0.14,
+   "events_per_min": 27.328,
+   "suspects_left": 1.072
+  },
+  "12": {
+   "killer_win": 0.028,
+   "reasons": {
+    "unmasked": 0.972,
+    "kills": 0.028
+   },
+   "length": 93.313,
+   "length_median": 86.5,
+   "first_kill": 23.886,
+   "kills": 2.068,
+   "chases": 0.76,
+   "chase_escapes": 0.392,
+   "deliveries": 20.3,
+   "delivered_any": 0.888,
+   "dead_share": 0.086,
+   "unmask_tries": 0.972,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.112,
+   "glows": 0.0,
+   "destroyed": 0.296,
+   "close": 0.06,
+   "events_per_min": 31.355,
+   "suspects_left": 1.388
+  }
+ },
+ "torch slow 0.7, 35 studs, 2.5 s": {
+  "5": {
+   "killer_win": 0.016,
+   "reasons": {
+    "unmasked": 0.984,
+    "kills": 0.016
+   },
+   "length": 58.092,
+   "length_median": 53.2,
+   "first_kill": 27.298,
+   "kills": 1.196,
+   "chases": 0.676,
+   "chase_escapes": 0.272,
+   "deliveries": 7.092,
+   "delivered_any": 0.986,
+   "dead_share": 0.128,
+   "unmask_tries": 0.984,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.12,
+   "glows": 0.0,
+   "destroyed": 0.564,
+   "close": 0.18,
+   "events_per_min": 19.673,
+   "suspects_left": 1.168
+  },
+  "8": {
+   "killer_win": 0.0,
+   "reasons": {
+    "unmasked": 1.0
+   },
+   "length": 63.871,
+   "length_median": 62.8,
+   "first_kill": 24.339,
+   "kills": 1.244,
+   "chases": 0.656,
+   "chase_escapes": 0.236,
+   "deliveries": 13.296,
+   "delivered_any": 0.953,
+   "dead_share": 0.09,
+   "unmask_tries": 1.0,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.088,
+   "glows": 0.0,
+   "destroyed": 0.236,
+   "close": 0.032,
+   "events_per_min": 30.265,
+   "suspects_left": 1.128
+  },
+  "12": {
+   "killer_win": 0.0,
+   "reasons": {
+    "unmasked": 1.0
+   },
+   "length": 82.957,
+   "length_median": 84.0,
+   "first_kill": 23.89,
+   "kills": 1.864,
+   "chases": 0.66,
+   "chase_escapes": 0.384,
+   "deliveries": 19.916,
+   "delivered_any": 0.879,
+   "dead_share": 0.076,
+   "unmask_tries": 1.0,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.06,
+   "glows": 0.0,
+   "destroyed": 0.244,
+   "close": 0.008,
+   "events_per_min": 33.003,
+   "suspects_left": 1.564
+  }
+ },
+ "same, killer chases carriers": {
+  "5": {
+   "killer_win": 0.0,
+   "reasons": {
+    "unmasked": 1.0
+   },
+   "length": 40.885,
+   "length_median": 40.8,
+   "first_kill": 22.742,
+   "kills": 0.932,
+   "chases": 6.94,
+   "chase_escapes": 4.048,
+   "deliveries": 5.724,
+   "delivered_any": 0.922,
+   "dead_share": 0.101,
+   "unmask_tries": 1.0,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.008,
+   "glows": 0.0,
+   "destroyed": 0.088,
+   "close": 0.02,
+   "events_per_min": 22.519,
+   "suspects_left": 1.776
+  },
+  "8": {
+   "killer_win": 0.0,
+   "reasons": {
+    "unmasked": 1.0
+   },
+   "length": 44.468,
+   "length_median": 44.5,
+   "first_kill": 22.536,
+   "kills": 0.948,
+   "chases": 9.972,
+   "chase_escapes": 6.048,
+   "deliveries": 9.56,
+   "delivered_any": 0.858,
+   "dead_share": 0.064,
+   "unmask_tries": 1.0,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.008,
+   "glows": 0.0,
+   "destroyed": 0.028,
+   "close": 0.0,
+   "events_per_min": 31.839,
+   "suspects_left": 2.86
+  },
+  "12": {
+   "killer_win": 0.0,
+   "reasons": {
+    "unmasked": 1.0
+   },
+   "length": 48.229,
+   "length_median": 45.8,
+   "first_kill": 23.115,
+   "kills": 1.06,
+   "chases": 11.292,
+   "chase_escapes": 7.108,
+   "deliveries": 11.22,
+   "delivered_any": 0.7,
+   "dead_share": 0.043,
+   "unmask_tries": 1.0,
+   "wrong_unmasks": 0.0,
+   "blocked": 0.008,
+   "glows": 0.0,
+   "destroyed": 0.0,
+   "close": 0.0,
+   "events_per_min": 33.138,
+   "suspects_left": 5.892
+  }
+ }
+}

@@ -14,6 +14,7 @@ if script.Parent ~= ReplicatedStorage then
 	return
 end
 
+local GameMode = require(ReplicatedStorage.Shared.config.GameMode)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local ProfileMirror = require(script.state.ProfileMirror)
 
@@ -29,7 +30,8 @@ local bootStarted = os.clock()
 
 local entries: { Entry } = {}
 for _, child in script.controllers:GetChildren() do
-	if child:IsA("ModuleScript") then
+	-- only this game's controllers (config/GameMode); the others are never even required
+	if child:IsA("ModuleScript") and table.find(GameMode.controllers, child.Name) then
 		table.insert(entries, { Name = child.Name, Module = (require :: any)(child) })
 	end
 end

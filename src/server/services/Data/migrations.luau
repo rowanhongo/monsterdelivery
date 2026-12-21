@@ -27,7 +27,45 @@ export type Migration = {
 	Apply: (data: any) -> (),
 }
 
-local steps: { Migration } = {}
+local steps: { Migration } = {
+	{
+		Version = 2,
+		Name = "drop the cocoon-era fields (cocoons, incubators, crib, jobs, gear, souvenirs)",
+		Apply = function(data)
+			for _, k in
+				{
+					"Cocoons",
+					"Incubators",
+					"Crib",
+					"SpeedUps",
+					"BabyIncFreeUsed",
+					"Islands",
+					"BigDeliveryDone",
+					"Jobs",
+					"Gear",
+					"Souvenirs",
+				}
+			do
+				data[k] = nil
+			end
+			if data.Stats then
+				for _, k in { "LostCocoonsFound", "ShinyHatched", "GoldenHatched", "TwinsHatched" } do
+					data.Stats[k] = nil
+				end
+			end
+			-- the decoration step became the skateboard (2026-11-22)
+			if
+				data.Tutorial and (data.Tutorial.Guide == "Decor" or data.Tutorial.Guide == "Place")
+			then
+				data.Tutorial.Guide = "Shop"
+			end
+			data.DecorBag, data.DecorPlaced = nil, nil
+			if data.Tutorial then
+				data.Tutorial.Placed = nil
+			end
+		end,
+	},
+}
 
 local migrations = {}
 

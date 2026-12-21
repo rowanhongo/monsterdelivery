@@ -17,7 +17,7 @@ HqLayout.TILE_TOP = 1.4 -- walking surface above a floor's z
 HqLayout.FLOORS = {
 	{ Name = "Mailroom", Short = "1", Z = 200 },
 	{ Name = "Hatchery", Short = "2", Z = 226, Top = 1.85 },
-	{ Name = "Jobs & Gear", Short = "3", Z = 252, Top = 1.85 },
+	{ Name = "Jobs & Gear", Short = "3", Z = 252, Top = 1.85 }, -- free to explore; the starter shops are on Floor 2
 	{ Name = "Attic", Short = "4", Z = 278, Top = 1.85 },
 }
 

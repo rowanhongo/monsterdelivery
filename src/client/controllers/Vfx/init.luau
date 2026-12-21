@@ -4,7 +4,8 @@
 -- OWNS: Client-side visual effects. The server only cues (Confetti, Dizzy); clients draw.
 --   Confetti: a burst of small paper squares in the bible colours that flutter down
 --     (a cocoon hatching, a delivery).
---   Dizzy: a ring of butter stars spinning round a player's head while they are stunned.
+--   Dizzy: a ring of butter stars spinning round a player's head while they are stunned
+--     (fell off the course), and round your own head on each stumble (hit an obstacle).
 --   Greybox (D29): plain parts, client-only, cleaned up by Debris.
 
 local Debris = game:GetService("Debris")
@@ -106,6 +107,13 @@ function Vfx.init()
 	end)
 end
 
-function Vfx.start() end
+function Vfx.start()
+	-- bumping into a log, root, wall or barricade on a run: the same stars, for the stumble
+	local Runner = require(script.Parent.Parent.runner.Runner) :: any
+	local Config = require(ReplicatedStorage.Shared.runner.Config) :: any
+	Runner.onStumble.Event:Connect(function()
+		dizzy(game:GetService("Players").LocalPlayer, Config.StumbleSeconds + 0.4)
+	end)
+end
 
 return Vfx

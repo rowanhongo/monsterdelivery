@@ -446,6 +446,11 @@ local function build(id: string, cfg: any, houseNames: { string }): Zone
 		)
 		Greybox.ball(f, "Puff", p, rng:NextNumber(40, 64), C.CreamPaper, { CanCollide = false })
 	end
+	if workspace:FindFirstChild("JungleTown") then
+		-- deliveries run through the jungle town now; only the route times are still used
+		-- (RouteRun's course length), so the old greybox island stays out of the world
+		f.Parent = game:GetService("ServerStorage")
+	end
 	return { Island = id, Folder = f, Routes = routes }
 end
 

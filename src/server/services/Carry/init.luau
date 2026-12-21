@@ -1,13 +1,14 @@
 --!strict
 -- Carry  (server service)  GREYBOX (D28)
 --
--- OWNS: The thing a player carries above their head (a baby on the way to the house). One
+-- OWNS: The thing a player carries (a baby on the way to the house: in its sack, in front). One
 --   item at a time; everyone sees it. Greybox items are spheres in the baby's colour.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BabyLook = require(ReplicatedStorage.Shared.util.BabyLook)
+local BabySack = require(ReplicatedStorage.Shared.util.BabySack)
 
 local Carry = {}
 
@@ -58,10 +59,15 @@ function Carry.holdLook(player: Player, look: any, crown: boolean?)
 			true, false, false, false, true
 		c.Parent = m
 	end
-	m:PivotTo(head.CFrame * CFrame.new(0, 2.8, 0))
+	-- in its sack, held in front of your chest (2026-11-22, the game icon); as a stork it
+	-- hangs from your beak instead (client StorkForm draws that)
+	BabySack.wrap(m)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart? or head
+	local _, size = m:GetBoundingBox()
+	m:PivotTo(root.CFrame * CFrame.new(0, 0.4, -(1.2 + size.Z / 2)))
 	BabyLook.weld(m)
 	local weld = Instance.new("WeldConstraint")
-	weld.Part0, weld.Part1 = head, m.PrimaryPart
+	weld.Part0, weld.Part1 = root, m.PrimaryPart
 	weld.Parent = m
 	m.Parent = character
 	held[player] = m

@@ -11,36 +11,61 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ProfileTypes = require(ReplicatedStorage.Shared.types.Profile)
-local Upgrades = require(ReplicatedStorage.Shared.config.Upgrades)
 
 local template: ProfileTypes.ProfileData = {
 	SchemaVersion = ProfileTypes.SCHEMA_VERSION,
 
-	-- Tips are the only currency. A new player starts with none and buys a Common cocoon
-	-- after the tutorial's free cocoon delivery.
+	-- Tips are the gems (the run's currency); stars are in Progress
 	Tips = 0,
+	Doubloons = 0, -- Skullduggery's coins, picked up in rounds (services/Doubloons)
+	-- what you've bought and what you wear (config/Cosmetics, services/Wardrobe); "" = the free one
+	Cosmetics = {
+		Owned = {},
+		Hat = "",
+		Knife = "",
+		Revolver = "",
+	},
+	-- Skullduggery's records, for the lobby's leaderboards (services/Records)
+	Records = {
+		Kills = 0,
+		Wins = 0,
+		Earned = 0,
+		Caught = 0,
+		Tours = 0,
+		Survived = 0,
+		LastGuest = 0,
+		MurderWins = 0,
+		Calls = 0,
+		Named = 0,
+		Picked = 0,
+	},
+	-- this hour's shop (services/Shop/stock): the hour it was rolled for, and what's in it
+	Shop = { Hour = 0, Stock = "" },
+	-- the daily rewards and the missions (services/Rewards); it adds Seen (os.time, last in) and
+	-- Back (a welcome back gift's doubloons, waiting) as they come
+	Rewards = { Day = 0, On = -1, Weeks = 0, Paid = {} },
+	-- the arrival guide's lessons already shown, once ever each: on (a tour is on), soon (one is
+	-- about to start), waiting (too few players) (controllers/Arrival/guide, services/Rounds)
+	Taught = {},
+	-- the Crew bonus for bringing a friend (services/Night/crew)
+	-- (Claimed: the milestones paid, by their friend count as a string, config/Night.Crew)
+	Crew = { Tours = 0, Counted = false, Brought = 0, Claimed = {} },
+	-- the SKULL CLUB subscription (services/Club): the months paid out (by their start, os time as
+	-- a string) and the doubloons waiting to be claimed
+	Club = { Cycles = {}, Waiting = 0 },
+	KillerPity = 0, -- rounds since last the killer (services/Night/roles)
+	KillerBoosts = 0, -- murderer boosts held, used one per turn as the murderer (services/Night/boost)
+	WasKiller = false,
+	WingPower = 0, -- trained at the Sky Trampoline, opens stops (never spent)
 	Rebirths = 0,
-	BabyIncFreeUsed = 0,
 
-	Cocoons = {},
 	NextItemId = 1,
-	Incubators = {
-		Owned = 1, -- the free first incubator
-		Slots = {},
-	},
-	Crib = {
-		Capacity = Upgrades.Crib.StartCapacity,
-		Babies = {},
-	},
-	SpeedUps = {
-		Day = 0,
-		FreeUsed = 0,
-		Paid = 0,
-	},
 
-	Islands = { town = true },
+	BoxSlots = 1, -- ? boxes you can carry on a run (more bought with stars, capped by rebirth)
+	Boxes = {}, -- island -> unopened boxes waiting at your Unboxer
+	StopsUnlocked = 1,
+	StopsDone = 0, -- the furthest stop delivered to: the next stop opens only after it
 	Houses = {},
-	BigDeliveryDone = {},
 	Routes = {},
 
 	Stats = {
@@ -49,10 +74,6 @@ local template: ProfileTypes.ProfileData = {
 		SPlusCount = 0,
 		TungBurped = 0,
 		TungBurpsTotal = 0,
-		LostCocoonsFound = 0,
-		ShinyHatched = 0,
-		GoldenHatched = 0,
-		TwinsHatched = 0,
 	},
 
 	DaysWorked = {
@@ -65,12 +86,7 @@ local template: ProfileTypes.ProfileData = {
 		Uncollected = {},
 	},
 
-	Jobs = {
-		Owned = {},
-		Equipped = {},
-		Deliveries = {},
-	},
-	Gear = {},
+	Vehicles = {}, -- the first one bought is the skateboard
 
 	BabyBook = {},
 	BookPagesClaimed = {},
@@ -86,6 +102,19 @@ local template: ProfileTypes.ProfileData = {
 		Step = 0,
 		Done = false,
 	},
+	-- your pod: whether you've unlocked it on day one
+	Base = {
+		Unlocked = false,
+	},
+	-- level (unlocks islands), XP toward the next level, stars (a reward to spend)
+	Progress = {
+		Level = 1,
+		Xp = 0,
+	},
+
+	-- the Babydex (special combos built, by id) and which milestones have paid
+	Babydex = {},
+	DexPaid = {},
 
 	AudioSettings = {
 		Music = 1,

@@ -12,6 +12,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
+local Palette = require(ReplicatedStorage.Shared.config.Palette)
 
 local log = Logger.new("Sky")
 
@@ -19,7 +20,7 @@ local LOOK = {
 	ClockTime = 13.5,
 	Brightness = 2.6,
 	Ambient = Color3.fromRGB(150, 160, 190), -- shade is a cool blue, not grey
-	OutdoorAmbient = Color3.fromRGB(165, 180, 210),
+	OutdoorAmbient = Palette.Sky.BlushShade, -- soft pink shade under the blush sky
 	ColorShift_Top = Color3.fromRGB(255, 236, 205), -- warm sun on top faces
 	ColorShift_Bottom = Color3.fromRGB(190, 210, 255),
 	EnvironmentDiffuseScale = 0.4,
@@ -54,21 +55,25 @@ function Sky.init()
 		TintColor = Color3.fromRGB(255, 250, 242),
 	})
 	effect("BloomEffect", { Intensity = 0.35, Size = 24, Threshold = 1.7 })
-	-- one Atmosphere only: a second one (left in the place by an inserted asset) greys the sky
+	-- one Atmosphere and one Bloom only: extras left in the place by inserted assets grey the
+	-- sky (Atmosphere) or make the whole map glow (a second, full-strength Bloom; D79)
 	for _, a in Lighting:GetChildren() do
-		if a:IsA("Atmosphere") and a.Name ~= "Sky_Atmosphere" then
+		if
+			(a:IsA("Atmosphere") and a.Name ~= "Sky_Atmosphere")
+			or (a:IsA("BloomEffect") and a.Name ~= "Sky_BloomEffect")
+		then
 			a:Destroy()
 		end
 	end
 	effect("Atmosphere", {
-		-- sky blue all round: heavy haze tints the skybox's horizon the same blue as the
-		-- distance below, so there is no seam where they meet (D47)
-		Density = 0.3,
-		Offset = 0.1,
-		Color = Color3.fromRGB(110, 185, 245),
-		Decay = Color3.fromRGB(110, 185, 245),
-		Glare = 0,
-		Haze = 2.2,
+		-- airy sunset gradient: thin haze (low density) so the air stays clear, a peach horizon
+		-- (Color) fading up into lavender (Decay)
+		Density = 0.12,
+		Offset = 0.6,
+		Color = Palette.Sky.BlushHaze,
+		Decay = Palette.Sky.BlushDecay,
+		Glare = 0.3, -- was 0.6: the map glowed (D79)
+		Haze = 1.6,
 	})
 	-- the skybox's bottom face is grey cloud: looking down from the Aviary should show blue
 	-- sky, so the bottom reuses the top face (D41)

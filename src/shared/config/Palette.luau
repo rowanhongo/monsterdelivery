@@ -24,10 +24,36 @@ Palette.Core = {
 	Walnut = hex("#A8693F"), -- dark carved-wood trim on the HQ (D27)
 }
 
+-- the first-day guide arrows: bright aqua into sky blue, which stands out on the yellow
+-- floors, sand paths and green grass alike (2026-11-20: the pale teal was too faint)
+Palette.Guide = {
+	From = hex("#3FF0D2"),
+	To = hex("#5AC8FF"),
+}
+
+-- the E popups (2026-11-21, the user's reference): a see-through grey word pill with white
+-- words and a white E. The one place pure white is allowed: it has to read over any scene.
+Palette.Prompt = {
+	Back = hex("#2A2630"), -- drawn at PROMPT_SEE_THROUGH transparency
+	Text = hex("#FFFFFF"),
+}
+
+-- the workshop catch game's column when nothing is in it (green/red come from Feedback)
+Palette.Catch = {
+	Idle = hex("#B9C2C9"),
+}
+
 Palette.Feedback = {
 	Good = hex("#6CCB5F"),
 	Bad = hex("#E8505B"),
 	Warn = hex("#FFB23F"),
+}
+
+-- each island's colour on the order board (2026-11-18)
+Palette.OrderIsland = {
+	Jungle = hex("#6CCB5F"),
+	Ocean = hex("#2BB3A3"),
+	Lava = hex("#E8505B"),
 }
 
 Palette.Rarity = {
@@ -49,6 +75,25 @@ Palette.Grade = {
 	B = hex("#5AA9FF"),
 	C = hex("#A877FF"),
 	D = hex("#8A7590"),
+}
+
+-- the Baby Workshop room (2026-11-19): a soft sky wall the cream machine towers and their
+-- bright caps stand out against
+-- 2026-11-19 later: the sky wall read cold and flat; now a warm wallpaper over walnut panelling
+Palette.Workshop = {
+	Wall = hex("#F6D3B0"), -- warm peach wallpaper (the cream towers still stand out on it)
+	WallStripe = hex("#F9E2C6"), -- its paler stripe
+	Light = hex("#FFD9A8"), -- lamp light, about 2700K
+	-- the delivery nest's blanket in every base: a soft baby pink (Mythic is too loud for cloth)
+	Blanket = hex("#F7A8C4"),
+}
+
+-- delivery medals (D78)
+Palette.Medal = {
+	Gold = hex("#FFB23F"),
+	Silver = hex("#9AA7B8"),
+	Bronze = hex("#C9824A"),
+	Late = hex("#8A7590"),
 }
 
 Palette.Island = {
@@ -81,6 +126,7 @@ Palette.Tung = {
 -- (Base_<suffix>, Kit_<suffix>), so the import needs no texture upload.
 Palette.Stork = {
 	Feather = hex("#F4F1EA"),
+	Strap = hex("#6E4426"), -- the baby sack's strap and stitching (2026-11-22)
 	WingTip = hex("#2E2A33"),
 	Leg = hex("#F2A65A"),
 	Beak = hex("#FFC857"),
@@ -120,6 +166,11 @@ Palette.Sky = {
 	Top = hex("#8FD3FF"),
 	Horizon = hex("#FFD9B0"),
 	Sun = hex("#FFE3A3"),
+	-- airy sunset sky (2026-11-17, the user's LA-evening refs): peach-pink at the horizon
+	-- fading up into lavender blue
+	BlushHaze = hex("#FFC2B4"),
+	BlushDecay = hex("#B7B2EC"),
+	BlushShade = hex("#C9C2E4"),
 }
 
 return Palette

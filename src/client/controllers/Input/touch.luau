@@ -10,6 +10,7 @@
 local Players = game:GetService("Players")
 
 local Definitions = require(script.Parent.definitions)
+local UiFont = require(game:GetService("ReplicatedStorage").Shared.util.UiFont)
 
 local Touch = {}
 
@@ -41,7 +42,7 @@ function Touch.build(): ButtonMap
 		button.Size = UDim2.fromOffset(touch.Size, touch.Size)
 		button.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 		button.BackgroundTransparency = 0.25
-		button.Font = Enum.Font.FredokaOne
+		button.FontFace = UiFont.HEAVY
 		button.TextScaled = true
 		button.TextColor3 = Color3.fromRGB(40, 30, 20)
 		button.Text = touch.Label

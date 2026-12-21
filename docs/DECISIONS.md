@@ -1020,3 +1020,49 @@ in the model).
 - **Wind past the pods:** WindWisps adds a far band (240–520 studs out, at eye level from a pod) with ribbons 3× wider and longer-lived, so they read at a distance. 26 wisps alive (was 10).
 - **Storks past the pods:** a ring of 8 at 230–360 studs out, at pod eye level.
 - **Babies stay upright.** The Tall body is a cylinder turned on its side, and PivotTo used the body's turn, so dropped (and carried) Tall babies lay down. BabyLook now sets the body's PivotOffset so the model's pivot is upright at the body's centre.
+
+## D78 — Plan: runs, medals, base, HQ floors, inventory (2026-11-18)
+
+- **Order boards (built):** a personal board per island, 6 orders each, all boards renew every 5 min. Levels from XP (150 + 150 x L) unlock islands (Ocean 5, Lava 12). Stars no longer gate anything.
+- **Order card shows gems, not stars.** Gems are visible so the choice means something; stars (2-4) are a surprise revealed after the baby is made. New batches arrive face down; one tap flips them all.
+- **Gems follow difficulty, not a rarity label:** more tubes used = more gems. Rarity stays for collectibles (babies, vehicles).
+- **Star display:** show exactly the stars earned (2, 3 or 4 filled), never a 3-bar with blanks.
+- **Countdown run:** clock counts down; time and gem pickups on the course; at 0 the package is late (still deliverable, much lower reward); ticking speeds up the last 10 s. Medals Gold / Silver / Bronze / Delivered, worded about the run ("Super speedy delivery!"), never the player. "So close" popup when within 10 s of gold.
+- **Padlock:** each of the 3 taps shakes harder; the 3rd explodes in a poof.
+- **Pod contents:** order chute, Baby Workshop with 6 tubes always present (an order lights 3-6, unused stay dark), vehicle pad (floating hologram, equipped vehicle hovers and turns slowly; colour later), display cases around the pod edge (Netafish-style, mixed sizes) for souvenirs from deliveries.
+- **Base upgrades from the pod itself** (a button/sign there, not an HQ floor): 6 cases to start, +2 per upgrade, max 14 (4 upgrades); each step grows the pod one fixed size.
+- **HQ floors:** 1 Mailroom (Drop, route table, leaderboards, daily gift); 2 Hatchery (spawn, boss, main gem shop in the ring counter); 3 Star Shop + Garage (vehicles, pad colour); 4 Rebirth Station.
+- **Inventory** (like Jungle Juice's): auras, skins, trails, etc. Sources mixed: gems, stars, rebirth-only.
+- **Music** volume 0.25 -> 0.15.
+- **Order of work:** countdown run + medals + padlock + vehicle pad + star display -> pod layout (cases, 6-tube bench) -> model pod pieces -> souvenirs -> shops/inventory/rebirth -> other islands -> babies last (~100 first batch).
+- **Base upgrade animation:** the pod puffs up, pops a couple of times ("boop boop"), then grows to the new size.
+- **Shops are office-desk stalls** with a stork clerk and stock on display, spread around the HQ floors (no ring counter). The old Floor 2 egg counter goes.
+
+## D79 — Playtest fixes to D78 (2026-11-18)
+
+- **Vehicle pad = the Jungle Juice pad**, square, not glowing or round. The skateboard floats and turns over it.
+- **Pod layout:** orders chute in the front-right corner by the entrance, Baby Workshop in the front-left corner by the entrance, vehicle pad in a back corner, souvenir stands in an L round the other back corner (more as the base grows).
+- **Souvenir stands have no glass:** open stands (or small floating clouds) that hold the item.
+- **Stars are given when the baby is made**, and show on the HUD at once (not after delivery). XP still comes on delivery.
+- **No "YOUR BABY! DELIVER IT" prompt** at the dropped baby: an arrow points at the DELIVER button instead.
+- **Result card breaks down the gems:** base (order), medal multiplier, picked up, total.
+- **The delivery countdown needs its own timer** (not the NEW ORDERS ticket). Noted; to build.
+- **Orders arrive face down;** opening the board after a new batch flips them over.
+- A strong glow over the whole map was reported: check Bloom / Neon.
+
+## D80 — Route Board becomes the island map; deliveries go deeper (2026-11-20)
+
+- **Route Board opens an island map** (like PvZ2's world maps): an angled, top-down "hologram" of the island with a chain of numbered stops. Each stop is one delivery. The map is a presentation, not the real run route.
+- **Zoomed out, islands are stylised floating-island renders**, not plain cards.
+- **Stops are unlocked with gems at the Route Board**, in order. Stars are not used (they come from babies). Later stops cost more.
+- **12 stops per island** (16 houses is too many for kids). Run length by band, varied within each band: stops 1-4 short, 5-9 medium, 10-12 long and stricter (tighter gold time).
+- **The stork drops you where you left off.** A barrier marks the end of your last stop; on the drop for a newly unlocked stop the stork smashes that barrier, then the run starts.
+- **100% of stops unlocks the next island.** "Island X% done" lives on the map, not the HUD.
+- **Rebirth rewards:** to be designed by the user later.
+
+## D81 — One progression loop; cocoon-era systems cut (2026-11-21)
+- **The loop is docs/PROGRESSION_LOOP.md.** Workshop -> stars; run -> gems and ? boxes (kept only if you deliver); Unboxer at home; gems buy stops (rising prices); stars buy box slots and rebirths.
+- **Rebirth costs stars** (20, 30, 45, 70), resets gems only, and raises the box-slot cap (1 -> 3 -> 5 -> 7 -> 10). Rebirth 1 opens pod level 2 and vehicles. Never sold for Robux; star packs are the paid shortcut.
+- **Money is direct sales only** (limited skins, passes, packs, boosts). Boxes, opens and luck are never sold.
+- **Cut:** Souvenirs (and the Displays stands, CloudBob), Cocoons, Upgrades (incubators, crib), Jobs, Gear, Islands.luau, LostCocoon, Island/Job/Gear stub services, the Jobs controller, the cocoon-era products, boosts, patches and locker rewards (locker days now pay gems). Saved profiles drop those fields (migration v2).
+- **Still to rewire:** the Order Board's islands are gated by XP level (Orders config + Progress.Level/Xp). D80 says stops are the only gate; that change comes with the second island.

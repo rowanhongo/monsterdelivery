@@ -36,19 +36,6 @@ function Clock.utcDay(at: number?): number
 	return math.floor((at or Clock.now()) / SECONDS_PER_DAY)
 end
 
--- Which 5-minute restock window `at` falls in. Every server shares this index, which is
--- what makes the Cocoon Shop stock identical everywhere (the stock is rolled from it).
-function Clock.restockIndex(at: number?): number
-	return math.floor((at or Clock.now()) / Tuning.CocoonShop.RestockSeconds)
-end
-
--- Seconds until the next restock, for the shop's countdown.
-function Clock.secondsUntilRestock(at: number?): number
-	local now = at or Clock.now()
-	local period = Tuning.CocoonShop.RestockSeconds
-	return period - (now % period)
-end
-
 -- Seconds until the next UTC midnight, for "free speed-ups refill in ...".
 function Clock.secondsUntilNextDay(at: number?): number
 	local now = at or Clock.now()

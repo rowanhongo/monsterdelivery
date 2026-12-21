@@ -60,7 +60,11 @@ end
 local function onPlayerAdded(player: Player)
 	-- `Cancel` lets ProfileStore give up if the player leaves while we are still waiting,
 	-- so we never hold a lock for someone who is already gone.
-	local profile = store:StartSessionAsync(`{player.UserId}`, {
+	-- (Studio plays on ProfileStore's Mock: a throwaway save that starts empty and is never
+	-- written, so testing can't touch a real save, yours included. Till 2026-12-10 Studio
+	-- emptied the REAL profile to play as a new player, and saved that.)
+	local from = if RunService:IsStudio() then store.Mock else store
+	local profile = from:StartSessionAsync(`{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
@@ -91,7 +95,15 @@ local function onPlayerAdded(player: Player)
 
 	local data = profile.Data :: ProfileData
 	local fromVersion = data.SchemaVersion
-	migrations.run(data)
+	-- (a migration that throws must not leave the save locked with nobody holding it: end the
+	-- session, unchanged steps re-run next time, SchemaVersion only moves on a step's success)
+	local migrated, migrateErr = pcall(migrations.run, data)
+	if not migrated then
+		log:error("migration failed", { player = player.Name, err = tostring(migrateErr) })
+		profile:EndSession()
+		player:Kick("Could not load your data. Please rejoin.")
+		return
+	end
 	if data.SchemaVersion ~= fromVersion then
 		log:info("profile migrated", {
 			player = player.Name,
@@ -179,6 +191,36 @@ end
 function Data.hasProcessedPurchase(player: Player, purchaseId: string): boolean
 	local data = getActiveData(player)
 	return data ~= nil and table.find(data.PurchaseIds, purchaseId) ~= nil
+end
+
+-- Saves now and waits till the save holding `purchaseId` is written (ProfileStore's own
+-- purchase pattern): only then may a receipt say PurchaseGranted, or a server going down
+-- between the grant and the next autosave would lose what they paid for.
+function Data.confirmPurchase(player: Player, purchaseId: string): boolean
+	local profile = profiles[player]
+	local function saved(): boolean
+		local last = profile and profile.LastSavedData
+		return last ~= nil
+			and type(last.PurchaseIds) == "table"
+			and table.find(last.PurchaseIds, purchaseId) ~= nil
+	end
+	local from = os.clock()
+	while profile ~= nil and profile:IsActive() and os.clock() - from < 20 do
+		if saved() then
+			return true
+		end
+		profile:Save()
+		local done = false
+		local c = profile.OnAfterSave:Connect(function()
+			done = true
+		end)
+		local waited = os.clock()
+		while not done and os.clock() - waited < 6 and profile:IsActive() do
+			task.wait(0.1)
+		end
+		c:Disconnect()
+	end
+	return saved()
 end
 
 function Data.recordPurchase(player: Player, purchaseId: string): boolean

@@ -1,0 +1,366 @@
+{
+ "inputs": {
+  "retention": {
+   "p50 (median game)": {
+    "d1": 0.103,
+    "d7": 0.016,
+    "d30": 0.005
+   },
+   "p75": {
+    "d1": 0.129,
+    "d7": 0.03,
+    "d30": 0.012
+   },
+   "p90": {
+    "d1": 0.159,
+    "d7": 0.05,
+    "d30": 0.022
+   },
+   "p99 (top games)": {
+    "d1": 0.222,
+    "d7": 0.091,
+    "d30": 0.047
+   }
+  },
+  "minutes_per_day": [
+   20,
+   30,
+   45
+  ],
+  "peak_over_average": 1.6,
+  "payer_share": [
+   0.01,
+   0.02,
+   0.03
+  ],
+  "arppu_robux": 150,
+  "creator_share": 0.7,
+  "devex": 0.0038
+ },
+ "rows": [
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 505451,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 107730
+  },
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 505451,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 215460
+  },
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 505451,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 323190
+  },
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 336967,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 71820
+  },
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 336967,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 143640
+  },
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 336967,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 215460
+  },
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 224645,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 47880
+  },
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 224645,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 95760
+  },
+  {
+   "retention": "p50 (median game)",
+   "d7_check": 0.0182,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 224645,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 143640
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 334451,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 107730
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 334451,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 215460
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 334451,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 323190
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 222967,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 71820
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 222967,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 143640
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 222967,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 215460
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 148645,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 47880
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 148645,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 95760
+  },
+  {
+   "retention": "p75",
+   "d7_check": 0.0332,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 148645,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 143640
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 222709,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 107730
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 222709,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 215460
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 222709,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 323190
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 148472,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 71820
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 148472,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 143640
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 148472,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 215460
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 98982,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 47880
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 98982,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 95760
+  },
+  {
+   "retention": "p90",
+   "d7_check": 0.0513,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 98982,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 143640
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 118890,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 107730
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 118890,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 215460
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 20,
+   "dau_needed": 900000,
+   "new_players_per_day_needed": 118890,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 323190
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 79260,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 71820
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 79260,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 143640
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 30,
+   "dau_needed": 600000,
+   "new_players_per_day_needed": 79260,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 215460
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 52840,
+   "payer_share": 0.01,
+   "usd_per_month_at_20k": 47880
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 52840,
+   "payer_share": 0.02,
+   "usd_per_month_at_20k": 95760
+  },
+  {
+   "retention": "p99 (top games)",
+   "d7_check": 0.0913,
+   "minutes_per_day": 45,
+   "dau_needed": 400000,
+   "new_players_per_day_needed": 52840,
+   "payer_share": 0.03,
+   "usd_per_month_at_20k": 143640
+  }
+ ]
+}

@@ -1,0 +1,353 @@
+C:\Users\rowan\Desktop\Github\monster-delivery\tools\blender\jungle_town.py:65: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+C:\Users\rowan\Desktop\Github\monster-delivery\tools\blender\jungle_town.py:770: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+04:04.703  render           | Saved: 'C:\Users\rowan\Desktop\Github\monster-delivery\art\jungle_town\render_top.png'
+04:35.860  render           | Saved: 'C:\Users\rowan\Desktop\Github\monster-delivery\art\jungle_town\render_landing.png'
+05:12.594  render           | Saved: 'C:\Users\rowan\Desktop\Github\monster-delivery\art\jungle_town\render_aerial.png'
+05:38.422  render           | Saved: 'C:\Users\rowan\Desktop\Github\monster-delivery\art\jungle_town\render_houses.png'
+06:04.000  render           | Saved: 'C:\Users\rowan\Desktop\Github\monster-delivery\art\jungle_town\render_street.png'
+06:22.781  render           | Saved: 'C:\Users\rowan\Desktop\Github\monster-delivery\art\jungle_town\render_lineup.png'
+VINES 135
+Info: Saved as "jungle_town.blend"
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Ground_168x168.fbx'
+export finished in 0.2617 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Ground_168x108.fbx'
+export finished in 0.0657 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Ground_168x54.fbx'
+export finished in 0.4252 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Border_200x184.fbx'
+export finished in 0.0852 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Border_184x242.fbx'
+export finished in 0.0662 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Border_184x244.fbx'
+export finished in 0.1491 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Border_184x184.fbx'
+export finished in 0.0962 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Street_168.fbx'
+export finished in 0.0378 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Street_108.fbx'
+export finished in 0.0462 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Street_54.fbx'
+export finished in 0.0485 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Street_34.fbx'
+export finished in 0.0332 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\StreetPit_168.fbx'
+export finished in 0.0671 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\StreetPit_108.fbx'
+export finished in 0.0573 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Junction.fbx'
+export finished in 0.1128 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Bridge.fbx'
+export finished in 0.0911 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\River_200.fbx'
+export finished in 0.0603 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\RiverRail.fbx'
+export finished in 0.0270 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Hazard_Log.fbx'
+export finished in 0.0331 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Hazard_Root.fbx'
+export finished in 0.0367 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Barricade.fbx'
+export finished in 0.0514 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\LandingPad.fbx'
+export finished in 0.0429 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Plaza.fbx'
+export finished in 0.0632 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\GiantTree.fbx'
+export finished in 0.1016 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Palm_01.fbx'
+export finished in 0.0493 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Palm_02.fbx'
+export finished in 0.0760 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Palm_03.fbx'
+export finished in 0.0817 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Palm_04.fbx'
+export finished in 0.0670 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\JungleTree_01.fbx'
+export finished in 0.0991 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\JungleTree_02.fbx'
+export finished in 0.0640 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\JungleTree_03.fbx'
+export finished in 0.0688 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Banana_01.fbx'
+export finished in 0.0302 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\EarPlant_01.fbx'
+export finished in 0.0653 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Fern_01.fbx'
+export finished in 0.0566 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Banana_02.fbx'
+export finished in 0.0503 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\EarPlant_02.fbx'
+export finished in 0.0553 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Fern_02.fbx'
+export finished in 0.0875 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Bush_01.fbx'
+export finished in 0.2021 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Bush_02.fbx'
+export finished in 0.0590 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Bush_03.fbx'
+export finished in 0.0498 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_01.fbx'
+export finished in 0.1237 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_01_Door.fbx'
+export finished in 0.0449 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_02.fbx'
+export finished in 0.1063 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_02_Door.fbx'
+export finished in 0.0343 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_03.fbx'
+export finished in 0.0673 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_03_Door.fbx'
+export finished in 0.0781 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_04.fbx'
+export finished in 0.4203 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_04_Door.fbx'
+export finished in 0.0803 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_05.fbx'
+export finished in 0.2134 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_05_Door.fbx'
+export finished in 0.5585 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_06.fbx'
+export finished in 0.1264 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_06_Door.fbx'
+export finished in 0.4504 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_07.fbx'
+export finished in 0.2010 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_07_Door.fbx'
+export finished in 0.0840 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_08.fbx'
+export finished in 0.2731 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_08_Door.fbx'
+export finished in 0.0644 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_09.fbx'
+export finished in 0.2273 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_09_Door.fbx'
+export finished in 0.0952 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_10.fbx'
+export finished in 0.1862 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_10_Door.fbx'
+export finished in 0.1346 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_11.fbx'
+export finished in 0.1864 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_11_Door.fbx'
+export finished in 0.0425 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_12.fbx'
+export finished in 0.0855 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_12_Door.fbx'
+export finished in 0.0477 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_13.fbx'
+export finished in 0.1052 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_13_Door.fbx'
+export finished in 0.0393 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_14.fbx'
+export finished in 0.1156 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_14_Door.fbx'
+export finished in 0.0344 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_15.fbx'
+export finished in 0.1331 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_15_Door.fbx'
+export finished in 0.0431 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_16.fbx'
+export finished in 0.1150 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\House_16_Door.fbx'
+export finished in 0.0388 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Gourd_1.fbx'
+export finished in 0.0979 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Gourd_1_Door.fbx'
+export finished in 0.0397 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stone_1.fbx'
+export finished in 0.1355 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stone_1_Door.fbx'
+export finished in 0.0415 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Tower_1.fbx'
+export finished in 0.1167 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Tower_1_Door.fbx'
+export finished in 0.0426 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Cabin_1.fbx'
+export finished in 0.0587 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Cabin_1_Door.fbx'
+export finished in 0.0496 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Burrow_1.fbx'
+export finished in 0.0851 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Burrow_1_Door.fbx'
+export finished in 0.0434 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stripes_1.fbx'
+export finished in 0.0805 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stripes_1_Door.fbx'
+export finished in 0.0340 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stilt_1.fbx'
+export finished in 0.0809 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stilt_1_Door.fbx'
+export finished in 0.0315 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Gourd_2.fbx'
+export finished in 0.0930 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Gourd_2_Door.fbx'
+export finished in 0.0362 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stone_2.fbx'
+export finished in 0.1344 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stone_2_Door.fbx'
+export finished in 0.0338 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Tower_2.fbx'
+export finished in 0.1032 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Tower_2_Door.fbx'
+export finished in 0.0442 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Cabin_2.fbx'
+export finished in 0.0558 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Cabin_2_Door.fbx'
+export finished in 0.0325 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Burrow_2.fbx'
+export finished in 0.0995 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Burrow_2_Door.fbx'
+export finished in 0.0463 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stripes_2.fbx'
+export finished in 0.0656 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stripes_2_Door.fbx'
+export finished in 0.0339 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stilt_2.fbx'
+export finished in 0.0803 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Home_Stilt_2_Door.fbx'
+export finished in 0.0497 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\MegaTree_01.fbx'
+export finished in 0.0805 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\MegaTree_02.fbx'
+export finished in 0.0825 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\MegaTree_03.fbx'
+export finished in 0.3753 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Treehouse_01.fbx'
+export finished in 0.1143 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Treehouse_01_Door.fbx'
+export finished in 0.0435 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Treehouse_02.fbx'
+export finished in 0.0975 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Treehouse_02_Door.fbx'
+export finished in 0.0269 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Market_01.fbx'
+export finished in 0.1000 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Market_02.fbx'
+export finished in 0.0984 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Lookout_01.fbx'
+export finished in 0.1544 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Vine_30.fbx'
+export finished in 0.0479 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Vine_45.fbx'
+export finished in 0.0499 sec.
+
+FBX export starting... 'C:\\Users\\rowan\\Desktop\\Roblox Assets\\monster-delivery\\jungle_town\\Vine_60.fbx'
+export finished in 0.0316 sec.
+KIT FACES {"Ground_168x168": 1852, "Ground_168x108": 958, "Ground_168x54": 498, "Border_200x184": 1972, "Border_184x242": 2466, "Border_184x244": 2792, "Border_184x184": 1998, "Street_168": 1930, "Street_108": 1202, "Street_54": 604, "Street_34": 370, "StreetPit_168": 1928, "StreetPit_108": 1200, "Junction": 110, "Bridge": 396, "River_200": 978, "RiverRail": 40, "Hazard_Log": 210, "Hazard_Root": 280, "Barricade": 156, "LandingPad": 294, "Plaza": 1072, "GiantTree": 3706, "Palm_01": 1108, "Palm_02": 1312, "Palm_03": 988, "Palm_04": 1474, "JungleTree_01": 2614, "JungleTree_02": 2650, "JungleTree_03": 2566, "Banana_01": 282, "EarPlant_01": 217, "Fern_01": 384, "Banana_02": 282, "EarPlant_02": 217, "Fern_02": 384, "Bush_01": 1152, "Bush_02": 1152, "Bush_03": 1032, "House_01": 6946, "House_01_Door": 62, "House_02": 2846, "House_02_Door": 62, "House_03": 994, "House_03_Door": 44, "House_04": 2000, "House_04_Door": 62, "House_05": 830, "House_05_Door": 62, "House_06": 2246, "House_06_Door": 44, "House_07": 2104, "House_07_Door": 62, "House_08": 7190, "House_08_Door": 62, "House_09": 2846, "House_09_Door": 62, "House_10": 994, "House_10_Door": 44, "House_11": 2078, "House_11_Door": 62, "House_12": 830, "House_12_Door": 62, "House_13": 2155, "House_13_Door": 44, "House_14": 2104, "House_14_Door": 62, "House_15": 7118, "House_15_Door": 62, "House_16": 2846, "House_16_Door": 62, "Home_Gourd_1": 2064, "Home_Gourd_1_Door": 62, "Home_Stone_1": 7164, "Home_Stone_1_Door": 62, "Home_Tower_1": 2806, "Home_Tower_1_Door": 62, "Home_Cabin_1": 914, "Home_Cabin_1_Door": 44, "Home_Burrow_1": 1986, "Home_Burrow_1_Door": 62, "Home_Stripes_1": 790, "Home_Stripes_1_Door": 62, "Home_Stilt_1": 2168, "Home_Stilt_1_Door": 44, "Home_Gourd_2": 2064, "Home_Gourd_2_Door": 62, "Home_Stone_2": 7150, "Home_Stone_2_Door": 62, "Home_Tower_2": 2806, "Home_Tower_2_Door": 62, "Home_Cabin_2": 954, "Home_Cabin_2_Door": 44, "Home_Burrow_2": 2038, "Home_Burrow_2_Door": 62, "Home_Stripes_2": 790, "Home_Stripes_2_Door": 62, "Home_Stilt_2": 2168, "Home_Stilt_2_Door": 44, "MegaTree_01": 3464, "MegaTree_02": 3824, "MegaTree_03": 3344, "Treehouse_01": 5734, "Treehouse_01_Door": 62, "Treehouse_02": 5370, "Treehouse_02_Door": 62, "Market_01": 2024, "Market_02": 2024, "Lookout_01": 2000, "Vine_30": 258, "Vine_45": 408, "Vine_60": 546}
+PLACED 3184
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit

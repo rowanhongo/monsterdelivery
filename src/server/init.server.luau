@@ -16,6 +16,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local GameMode = require(ReplicatedStorage.Shared.config.GameMode)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Net = require(ReplicatedStorage.Shared.net)
 
@@ -31,7 +32,8 @@ type Entry = { Name: string, Module: Module }
 local function collect(folder: Instance, order: { string }): { Entry }
 	local entries: { Entry } = {}
 	for _, child in folder:GetChildren() do
-		if child:IsA("ModuleScript") then
+		-- only this game's services (config/GameMode); the others are never even required
+		if child:IsA("ModuleScript") and table.find(GameMode.services, child.Name) then
 			table.insert(entries, { Name = child.Name, Module = (require :: any)(child) })
 		end
 	end

@@ -10,12 +10,13 @@ local Players = game:GetService("Players")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
-local WorkshopConfig = require(ReplicatedStorage.Shared.config.Workshop)
-local Tutorial = require(script.Parent.Tutorial) :: any
-local Workshop = require(script.Parent.Workshop) :: any
 local Net = require(ReplicatedStorage.Shared.net)
+local Medals = require(ReplicatedStorage.Shared.config.Medals)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
+local Sfx = require(script.Parent.Parent.runner.Sfx) :: any
+local Sounds = require(script.Parent.Parent.ui.Sounds)
 
 local player = Players.LocalPlayer
 local C = Palette.Core
@@ -55,6 +56,9 @@ local function sign(parent: Instance, text: string, colour: Color3, order: numbe
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
 	pad.Parent = b
 	b.Parent = parent
+	b.Activated:Connect(function()
+		Sounds.play("Button")
+	end)
 	return b
 end
 
@@ -79,7 +83,8 @@ function TopBar.init()
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = row
 
-	sign(row, "HOME", C.PostboxTeal, 1).Activated:Connect(function()
+	local home = sign(row, "HOME", C.PostboxTeal, 1)
+	home.Activated:Connect(function()
 		Net.fire("GoHome")
 	end)
 
@@ -98,7 +103,7 @@ function TopBar.init()
 	cap.Size = UDim2.new(1, 0, 0, 13)
 	cap.Font = Enum.Font.FredokaOne
 	cap.TextScaled = true
-	cap.Text = "SERVER DELIVERY"
+	cap.Text = "BABY WAKES IN" -- deliver before the baby wakes up (2026-11-22)
 	cap.TextColor3 = C.MutedPlum
 	cap.Parent = ticket
 	local clock = Instance.new("TextLabel")
@@ -110,23 +115,282 @@ function TopBar.init()
 	clock.TextColor3 = C.InkPlum
 	clock.Parent = ticket
 
-	-- Tapping it while it counts down: the first time, the Boss explains it (D76)
-	local explained = false
-	ticket.Activated:Connect(function()
-		if Workshop.phase() == "Join" then
-			Workshop.join()
-		elseif not explained then
-			explained = true
-			Tutorial.tip(
-				"That's the Server Delivery! When the timer hits zero, everyone here can join. "
-					.. "Tap JOIN, build a baby for the same family, vote for the best one, then race to deliver it!",
-				9
+	-- the run's progress bar, hung under the clock: you (your face) sliding along to the
+	-- checkered flag at the goal (Distance / RunGoal, metres, from RouteRun)
+	local track = Instance.new("Frame")
+	track.AnchorPoint = Vector2.new(0.5, 0)
+	track.Position = UDim2.new(0.5, 0, 1, 10)
+	track.Size = UDim2.fromOffset(300, 14)
+	track.BackgroundColor3 = C.InkPlum
+	edge(track, 7, 2)
+	track.Parent = ticket
+	local fill = Instance.new("Frame")
+	fill.BackgroundColor3 = C.PostboxTeal
+	fill.Size = UDim2.fromScale(0, 1)
+	local fc = Instance.new("UICorner")
+	fc.CornerRadius = UDim.new(0, 7)
+	fc.Parent = fill
+	fill.Parent = track
+	local flag = Instance.new("Frame") -- a drawn checkered flag on a pole at the end
+	flag.AnchorPoint = Vector2.new(0, 1)
+	flag.Position = UDim2.new(1, -2, 1, 4)
+	flag.Size = UDim2.fromOffset(4, 36)
+	flag.BackgroundColor3 = C.InkPlum
+	flag.BorderSizePixel = 0
+	flag.Parent = track
+	local cloth = Instance.new("Frame")
+	cloth.Position = UDim2.fromOffset(4, 0)
+	cloth.Size = UDim2.fromOffset(24, 16)
+	cloth.BackgroundColor3 = C.CreamPaper
+	cloth.BorderColor3 = C.InkPlum
+	cloth.BorderSizePixel = 1
+	cloth.Parent = flag
+	for i = 0, 5 do
+		for j = 0, 3 do
+			if (i + j) % 2 == 0 then
+				local sq = Instance.new("Frame")
+				sq.BorderSizePixel = 0
+				sq.BackgroundColor3 = C.InkPlum
+				sq.Position = UDim2.fromOffset(i * 4, j * 4)
+				sq.Size = UDim2.fromOffset(4, 4)
+				sq.Parent = cloth
+			end
+		end
+	end
+	local me = Instance.new("ImageLabel")
+	me.AnchorPoint = Vector2.new(0.5, 0.5)
+	me.Position = UDim2.fromScale(0, 0.5)
+	me.Size = UDim2.fromOffset(30, 30)
+	me.BackgroundColor3 = C.Butter
+	me.ZIndex = 3
+	local mc = Instance.new("UICorner")
+	mc.CornerRadius = UDim.new(0.5, 0)
+	mc.Parent = me
+	local ms = Instance.new("UIStroke")
+	ms.Color = C.InkPlum
+	ms.Thickness = 2
+	ms.Parent = me
+	me.Parent = track
+	task.spawn(function()
+		local ok, img = pcall(function()
+			return Players:GetUserThumbnailAsync(
+				player.UserId,
+				Enum.ThumbnailType.HeadShot,
+				Enum.ThumbnailSize.Size48x48
 			)
+		end)
+		if ok then
+			me.Image = img
 		end
 	end)
+	local shownFrac = 0
+	RunService.RenderStepped:Connect(function(dt)
+		if not ticket.Visible then
+			shownFrac = 0
+			return
+		end
+		local goal = (player:GetAttribute("RunGoal") :: number?) or 0
+		local d = (player:GetAttribute("Distance") :: number?) or 0
+		local f = if goal > 0 then math.clamp(d / goal, 0, 1) else 0
+		shownFrac += (f - shownFrac) * math.min(1, dt * 8) -- glide, not jump, between ticks
+		fill.Size = UDim2.fromScale(shownFrac, 1)
+		me.Position = UDim2.fromScale(shownFrac, 0.5)
+	end)
 
-	sign(row, "DELIVER", C.StampRed, 3).Activated:Connect(function()
+	-- The delivery clock (D78): during a run it counts DOWN from the time allowed; juice cans
+	-- add time, bumps take it (RunBonus). At 0 the baby's awake (still deliverable). Ticks speed up near the end.
+	local runStart, runEnd = nil :: number?, nil :: number?
+	local allowed, bonus, lastTick = 0, 0, -1
+	Net.on("RunStarted", function(T, _house, a)
+		runStart, runEnd = os.clock(), nil
+		allowed, bonus, lastTick = tonumber(a) or (tonumber(T) or 0) * 1.6, 0, -1
+	end)
+	Net.on("RunBonus", function(b)
+		local was = bonus
+		bonus = tonumber(b) or bonus
+		-- time added: teal; a bump took some (RouteRun RunBump): red
+		clock.TextColor3 = if bonus < was then C.StampRed else C.TealPressed
+		task.delay(0.4, function()
+			clock.TextColor3 = C.InkPlum
+		end)
+	end)
+	Net.on("RunFinished", function()
+		runEnd = os.clock()
+	end)
+
+	local deliver = sign(row, "DELIVER", C.StampRed, 3)
+	-- HOME only once your pod is open (until then there's nowhere to warp). DELIVER first shows
+	-- when a baby is waiting for you (a new player can't press it with nothing to deliver); once
+	-- seen, or after your first delivery, it stays (out of runs)
+	local babyWaiting = false
+	local seen = false
+	-- DELIVER grows in with a soft overshoot (it used to blink on), and its gap opens smoothly
+	local grow = Instance.new("UIScale")
+	grow.Parent = deliver
+	local function unlocked()
+		local on = player:GetAttribute("BaseUnlocked") == true
+		-- out on a delivery the top bar is just the clock: no HOME, no DELIVER
+		local busy = player:GetAttribute("InRun") == true
+		-- HOME only after your first delivery: before that you're always home, and it sat
+		-- under the DELIVER arrow (2026-11-22)
+		home.Visible = on
+			and not busy
+			and ((player:GetAttribute("Deliveries") :: number?) or 0) >= 1
+		seen = seen or babyWaiting or ((player:GetAttribute("Deliveries") :: number?) or 0) >= 1
+		local show = on and seen and not busy
+		if show and not deliver.Visible then
+			deliver.Visible = true
+			deliver.Size = UDim2.fromOffset(0, H)
+			grow.Scale = 0.2
+			TweenService:Create(deliver, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
+				Size = UDim2.fromOffset(120, H),
+			}):Play()
+			TweenService:Create(
+				grow,
+				TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = 1 }
+			):Play()
+		elseif not show then
+			deliver.Visible = false
+		end
+	end
+	player:GetAttributeChangedSignal("BaseUnlocked"):Connect(unlocked)
+	player:GetAttributeChangedSignal("InRun"):Connect(unlocked)
+	player:GetAttributeChangedSignal("Deliveries"):Connect(unlocked)
+	unlocked()
+	-- your pod's mail chute, and the portal stream's Beams on its pipe (FirstDay builds them)
+	local function myChute(): (Model?, BasePart?)
+		local pods = workspace:FindFirstChild("Pods")
+		local pod = pods and pods:FindFirstChild("Pod" .. tostring(player:GetAttribute("Pod")))
+		local chute = pod and pod:FindFirstChild("MailChute", true)
+		local model = chute and chute:FindFirstChild("MailChute")
+		local pipe = chute and chute:FindFirstChild("ChutePipe", true)
+		return if model and model:IsA("Model") then model else nil,
+			if pipe and pipe:IsA("BasePart") then pipe else nil
+	end
+	local shaking = false
+	local function shake(deg: number)
+		local model = myChute()
+		if model == nil or shaking then
+			return
+		end
+		shaking = true
+		local rest = model:GetPivot()
+		task.spawn(function()
+			for i = 1, 8 do
+				local k = 1 - i / 8
+				model:PivotTo(
+					rest * CFrame.Angles(0, 0, math.rad(if i % 2 == 0 then deg else -deg) * k)
+				)
+				task.wait(0.05)
+			end
+			model:PivotTo(rest)
+			shaking = false
+		end)
+	end
+	-- the last 30 s before new orders: every 5 s a bright pulse runs down the portal stream
+	-- into the chute (it gives a small shake), so the reset catches your eye before it lands
+	local function pulse(final: boolean)
+		local _, pipe = myChute()
+		local beam = pipe and pipe:FindFirstChildOfClass("Beam")
+		if beam == nil or beam.Attachment0 == nil or beam.Attachment1 == nil then
+			return
+		end
+		local a0, a1 = beam.Attachment0 :: Attachment, beam.Attachment1 :: Attachment
+		local p0, p3 = a0.WorldPosition, a1.WorldPosition
+		local p1 = p0 + a0.WorldAxis * beam.CurveSize0
+		local p2 = p3 - a1.WorldAxis * beam.CurveSize1
+		local ball = Instance.new("Part")
+		ball.Shape = Enum.PartType.Ball
+		ball.Size = Vector3.one * (if final then 5 else 3.5)
+		ball.Material = Enum.Material.Neon
+		ball.Color = Color3.fromHex("#5FE3E0") -- the stream's own colour
+		ball.Anchored, ball.CanCollide, ball.CanQuery, ball.CanTouch = true, false, false, false
+		ball.CastShadow = false
+		local glow = Instance.new("PointLight")
+		glow.Color, glow.Range, glow.Brightness = ball.Color, 14, 2
+		glow.Parent = ball
+		ball.Parent = workspace
+		local TRAVEL = 1.1
+		local t0 = os.clock()
+		local conn
+		conn = RunService.RenderStepped:Connect(function()
+			local u = math.min(1, (os.clock() - t0) / TRAVEL)
+			local t = 1 - u * u -- portal (1) down to the pipe (0), speeding up
+			local m = 1 - t
+			ball.Position = m * m * m * p0
+				+ 3 * m * m * t * p1
+				+ 3 * m * t * t * p2
+				+ t * t * t * p3
+			if u >= 1 then
+				conn:Disconnect()
+				ball:Destroy()
+				if not final then
+					shake(2) -- a little knock as it arrives
+				end
+			end
+		end)
+	end
+	local lastPulse = -1
+	RunService.Heartbeat:Connect(function()
+		local left = ((workspace:GetAttribute("OrdersEnd") or 0) :: number)
+			- workspace:GetServerTimeNow()
+		local mark = math.ceil(left / 5) * 5 -- 30, 25 ... 5: the next mark
+		if left > 0 and left <= 30.05 and math.abs(left - mark) < 0.1 and mark ~= lastPulse then
+			lastPulse = mark
+			pulse(false)
+		elseif left > 0 and left < 1.15 and lastPulse ~= 0 then
+			lastPulse = 0
+			pulse(true) -- the big one lands right as the orders turn over
+		end
+	end)
+	-- new orders on the board: no sound (2026-11-22: it went off every few minutes and grated);
+	-- the mailbox's hop and glow, and the chute's shake, show it instead
+	workspace:GetAttributeChangedSignal("OrdersEnd"):Connect(function()
+		lastPulse = -1
+		-- and your pod's mail chute gives an excited shake, with a blue flash
+		shake(4)
+		local _, pipe = myChute()
+		if pipe then
+			local flash = Instance.new("PointLight")
+			flash.Color, flash.Range, flash.Brightness = Color3.fromHex("#5FE3E0"), 22, 4
+			flash.Parent = pipe
+			TweenService:Create(flash, TweenInfo.new(0.9), { Brightness = 0 }):Play()
+			task.delay(1, function()
+				flash:Destroy()
+			end)
+		end
+	end)
+	deliver.Activated:Connect(function()
+		if babyWaiting then -- the storks' baby is in your pod: pick it up and go (D79)
+			Net.fire("WorkshopPickup")
+		end
 		Net.fire("GoDeploy")
+	end)
+	-- your first baby only: a bouncing arrow beside DELIVER, on its left, points at it (under
+	-- it, the Boss's banner hid it; like the HOME arrow)
+	local arrow = Instance.new("ImageLabel")
+	arrow.Name = "DeliverArrow"
+	arrow.BackgroundTransparency = 1
+	arrow.AnchorPoint = Vector2.new(1, 0.5)
+	arrow.Size = UDim2.fromOffset(56, 56)
+	-- the guide's own arrow (same picture and colour as the path arrows), turned to point up
+	arrow.Image = "rbxassetid://1053551368"
+	arrow.ImageColor3 = Palette.Guide.From
+	arrow.Rotation = 270
+	arrow.ScaleType = Enum.ScaleType.Fit
+	arrow.Visible = false
+	arrow.ZIndex = 10
+	arrow.Parent = deliver
+	Net.on("BabyLanded", function(at)
+		babyWaiting = typeof(at) == "Vector3"
+		arrow.Visible = babyWaiting and ((player:GetAttribute("Deliveries") :: number?) or 0) < 1
+		unlocked()
+	end)
+	RunService.RenderStepped:Connect(function()
+		if arrow.Visible then
+			arrow.Position = UDim2.new(0, -6 - math.abs(math.sin(os.clock() * 5)) * 10, 0.5, 0)
+		end
 	end)
 
 	-- testing readout: FPS and ping, a small plum tag after DEPLOY
@@ -184,24 +448,36 @@ function TopBar.init()
 		end
 	end)
 
+	-- On a delivery (and for a few seconds after) the ticket is the delivery clock.
 	local shown = -1
 	RunService.Heartbeat:Connect(function()
-		local now = workspace:GetServerTimeNow()
-		local phase = Workshop.phase()
-		local every = WorkshopConfig.Event.Every
-		local nextAt = workspace:GetAttribute("NextServerDelivery")
-		local left = if type(nextAt) == "number"
-			then math.max(0, math.floor(nextAt - now))
-			else math.floor(every - now % every)
-		if phase == "Join" then
-			clock.Text = "TAP TO JOIN!"
-			shown = -1
-		elseif phase ~= "Idle" then
-			clock.Text = "ON NOW!"
-			shown = -1
-		elseif left ~= shown then
-			shown = left
-			clock.Text = string.format("%d:%02d", left // 60, left % 60)
+		local onRun = runStart ~= nil and (runEnd == nil or os.clock() - (runEnd :: number) < 6)
+		-- off a run the ticket steps aside: the order board shows when new orders come
+		-- (2026-11-22); its spot is kept for a next-goal bar
+		ticket.Visible = onRun
+		if not onRun then
+			return
+		end
+		local left = allowed + bonus - ((runEnd or os.clock()) - runStart)
+		local tenths = math.floor(math.max(0, left) * 10)
+		cap.Text = if left > 0 then "BABY WAKES IN" else "BABY'S AWAKE!"
+		if tenths ~= shown then
+			shown = tenths
+			clock.Text = if left > 0 then string.format("%.1f s", tenths / 10) else "0.0 s"
+			clock.TextColor3 = if left > 0 and left <= Medals.TickFrom
+				then C.StampRed
+				else C.InkPlum
+		end
+		-- ticks: every second over the last TickFrom, twice a second over the last 3
+		if runEnd == nil and left > 0 and left <= Medals.TickFrom then
+			local beat = if left <= 3 then math.floor(left * 2) else math.floor(left)
+			if beat ~= lastTick then
+				lastTick = beat
+				local snd = Sfx.play("Click")
+				if snd then
+					snd.PlaybackSpeed = if left <= 3 then 1.5 else 1.1
+				end
+			end
 		end
 	end)
 end

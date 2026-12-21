@@ -49,3 +49,31 @@ Extraction gates and the bag (the house door is the natural end), juice, the tem
 - The Jungle Juice assets copied into the Monster Delivery place: ReplicatedStorage.Assets
   (MapKit, ForestMonster, TigerRig, DropPlane, ParachuteBag). Meshes are on the same account,
   so a copy and paste between the two Studio places works.
+
+## First pass built (2026-11-17)
+
+- client/runner (Runner, ActionButton, Sfx, Settings stub) + controllers/DeliveryRun: the run,
+  phone arrows/Jump/Slide and swipes. shared/runner: Jungle Juice Config/Palette/BoxLook/Floors.
+- server/runner (PathService, Segments): one course per route from the route seed, built 6000+
+  studs east of the islands (one 5000-stud lane per course), shared by everyone on that route.
+- RouteRun: hatch -> greybox stork carries you to the course start -> State "Running" -> server
+  tracks progress; the house door at 650 m (65 s at start speed) delivers; T = 65 s x 1.05.
+  Falls: dizzy 2 s, back 25 studs. Studio hook: player:SetAttribute("DevDrop", house).
+- Removed: the Crossy Road car-hit check and the RouteHit remote.
+- Verified in Play: drop, landing, running, fall + recovery, a T-junction and a corner.
+- Verified later: the door delivers (grade, Tips), the stork takes you home. Falls restart you
+  on the last spot you stood on. Studio hook: player:SetAttribute("DevWarp", studsBeforeDoor).
+- Not yet: TUNG chase, phone test, pickups (bottles/gems still on the course, they give nothing).
+
+## Decided 2026-11-17 (later)
+
+- Course length = the old island route's time T (~32-36 s), not 65 s.
+- Kids' courses: simple pieces only (lanes, ducks, small gaps, stairs, slides, turns). Off: wind,
+  tiger, ziplines, planks, vines, boulders, spikes, T-junctions (PathService SIMPLE / OFF).
+- Focus is the core loop only: build the baby -> run -> deliver -> home.
+- Paused (planned, coming back): Server Delivery (Workshop SERVER_DELIVERY_ON) and the
+  tutorial (Tutorial TUTORIAL_ON). The top bar's Server Delivery ticket is now DELIVERY TIME,
+  the run clock.
+- Wanted next: Crossy Road traffic inside the runner (cars crossing the course that you dodge
+  by lane), and the courses set ON the island (each island its own theme; jungle for now), with
+  a delivery map, instead of floating far east.

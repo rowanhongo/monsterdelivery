@@ -13,6 +13,18 @@
   "tree": {
     "$className": "DataModel",
 
+    // never freeze the game behind "Gameplay paused" while an area streams in; every
+    // teleport streams its destination first (RouteRun, Warp)
+    "Workspace": {
+      "$properties": {
+        "StreamingIntegrityMode": "Disabled",
+        // the jungle town is ~18,000 mesh parts: phones only keep what is near them
+        // (1024 had the whole town loaded at once: 12-20 FPS on a phone)
+        "StreamingTargetRadius": 400,
+        "StreamOutBehavior": "Opportunistic"
+      }
+    },
+
     "ReplicatedFirst": {
       "$path": "src/replicatedfirst"
     },

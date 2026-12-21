@@ -2,15 +2,16 @@
 -- Session  (server service)  GREYBOX (D28)
 --
 -- OWNS: One player's loop state for this server visit: Tips, the baby being carried, and the chosen house.
---   Not saved yet: the Data service takes this over when the loop is final. Other services
---   read and change it only through this API, so the swap is one module.
+--   Tips (the gems) are SAVED: loaded from the profile on join, written back on every change.
+--   The carried baby and the chosen house are for this visit only.
 --
---   Replicated to the owner as attributes: Tips, Stars (workshop stars, D75).
+--   Replicated to the owner as attributes: Tips. (Level, Xp are saved: Orders service.)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Tuning = require(ReplicatedStorage.Shared.config.Tuning)
+local Data = require(script.Parent.Data)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 
 local log = Logger.new("Session")
@@ -23,12 +24,13 @@ export type Baby = {
 	Tips: number,
 	Color: Color3,
 	Look: any?, -- the workshop look (D74)
+	Xp: number?, -- an order from the board: XP and stars on delivery (Orders)
 	Stars: number?,
+	RewardStars: number?,
 	OnDelivered: ((player: Player) -> ())?, -- the Server Request race (D74)
 }
 export type State = {
 	Tips: number,
-	Stars: number,
 	Carrying: Baby?,
 	House: number?,
 	Pod: number?,
@@ -39,10 +41,11 @@ local Session = {}
 local states: { [Player]: State } = {}
 
 local function create(player: Player): State
-	local s: State = { Tips = 0, Stars = 0 }
+	local data = Data.get(player)
+	local tips = if data then data.Tips else 0
+	local s: State = { Tips = tips }
 	states[player] = s
-	player:SetAttribute("Tips", 0)
-	player:SetAttribute("Stars", 0)
+	player:SetAttribute("Tips", tips)
 	log:debug("session", { player = player.UserId })
 	return s
 end
@@ -60,15 +63,10 @@ function Session.addTips(player: Player, amount: number)
 	if s then
 		s.Tips += amount
 		player:SetAttribute("Tips", s.Tips)
-	end
-end
-
--- Stars earned at the Baby Workshop; shown on the player's ID card (D75).
-function Session.addStars(player: Player, amount: number)
-	local s = states[player]
-	if s then
-		s.Stars += amount
-		player:SetAttribute("Stars", s.Stars)
+		local data = Data.get(player)
+		if data then
+			data.Tips = s.Tips
+		end
 	end
 end
 
@@ -80,6 +78,14 @@ function Session.init()
 			local h = char:WaitForChild("Humanoid") :: Humanoid
 			h.WalkSpeed = Tuning.Movement.WalkSpeed
 		end)
+	end)
+	-- the session can start before the profile loads: take the saved gems once it's in
+	Data.onLoaded(function(player, data)
+		local s = Session.get(player)
+		if s then
+			s.Tips = data.Tips
+			player:SetAttribute("Tips", s.Tips)
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil

@@ -3,8 +3,8 @@
 --
 -- OWNS: Everything the runner sees during a delivery: the island traffic (every car is
 --   driven here from its attributes and the shared server clock, so all clients agree), the
---   car-hit check (tells the server RouteHit; the server makes you dizzy and resets you to
---   the last safe lane), and the run timer against T.
+--   run timer against T, the tutorial's lesson words, CLOSE! +10 on a near miss (not in the tutorial)
+--   and -5s under the clock on a bump. (Deliveries are now runs on a course: client/runner.)
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,24 @@ local RunService = game:GetService("RunService")
 
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
+local Device = require(ReplicatedStorage.Shared.util.Device)
+local TweenService = game:GetService("TweenService")
+local Runner = require(script.Parent.Parent.runner.Runner) :: any
+local Sfx = require(script.Parent.Parent.runner.Sfx) :: any
+
+-- the tutorial run's obstacles carry a Lesson attribute: the next one ahead shows its key
+local LESSON_TEXT = {
+	-- short: you read it while running
+	Left = { keys = "PRESS ← !", touch = "SWIPE LEFT!" },
+	Right = { keys = "PRESS → !", touch = "SWIPE RIGHT!" },
+	Jump = { keys = "JUMP! (SPACE)", touch = "SWIPE UP!" },
+	Slide = { keys = "PRESS ↓", touch = "SWIPE DOWN" },
+	Box = { keys = "GRAB THE SPECIAL BOX!", touch = "GRAB THE SPECIAL BOX!" },
+}
+-- studs ahead the prompt shows (from, until): steering needs early warning; jump and slide
+-- show late so pressing at once clears it (they came too early or late, 2026-11-21)
+local LESSON_WINDOW =
+	{ Left = { 60, 6 }, Right = { 60, 6 }, Jump = { 30, 3 }, Slide = { 32, 3 }, Box = { 60, 0 } }
 
 local RunHud = {}
 
@@ -19,7 +37,6 @@ local cars: { BasePart } = {}
 local running = false
 local startedAt = 0
 local target = 0
-local lastHit = 0
 local timer: TextLabel? = nil
 
 local sweepers: { BasePart } = {}
@@ -120,50 +137,11 @@ local function drive()
 	end
 end
 
-local function checkHit()
-	local root = Players.LocalPlayer.Character
-		and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if root == nil or root.Anchored or os.clock() - lastHit < 2.5 then
-		return
-	end
-	local p = root.Position
-	for _, car in cars do
-		if car.Name ~= "Car" then
-			continue
-		end
-		local d = car.CFrame:PointToObjectSpace(p)
-		if
-			math.abs(d.X) < car.Size.X / 2 + 1
-			and math.abs(d.Z) < car.Size.Z / 2 + 1
-			and math.abs(d.Y) < 4
-		then
-			lastHit = os.clock()
-			Net.fire("RouteHit")
-			return
-		end
-	end
-	for _, bar in sweepers do
-		local d = bar.CFrame:PointToObjectSpace(p)
-		if
-			math.abs(d.X) < bar.Size.X / 2 + 0.5
-			and math.abs(d.Z) < 1.6
-			and d.Y < 2.4
-			and d.Y > -1
-		then
-			lastHit = os.clock()
-			Net.fire("RouteHit")
-			return
-		end
-	end
-end
-
 function RunHud.init()
 	Net.on("RunStarted", function(T, house)
 		running, startedAt, target = true, os.clock(), tonumber(T) or 0
 		showOnly(if type(house) == "number" then house else nil)
-		if timer then
-			timer.Parent.Visible = true
-		end
+		-- (the clock is in the top bar now: TopBar's DELIVERY TIME)
 	end)
 	Net.on("RunFinished", function()
 		running = false
@@ -198,6 +176,100 @@ function RunHud.start()
 	pill.Parent = sg
 	sg.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	timer = t
+	-- a word that pops up and floats away: CLOSE! +10, -2s
+	local function float(text: string, colour: Color3, at: UDim2, size: number, sparkle: boolean)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.Position = at
+		l.Size = UDim2.fromOffset(420, size)
+		l.Font = Enum.Font.LuckiestGuy
+		l.TextScaled = true
+		l.Text = text
+		l.TextColor3 = colour
+		l.TextStrokeColor3 = Palette.Core.InkPlum
+		l.TextStrokeTransparency = 0
+		l.Parent = sg
+		local sc = Instance.new("UIScale")
+		sc.Scale = 0.3
+		sc.Parent = l
+		TweenService:Create(
+			sc,
+			TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = 1 }
+		):Play()
+		if sparkle then -- a ring of little stars bursting out
+			for k = 1, 10 do
+				local st = Instance.new("TextLabel")
+				st.BackgroundTransparency = 1
+				st.AnchorPoint = Vector2.new(0.5, 0.5)
+				st.Position = at
+				st.Size = UDim2.fromOffset(26, 26)
+				st.Font = Enum.Font.LuckiestGuy
+				st.TextScaled = true
+				st.Text = "✦"
+				st.TextColor3 = if k % 2 == 0 then Palette.Core.Butter else Palette.Core.CreamPaper
+				st.Parent = sg
+				local a = k / 10 * math.pi * 2
+				TweenService:Create(st, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {
+					Position = at + UDim2.fromOffset(math.cos(a) * 150, math.sin(a) * 70),
+					TextTransparency = 1,
+				}):Play()
+				task.delay(0.55, function()
+					st:Destroy()
+				end)
+			end
+		end
+		task.delay(0.6, function()
+			TweenService:Create(l, TweenInfo.new(0.35), {
+				Position = at - UDim2.fromOffset(0, 40),
+				TextTransparency = 1,
+				TextStrokeTransparency = 1,
+			}):Play()
+			task.wait(0.4)
+			l:Destroy()
+		end)
+	end
+	Runner.onNearMiss.Event:Connect(function(gems)
+		Sfx.play("Near")
+		if Players.LocalPlayer:GetAttribute("RunTutorial") then
+			return -- the first race's lessons have the screen to themselves (2026-11-22)
+		end
+		Sfx.play("Box")
+		float(("CLOSE! +%d"):format(gems), Palette.Core.Butter, UDim2.fromScale(0.5, 0.4), 44, true)
+	end)
+	Runner.onBump.Event:Connect(function(secs)
+		-- under the clock in the top bar: the baby wakes sooner
+		float(("-%ds"):format(secs), Palette.Core.StampRed, UDim2.new(0.5, 0, 0, 128), 34, false)
+	end)
+	-- the lesson banner (tutorial run only): big, middle-top, the key to press
+	local lesson = Instance.new("TextLabel")
+	lesson.AnchorPoint = Vector2.new(0.5, 0)
+	lesson.Position = UDim2.fromScale(0.5, 0.2)
+	lesson.Size = UDim2.fromScale(0.8, 0.08)
+	lesson.BackgroundTransparency = 1
+	lesson.Font = Enum.Font.LuckiestGuy
+	lesson.TextScaled = true
+	lesson.TextColor3 = Palette.Core.Butter
+	lesson.TextStrokeColor3 = Palette.Core.InkPlum
+	lesson.TextStrokeTransparency = 0
+	lesson.Visible = false
+	lesson.Parent = sg
+	local lessonParts: { BasePart } = {}
+	task.spawn(function()
+		while true do
+			table.clear(lessonParts)
+			local path = if running then workspace:FindFirstChild("Path") else nil
+			if path then
+				for _, d in path:GetDescendants() do
+					if d:IsA("BasePart") and d:GetAttribute("Lesson") then
+						table.insert(lessonParts, d)
+					end
+				end
+			end
+			task.wait(0.5)
+		end
+	end)
 	-- streaming brings island parts in and out, so the car list is refreshed every second
 	task.spawn(function()
 		while true do
@@ -207,8 +279,37 @@ function RunHud.start()
 	end)
 	RunService.RenderStepped:Connect(function()
 		drive()
+		local char = Players.LocalPlayer.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local show: string? = nil
+		if running and root then
+			local best = math.huge
+			local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			look = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+			for _, p in lessonParts do
+				local rel = (p.Position - root.Position) * Vector3.new(1, 0, 1)
+				local ahead = rel:Dot(look)
+				local kind = p:GetAttribute("Lesson") :: string
+				local w = LESSON_WINDOW[kind] or { 60, 0 }
+				-- straight ahead on your street only: never while you're still turning a corner
+				local sideways = (rel - look * ahead).Magnitude
+				if
+					p.Parent
+					and ahead < w[1]
+					and ahead > w[2]
+					and sideways < 22
+					and ahead < best
+				then
+					best, show = ahead, kind
+				end
+			end
+		end
+		local words = show and LESSON_TEXT[show]
+		lesson.Visible = words ~= nil
+		if words then
+			lesson.Text = if Device.prefersTouch() then words.touch else words.keys
+		end
 		if running then
-			checkHit()
 			t.Text = ("%.1f s  (S under %.0f)"):format(os.clock() - startedAt, target * 1.1)
 		end
 	end)

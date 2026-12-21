@@ -237,6 +237,12 @@ function StorkRig.play(self: Rig, clip: string)
 	end
 end
 
+-- stop the clip: the bones keep whatever Transform the caller gives them (the workshop judge
+-- holds its wings out by hand; a clip sampled after it overwrote that every frame)
+function StorkRig.still(self: Rig)
+	self.Clip = ""
+end
+
 function StorkRig.has(_self: Rig, clip: string): boolean
 	return clips[clip] ~= nil
 end

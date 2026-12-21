@@ -19,7 +19,9 @@ local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
 -- Circling rings: how many, how far from the tube (studs) and their Blender z band. Only the
 -- main ring's storks drop in on the HQ.
 local RINGS = {
-	{ Count = 7, Radius = { 135, 175 }, Height = { 190, 310 }, Visits = true }, -- Floor 1 to roof
+	-- this ring is over the pods (77-186 studs out, tops at z ~241): it flies just above them,
+	-- never through a pod (2026-11-21)
+	{ Count = 7, Radius = { 135, 175 }, Height = { 258, 330 }, Visits = true },
 	{ Count = 3, Radius = { 120, 190 }, Height = { 110, 165 }, Visits = false }, -- below the HQ
 	{ Count = 2, Radius = { 55, 95 }, Height = { 410, 450 }, Visits = false }, -- near the portal
 	-- the far sky (D75), so no stretch of it is empty: a middle ring and a distant one

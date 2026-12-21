@@ -1,0 +1,80 @@
+--!strict
+-- Doubloons  (server service)  Skullduggery
+--
+-- OWNS: the doubloon balance (the player attribute "Doubloons", from the profile) and the museum's
+--   open floor spots (Doubloons.floorSpots), where the night's bots start (services/Night).
+-- The coins lying about the museum during a round were cut (the user, 2026-11-29: step 1 of the direction reset, docs/skeleton/HANDOFF.md).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.config.Doubloons)
+local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Logger = require(ReplicatedStorage.Shared.util.Logger)
+local Data = require(script.Parent.Data)
+
+local log = Logger.new("Doubloons")
+
+local Doubloons = {}
+
+local spots: { Vector3 } = {} -- on the rooms' floors
+
+-- a grid over each room's floor, kept off the walls, each spot looked at from above so it is floor
+-- (not a table, a case or a plinth) with headroom
+local function findSpots()
+	local S, o = Layout.Scale, Layout.Origin
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { workspace:FindFirstChild("Museum") :: Instance }
+	local gap, step = Config.WallGap, Config.GridStep
+	for _, room in Layout.Rooms do
+		local b = room.box
+		local x0, x1 = o.X + b[1] * S + gap, o.X + (b[1] + b[3]) * S - gap
+		local z0, z1 = o.Z + b[2] * S + gap, o.Z + (b[2] + b[4]) * S - gap
+		local top = o.Y + (room.ceiling or 40) * S - 1
+		local x = x0
+		while x <= x1 do
+			local z = z0
+			while z <= z1 do
+				local hit = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, o.Y - top - 3, 0), params)
+				if hit and hit.Normal.Y > 0.9 and hit.Position.Y - o.Y < Config.FloorBand then
+					-- headroom: nothing hanging low over it (a sign, a skeleton's jaw)
+					local up = workspace:Raycast(
+						hit.Position + Vector3.new(0, 0.2, 0),
+						Vector3.new(0, Config.Headroom, 0),
+						params
+					)
+					if up == nil then
+						table.insert(spots, hit.Position)
+					end
+				end
+				z += step
+			end
+			x += step
+		end
+	end
+	log:info("spots found", { floor = #spots })
+end
+
+-- the open floor spots over every room (on the floor, clear of furniture)
+function Doubloons.floorSpots(): { Vector3 }
+	return table.clone(spots)
+end
+
+function Doubloons.init()
+	Data.onLoaded(function(player, data)
+		player:SetAttribute("Doubloons", data.Doubloons)
+	end)
+end
+
+function Doubloons.start()
+	task.spawn(function()
+		-- the museum's rooms are built by services/Museum.start; look once they are in
+		local museum = workspace:WaitForChild("Museum", 60)
+		if museum then
+			task.wait(2)
+			findSpots()
+		end
+	end)
+end
+
+return Doubloons

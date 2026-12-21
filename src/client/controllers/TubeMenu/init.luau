@@ -15,6 +15,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local HqLayout = require(ReplicatedStorage.Shared.config.HqLayout)
+local Menu = require(script.Parent.Parent.ui.Menu)
+local Sounds = require(script.Parent.Parent.ui.Sounds)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Net = require(ReplicatedStorage.Shared.net)
 local Palette = require(ReplicatedStorage.Shared.config.Palette)
@@ -62,6 +64,7 @@ local function open(current: number)
 	local player = Players.LocalPlayer
 	local sg = Instance.new("ScreenGui")
 	sg.Name = "TubeMenu"
+	Menu.mark(sg)
 	sg.IgnoreGuiInset = true
 	sg.ResetOnSpawn = false
 	local panel = Instance.new("Frame")
@@ -86,7 +89,10 @@ local function open(current: number)
 	x.Font, x.TextSize, x.TextColor3, x.Text =
 		Enum.Font.FredokaOne, 24, Palette.Core.CreamPaper, "X"
 	Instance.new("UICorner", x).CornerRadius = UDim.new(1, 0)
-	x.Activated:Connect(close)
+	x.Activated:Connect(function()
+		Sounds.play("Ui")
+		close()
+	end)
 	x.Parent = panel
 	-- top floor first, like a lift panel
 	for i = #HqLayout.FLOORS, 1, -1 do

@@ -12,31 +12,7 @@
 
 local Profile = {}
 
-Profile.SCHEMA_VERSION = 1
-
--- A cocoon the player owns but has not placed. `Island` + `Rarity` decide what can hatch.
-export type CocoonItem = {
-	Id: string, -- unique per player, e.g. "e17"
-	CocoonId: string, -- shared/config/Cocoons key, e.g. "town_rare"
-	Source: string, -- "Shop" | "Locker" | "LostCocoon" | "Reward" | "Robux" | "Gift"
-	AcquiredAt: number, -- unix seconds
-}
-
--- A cocoon sitting in an incubator.
-export type IncubatorSlot = {
-	Cocoon: CocoonItem,
-	PlacedAt: number, -- unix seconds
-	ReadyAt: number, -- unix seconds; PlacedAt + warm time (halved with 2x Warm Speed)
-}
-
--- A hatched baby waiting in the crib.
-export type Baby = {
-	Id: string,
-	SpeciesId: string, -- shared/content/species key
-	Variant: string, -- "Normal" | "Shiny" | "Golden"
-	Twins: boolean,
-	HatchedAt: number,
-}
+Profile.SCHEMA_VERSION = 2
 
 -- Best result on one route. Keyed by "<island>:<house>:<routeIndex>".
 export type RouteRecord = {
@@ -51,29 +27,38 @@ export type RouteRecord = {
 export type ProfileData = {
 	SchemaVersion: number,
 
+	WingPower: number, -- trained at the Sky Trampoline; opens stops (config/WingPower)
 	Tips: number,
+	Doubloons: number, -- Skullduggery's coins (services/Doubloons)
+	-- bought ("Hats/Bowler" = true) and worn (an id, "" for none / the free one): services/Wardrobe
+	Cosmetics: {
+		Owned: { [string]: boolean },
+		Hat: string,
+		Knife: string,
+		Revolver: string,
+	},
+	-- Skullduggery's records for the leaderboards (services/Records)
+	Records: { Kills: number, Wins: number, Earned: number, Caught: number, Tours: number },
+	-- this hour's shop (services/Shop/stock): the hour rolled for, "Kind/Id,..." in it
+	Shop: { Hour: number, Stock: string },
+	-- the daily rewards and the missions (config/Rewards, services/Rewards): the week's day last
+	-- claimed (0 never), the day number it was claimed on, weeks finished, each record's steps paid
+	Rewards: { Day: number, On: number, Weeks: number, Paid: { [string]: number } },
+	-- the Crew bonus (config/Night.Crew, services/Night/crew): tours left at x2, whether this
+	-- player's own referred join was counted, how many friends they've brought
+	Crew: { Tours: number, Counted: boolean, Brought: number, Claimed: { [string]: boolean } },
+	KillerPity: number, -- rounds since you were last the killer: your weight in the draw is 1 + this
+	KillerBoosts: number, -- murderer boosts held: x5 your draw until you're the murderer (services/Night/boost)
+	WasKiller: boolean, -- the killer last round: never twice in a row
 	Rebirths: number,
-	BabyIncFreeUsed: number, -- free sends to Baby Inc used so far (D55, D56)
 
-	Cocoons: { CocoonItem },
 	NextItemId: number,
-	Incubators: {
-		Owned: number, -- how many incubator slots are bought/unlocked
-		Slots: { [string]: IncubatorSlot }, -- keyed by slot index as a string
-	},
-	Crib: {
-		Capacity: number,
-		Babies: { Baby },
-	},
-	SpeedUps: {
-		Day: number, -- UTC day the free count below belongs to
-		FreeUsed: number,
-		Paid: number, -- bought and not yet used
-	},
 
-	Islands: { [string]: boolean }, -- unlocked island ids
+	BoxSlots: number, -- ? boxes carried per run (D81)
+	EquippedItem: string?, -- the one item your next run uses (used up as the run starts)
+	Boxes: { [string]: number }, -- island -> unopened boxes
+	StopsUnlocked: number, -- Jungle Town stops opened on the Route Board (1 free; more bought with gems)
 	Houses: { [string]: { [string]: boolean } }, -- island -> house index -> delivered at least once
-	BigDeliveryDone: { [string]: boolean },
 	Routes: { [string]: RouteRecord },
 
 	Stats: {
@@ -82,10 +67,6 @@ export type ProfileData = {
 		SPlusCount: number,
 		TungBurped: number,
 		TungBurpsTotal: number,
-		LostCocoonsFound: number,
-		ShinyHatched: number,
-		GoldenHatched: number,
-		TwinsHatched: number,
 	},
 
 	DaysWorked: {
@@ -100,12 +81,8 @@ export type ProfileData = {
 		Uncollected: { number }, -- calendar days (1-30) unlocked but not yet collected
 	},
 
-	Jobs: {
-		Owned: { [string]: boolean },
-		Equipped: { string },
-		Deliveries: { [string]: number }, -- per job, for job levels
-	},
-	Gear: { [string]: number }, -- gear id -> count carried (max 2 in total)
+	Vehicles: { [string]: boolean }, -- owned vehicles (bought in the shop); none at first
+	EquippedVehicle: string?, -- the one parked on your pod's pad, ridden on runs
 
 	BabyBook: { [string]: { Normal: boolean, Shiny: boolean, Golden: boolean, Twins: boolean } },
 	BookPagesClaimed: { [string]: boolean },
@@ -120,7 +97,14 @@ export type ProfileData = {
 	Tutorial: {
 		Step: number,
 		Done: boolean,
+		-- the guide after day one: "Shop" (buy wheels) -> "Equip" -> done; "Place" for the
+		-- first souvenir; "Done" once each is through (Tutorial client controller)
+		Guide: string?,
 	},
+	Base: { Unlocked: boolean },
+	Progress: { Level: number, Xp: number },
+	Babydex: { [string]: boolean },
+	DexPaid: { [string]: boolean },
 
 	AudioSettings: { Music: number, Sfx: number },
 	KeyBindings: { [string]: string },
@@ -132,19 +116,11 @@ export type ProfileData = {
 export type ClientProfile = {
 	Tips: number,
 	Rebirths: number,
-	Cocoons: { CocoonItem },
-	Incubators: { Owned: number, Slots: { [string]: IncubatorSlot } },
-	Crib: { Capacity: number, Babies: { Baby } },
-	SpeedUps: { Day: number, FreeUsed: number, Paid: number },
-	Islands: { [string]: boolean },
 	Houses: { [string]: { [string]: boolean } },
-	BigDeliveryDone: { [string]: boolean },
 	Routes: { [string]: RouteRecord },
 	Stats: { [string]: number },
 	DaysWorked: { Count: number, LastDay: number },
 	Locker: { Unlocked: number, LastUnlockDay: number, Uncollected: { number } },
-	Jobs: { Owned: { [string]: boolean }, Equipped: { string }, Deliveries: { [string]: number } },
-	Gear: { [string]: number },
 	BabyBook: { [string]: { Normal: boolean, Shiny: boolean, Golden: boolean, Twins: boolean } },
 	BookPagesClaimed: { [string]: boolean },
 	Patches: { Owned: { [string]: number }, Displayed: { string } },

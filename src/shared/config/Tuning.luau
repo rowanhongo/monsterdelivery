@@ -8,13 +8,11 @@
 local Tuning = {}
 
 Tuning.Server = {
-	MaxPlayers = 12,
+	-- 10 since 2026-12-07 (the user: "a full max lobby 10 instead of 12 so killers can win more
+	-- easily"). The live cap is the place's Server Size on the Creator Hub (Places > Configure).
+	MaxPlayers = 10,
 	Stations = 12,
 	MaxPartySize = 4, -- you + up to 3 friends
-}
-
-Tuning.CocoonShop = {
-	RestockSeconds = 5 * 60, -- on the UTC clock; util/Clock.restockIndex uses this
 }
 
 Tuning.Movement = {
@@ -36,11 +34,6 @@ Tuning.Tung = {
 	BarricadeBurps = 5, -- a missed BURP leaves a barricade broken with 5 burps
 	-- "TUNG bonus" in the Tips formula is not given a number in the spec: placeholder.
 	BurpBonusTips = 0,
-}
-
-Tuning.LostCocoon = {
-	SecretRunChance = 0.03, -- per Secret run
-	-- With Cocoon Magnet it becomes 0.12 (config/Boosts). Cocoon Hunter / gear add on top.
 }
 
 -- Tips = species Tips x grade x variant x (1 + 0.05 x rebirths) x 2x pass x Club 1.4
@@ -74,13 +67,6 @@ Tuning.BabyBook = {
 		Shiny = 500_000,
 		Golden = 5_000_000,
 	},
-}
-
--- The tutorial (D10): the first hatch is always Minto (Sweet Town Common); the second cocoon
--- the tutorial gives is a Rare, so the second baby already feels special.
-Tuning.Tutorial = {
-	FirstSpeciesId = "town_minto",
-	SecondCocoonRarity = "Rare",
 }
 
 Tuning.DaysWorked = {

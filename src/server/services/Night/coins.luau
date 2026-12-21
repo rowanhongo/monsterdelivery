@@ -1,0 +1,127 @@
+--!strict
+-- Night/coins  (server)  Skullduggery
+--
+-- DOUBLOONS FLOATING ABOUT EACH ROOM (the user, 2026-12-07: "I also like the idea of the coins. You
+-- can add the floating coins. Everyone sees their own. No like bag or limits. Just limit the
+-- number that's spawned per room. And obviously one coin is just one coin"). Murder Mystery 2's
+-- coins, for the same reason: they keep everyone walking about the room while the lights are on,
+-- so who stood where keeps changing, and they give the murderer a reason to wander.
+--   * Every guest still on the tour gets their OWN few coins in each room (config/Night.Coins),
+--     on open floor spots of that room, a different few each; nobody else sees them.
+--   * Walk into one and it is yours: the screen says so (NightCoin), the server checks you are
+--     near enough and it is still there, and pays ONE doubloon. No bag, no cap.
+--   * A new room clears the last one's.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.config.Night)
+local Net = require(ReplicatedStorage.Shared.net)
+
+local State = require(script.Parent.state)
+local AntiCheat = require(script.Parent.Parent.AntiCheat)
+
+local Coins = {}
+
+type Participant = State.Participant
+
+-- each player's coins in this room: index -> where (nil once taken)
+local dealt: { [Player]: { [number]: Vector3 } } = {}
+local payTo: ((Player, number, string) -> ())? = nil
+local rng = Random.new()
+
+-- this room's coins for every living player (`spots`: the room's open floor)
+function Coins.deal(spots: { Vector3 })
+	Coins.clear()
+	local C = Config.Coins
+	for _, p in State.living() do
+		local pl = p.player
+		if pl then
+			-- SPREAD ROUND THE ROOM (the user, 2026-12-07: "a bit more spaced out. Like in parts
+			-- of the room, so I'll actually walk there. They're just too concentrated"): the first
+			-- anywhere, each next one as far as it can be from those already down (one of the
+			-- two farthest, so everyone's few differ)
+			local picks: { Vector3 } = {}
+			local pool = table.clone(spots)
+			if #pool > 0 then
+				table.insert(picks, table.remove(pool, rng:NextInteger(1, #pool)) :: Vector3)
+			end
+			while #picks < C.perRoom and #pool > 0 do
+				local scored = {}
+				for i, at in pool do
+					local near = math.huge
+					for _, q in picks do
+						near = math.min(near, (at - q).Magnitude)
+					end
+					table.insert(scored, { i = i, d = near })
+				end
+				table.sort(scored, function(x, y)
+					return x.d > y.d
+				end)
+				-- (one of the two farthest: three let two coins land close; the user, 2026-12-07,
+				-- "space out the coins better")
+				local pick = scored[rng:NextInteger(1, math.min(2, #scored))]
+				table.insert(picks, table.remove(pool, pick.i) :: Vector3)
+			end
+			local mine: { [number]: Vector3 } = {}
+			local list = {}
+			for k, spot in picks do
+				local at = spot + Vector3.new(0, C.height, 0)
+				mine[k] = at
+				list[k] = at
+			end
+			dealt[pl] = mine
+			Net.fireClient("NightEvent", pl, "coins", { list = list })
+		end
+	end
+end
+
+-- every coin gone (a new room, the end of the tour)
+function Coins.clear()
+	for pl in dealt do
+		if pl.Parent then
+			Net.fireClient("NightEvent", pl, "coins", { list = {} })
+		end
+	end
+	table.clear(dealt)
+end
+
+-- someone out of the tour loses their coins
+function Coins.drop(p: Participant)
+	local pl = p.player
+	if pl and dealt[pl] then
+		dealt[pl] = nil
+		Net.fireClient("NightEvent", pl, "coins", { list = {} })
+	end
+end
+
+local function onCoin(player: Player, index: any)
+	if type(index) ~= "number" or index ~= index then
+		return
+	end
+	local mine = dealt[player]
+	local at = mine and mine[index]
+	local p = State.ofPlayer(player)
+	if at == nil or p == nil or not p.alive then
+		return
+	end
+	AntiCheat.now(player)
+	local r = State.root(p)
+	if
+		r == nil
+		or AntiCheat.movedBack(player)
+		or (r.Position - at).Magnitude > Config.Coins.reach
+	then
+		return
+	end
+	(mine :: any)[index] = nil
+	if payTo then
+		payTo(player, 1, "coin")
+	end
+end
+
+function Coins.init(pay: (Player, number, string) -> ())
+	payTo = pay
+	Net.listen("NightCoin", onCoin)
+end
+
+return Coins
