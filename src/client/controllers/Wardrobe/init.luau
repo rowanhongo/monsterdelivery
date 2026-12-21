@@ -33,6 +33,7 @@ local Pad = require(script.pad)
 local Locker = require(script.locker)
 local Icons = require(script.Parent.SideMenu.icons)
 local Windows = require(script.Parent.Parent.ui.Windows)
+local Track = require(script.Parent.Parent.ui.Track)
 local Shop = require(script.Parent.Shop)
 
 local Wardrobe = {}
@@ -196,6 +197,7 @@ local function buildPanel(): (ScreenGui, (string?) -> ())
 	local function view(item: any)
 		local on = worn(kind, item.id)
 		local colour, label = Locker.rarity(item)
+		Track.once("inv:" .. kind .. ":" .. item.id, "inv_item", kind, label)
 		local canOff = kind == "Hats"
 		local strip = Locker.open(l, {
 			kind = kind,
@@ -393,6 +395,7 @@ function Wardrobe.start()
 		gui.Enabled = on
 		if on then
 			-- (one window at a time: the rewards' or records' goes)
+			Track.forget("inv:")
 			Windows.opened("Inventory", function()
 				show(false)
 			end)

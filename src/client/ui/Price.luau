@@ -17,7 +17,7 @@ local asking: { [number]: boolean } = {}
 local listeners: { () -> () } = {}
 
 -- ask Roblox for `product`'s price for this player (nothing for an unmade product, 0)
-function Price.fetch(product: number)
+function Price.fetch(product: number, kind: Enum.InfoType?)
 	if product == 0 or known[product] ~= nil or asking[product] then
 		return
 	end
@@ -25,7 +25,10 @@ function Price.fetch(product: number)
 	task.spawn(function()
 		for attempt = 1, 3 do
 			local ok, info = pcall(function()
-				return MarketplaceService:GetProductInfoAsync(product, Enum.InfoType.Product)
+				return MarketplaceService:GetProductInfoAsync(
+					product,
+					kind or Enum.InfoType.Product
+				)
 			end)
 			if ok and type(info) == "table" and type(info.PriceInRobux) == "number" then
 				known[product] = info.PriceInRobux
@@ -41,8 +44,8 @@ function Price.fetch(product: number)
 end
 
 -- "R$ n": this player's price for `product`, or `set` (the Creator Hub price) till it's known
-function Price.text(product: number, set: number): string
-	Price.fetch(product)
+function Price.text(product: number, set: number, kind: Enum.InfoType?): string
+	Price.fetch(product, kind)
 	return string.format("R$ %d", known[product] or set)
 end
 

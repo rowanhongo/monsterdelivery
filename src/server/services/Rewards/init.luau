@@ -28,6 +28,7 @@ local Net = require(ReplicatedStorage.Shared.net)
 local Data = require(script.Parent.Data) :: any
 local Records = require(script.Parent.Records) :: any
 local Wardrobe = require(script.Parent.Wardrobe) :: any
+local Analytics = require(script.Parent.Analytics) :: any
 
 local log = Logger.new("Rewards")
 
@@ -82,13 +83,14 @@ local function publish(player: Player)
 	player:SetAttribute("WelcomeBack", if (r.Back or 0) > 0 then r.Back else nil)
 end
 
-local function pay(player: Player, amount: number)
+local function pay(player: Player, amount: number, why: string, sku: string?)
 	local d = Data.get(player)
 	if d == nil or amount <= 0 then
 		return
 	end
 	d.Doubloons += amount
 	player:SetAttribute("Doubloons", d.Doubloons)
+	Analytics.earn(player, amount, why, sku)
 end
 
 local function claimDaily(player: Player)
@@ -104,10 +106,11 @@ local function claimDaily(player: Player)
 		got.kind, got.id = item.kind, item.id
 	else
 		local n = spec.doubloons or spec.instead or 0
-		pay(player, n)
+		pay(player, n, Enum.AnalyticsEconomyTransactionType.TimedReward.Name, "day " .. day)
 		got.doubloons = n
 	end
 	r.Day, r.On = day, today()
+	Analytics.step(player, "Rewards", "Claimed", { "daily", "day " .. day })
 	if day == 7 then
 		r.Weeks += 1
 	end
@@ -131,7 +134,8 @@ local function claimMission(player: Player, stat: string)
 				return
 			end
 			r.Paid[stat] = paid + 1
-			pay(player, step.pay)
+			pay(player, step.pay, "Mission", stat)
+			Analytics.step(player, "Rewards", "Claimed", { "mission", stat })
 			Data.push(player)
 			publish(player)
 			log:info("mission", { player = player.Name, stat = stat, step = paid + 1 })
@@ -163,7 +167,7 @@ local function claimBack(player: Player)
 		return
 	end
 	r.Back = nil
-	pay(player, n)
+	pay(player, n, "WelcomeBack")
 	Data.push(player)
 	publish(player)
 	Net.fireClient("RewardsSaid", player, "back", { doubloons = n })

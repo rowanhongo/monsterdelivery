@@ -59,6 +59,7 @@ local Data = require(script.Parent.Data) :: any
 local AntiCheat = require(script.Parent.AntiCheat)
 local Records = require(script.Parent.Records) :: any
 local Bodies = require(script.Parent.Bodies) :: any
+local Analytics = require(script.Parent.Analytics) :: any
 
 local log = Logger.new("Night")
 
@@ -113,6 +114,25 @@ local function setStage(stage: string, seconds: number)
 	State.stage = stage
 	workspace:SetAttribute("NightStageEndsAt", serverNow() + seconds)
 	publish()
+end
+
+-- FOR THE ANALYTICS (services/Analytics): `fn` for each player taking part (not the bots, not a
+-- late guest watching), with how many tours they had finished before this one
+local function eachPlayer(fn: (Player, Participant, number) -> ())
+	for _, p in State.participants do
+		if p.player and not p.spectator then
+			fn(p.player, p, Analytics.tours(p.player))
+		end
+	end
+end
+
+-- how many are on the tour, the bots too (State.participants is keyed by id)
+local function tourSize(): number
+	local n = 0
+	for _ in State.participants do
+		n += 1
+	end
+	return n
 end
 
 local function roomLabel(name: string): string
@@ -689,6 +709,8 @@ local function pay(player: Player?, amount: number, why: string)
 	Records.add(player, "Earned", amount)
 	if why ~= "coin" then
 		log:info("paid", { player = player.Name, amount = amount, why = why })
+		-- (the pickups are told once, at the end: finish)
+		Analytics.earn(player, amount, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, why)
 	end
 end
 
@@ -762,10 +784,29 @@ local function finish(winner: string, reason: string)
 			line(string.format("Crew bonus x%d", boost), n * (boost - 1))
 			n *= boost
 		end
-		-- the SKULL CLUB's members (services/Club): their tour pay doubled too
-		if p.player and p.player:GetAttribute("Club") == true and n > 0 and not p.spectator then
-			line(string.format("Skull Club x%d", ClubConfig.pay), n * (ClubConfig.pay - 1))
-			n *= ClubConfig.pay
+		-- THE DOUBLERS (config/Night.Double), each one more lot of the tour's pay ON TOP of the
+		-- others: the SKULL CLUB's members (services/Club), the 2X DOUBLOONS pass (services/Shop/pass)
+		-- and Roblox Premium x1.5 (the user, 2026-12-21), never past x3 in all (config/Night.Double).
+		if p.player and n > 0 and not p.spectator then
+			local base = n
+			if p.player:GetAttribute("Club") == true then
+				line(string.format("Skull Club x%d", ClubConfig.pay), base * (ClubConfig.pay - 1))
+				n += base * (ClubConfig.pay - 1)
+			end
+			if p.player:GetAttribute("DoublePass") == true then
+				line("2X Doubloons pass", base)
+				n += base
+			end
+			if p.player.MembershipType == Enum.MembershipType.Premium then
+				local add = math.min(
+					math.floor(base * Config.Double.premium + 0.5),
+					base * Config.Double.most - n
+				)
+				if add > 0 then
+					line(string.format("Premium x%g", 1 + Config.Double.premium), add)
+					n += add
+				end
+			end
 		end
 		if p.player and not p.spectator then
 			Crew.spent(p.player)
@@ -775,6 +816,32 @@ local function finish(winner: string, reason: string)
 		pay(p.player, n, "tour")
 		if p.spectator then
 			continue
+		end
+		-- (for the analytics: how it ended for them, before the tour's counted in their records)
+		if p.player then
+			local pl = p.player
+			local t = Analytics.tours(pl)
+			local won = (p.role == "Murderer" and winner == "Murderer")
+				or (p.role == "Innocent" and winner == "Innocents")
+			local how = if won then "won" else "lost"
+			local as = if p.alive then "alive" else "ghost"
+			Analytics.event(
+				pl,
+				"TourFinished",
+				workspace:GetAttribute("NightStop") or 0,
+				{ how, p.role or "-", as }
+			)
+			local name = ({ "First tour finished", "Second tour finished", "Third tour finished" })[t + 1]
+			if name then
+				Analytics.onboard(pl, name, { how, as })
+			end
+			Analytics.tourDone(pl)
+			Analytics.earn(
+				pl,
+				picked[pl] or 0,
+				Enum.AnalyticsEconomyTransactionType.Gameplay.Name,
+				"pickups"
+			)
 		end
 		Records.add(p.player, "Tours", 1)
 		if
@@ -906,6 +973,14 @@ local function out(p: Participant, why: string)
 	end
 	p.alive = false
 	p.outWhy = why
+	if p.player and not p.spectator then
+		Analytics.event(
+			p.player,
+			"Died",
+			workspace:GetAttribute("NightStop") or 0,
+			{ why, p.role or "-" }
+		)
+	end
 	Coins.drop(p)
 	if p.bot then
 		Bots.stop(p.bot)
@@ -932,7 +1007,9 @@ local function stab(p: Participant, target: Participant?)
 		return
 	end
 	local now = os.clock()
-	if now - (lastSwing[p.id] or 0) < Config.StabCooldown then
+	-- (a little under the screen's own cooldown: lag can bunch two swings sent 0.6 s apart, and the
+	-- second was dropped, a kill that "didn't register": the user, 2026-12-21)
+	if now - (lastSwing[p.id] or 0) < Config.StabCooldown * 0.6 then
 		return
 	end
 	lastSwing[p.id] = now
@@ -1347,6 +1424,26 @@ local function opening(room: string)
 	greet(room)
 	-- the intro: every screen plays it (controllers/Night/intro), the Curator's lines with it
 	setStage("welcome", O.welcome)
+	eachPlayer(function(pl, _, t)
+		Analytics.step(
+			pl,
+			"Tour",
+			"Started",
+			{ if t == 0 then "first" else "again", tourSize() .. " in it" }
+		)
+		if t == 0 then
+			Analytics.onboard(
+				pl,
+				"First tour started",
+				{ if Analytics.hasWatched(pl) then "watched first" else "straight in" }
+			)
+			Analytics.onboard(pl, "Intro")
+		elseif t == 1 then
+			Analytics.onboard(pl, "Second tour started")
+		elseif t == 2 then
+			Analytics.onboard(pl, "Third tour started")
+		end
+	end)
 	pause(O.welcome)
 	if State.phase ~= "Night" then
 		return
@@ -1354,6 +1451,12 @@ local function opening(room: string)
 	-- every role card flips at once (controllers/Night/reveal); the Curator is quiet meanwhile (the
 	-- user, 2026-12-06 night: "the creator should not be speaking as we get our role assigned")
 	setStage("roles", O.roles)
+	eachPlayer(function(pl, p, t)
+		Analytics.step(pl, "Tour", "Role card", { p.role or "-" })
+		if t == 0 then
+			Analytics.onboard(pl, "Role card", { p.role or "-" })
+		end
+	end)
 	for _, p in State.participants do
 		-- (not a late guest who's watching: they were told at the door, and were dealt a GUEST
 		-- card here until 2026-12-07)
@@ -1382,6 +1485,12 @@ local function opening(room: string)
 		return
 	end
 	setStage("mingle", O.mingle)
+	eachPlayer(function(pl, _, t)
+		Analytics.step(pl, "Tour", "Mingle")
+		if t == 0 then
+			Analytics.onboard(pl, "Mingle")
+		end
+	end)
 	Coins.deal(spotsIn(room))
 	curator("Please, mingle! Remember who stands where.")
 	pause(O.mingle)
@@ -1538,6 +1647,12 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 	-- go off, because other people would see... it should be smooth"): the dark first, a beat for
 	-- every screen to have it, then each skeleton reaches back for its knife
 	setStage("blackout", ST.blackout)
+	eachPlayer(function(pl, _, t)
+		Analytics.tourStop(pl, n)
+		if t == 0 then
+			Analytics.onboard(pl, "First lights out")
+		end
+	end)
 	workspace:SetAttribute("Blackout", true)
 	-- THIS ROOM'S DARK (config/Night.Clue): where everyone stood as the lights went out
 	do
@@ -1651,6 +1766,11 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 	end
 	-- VOTE
 	setStage("vote", ST.vote)
+	eachPlayer(function(pl, p, t)
+		if t == 0 then
+			Analytics.onboard(pl, "First vote", { if p.alive then "alive" else "ghost" })
+		end
+	end)
 	curator(
 		if clue
 			then CLUE_LINES[clue.kind] .. " Revolvers out!"
@@ -1689,6 +1809,20 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 	-- SHOT: THE FIRING SQUAD. Every revolver that pointed at them fires in turn, a bullet each
 	-- (the user, 2026-12-06: "you should see all the bullets of the people who pointed to him go
 	-- off"); the bones burst at the first
+	-- (each player's vote, for the analytics: at the murderer, at someone else, or nobody)
+	local guilty = State.murderer()
+	eachPlayer(function(pl, p, t)
+		if p.alive and p ~= guilty then
+			local pick = votes[p.id]
+			Analytics.event(pl, "Vote", n, {
+				if pick == nil
+					then "no pick"
+					elseif guilty and pick == guilty.id then "murderer"
+					else "wrong",
+				if t == 0 then "first tour" else "again",
+			})
+		end
+	end)
 	local shot, tally = count()
 	-- (for the credits: who pointed at the murderer)
 	local k = State.murderer()
@@ -2149,6 +2283,12 @@ function Night.run(players: { Player })
 	workspace:SetAttribute("NightStageEndsAt", nil)
 	-- (the banner, the credits and the result card: controllers/Night/finale)
 	task.wait(Config.EndHold)
+	-- (back from their first tour, for the analytics)
+	for _, p in list do
+		if p.player and not p.spectator and p.player.Parent and Analytics.tours(p.player) == 1 then
+			Analytics.onboard(p.player, "Back in the lobby")
+		end
+	end
 	-- the ghosts go back to the lobby with everyone (a fresh body there, armed by services/Bodies);
 	-- the survivors keep theirs, weapons back on the belt (worn in the lobby too: the user,
 	-- 2026-12-06, "that's what people are flexing")
@@ -2223,6 +2363,7 @@ function Night.spectate(player: Player): boolean
 		outWhy = "spectating",
 		spectator = true,
 	}
+	Analytics.watched(player)
 	State.participants[p.id] = p
 	table.insert(State.order, p.id)
 	local mid = centroid(State.living())

@@ -33,6 +33,7 @@ local Net = require(ReplicatedStorage.Shared.net)
 
 local Data = require(script.Parent.Parent.Data) :: any
 local Policy = require(script.Parent.Parent.Policy) :: any
+local Analytics = require(script.Parent.Parent.Analytics) :: any
 
 local log = Logger.new("Boost")
 
@@ -86,6 +87,13 @@ function Boost.start()
 		if (d.KillerBoosts or 0) > 0 then
 			return -- (one at a time)
 		end
+		Analytics.step(
+			player,
+			"RobuxOffer",
+			"Prompt opened",
+			{ "MurderBoost", "-", "boost" },
+			"MurderBoost"
+		)
 		MarketplaceService:PromptProductPurchase(player, Config.Boost.product)
 	end)
 	Data.onLoaded(function(player: Player)

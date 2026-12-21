@@ -31,6 +31,8 @@ local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
+local Track = require(script.Parent.Parent.Parent.ui.Track)
+
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
@@ -282,6 +284,9 @@ function Finale.start()
 	end
 
 	local function show(data: any)
+		if data.spectator ~= true then
+			Track.send("result_seen")
+		end
 		stamp += 1
 		local mine = stamp
 		clear()

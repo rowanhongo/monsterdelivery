@@ -23,6 +23,7 @@
 --     stock, or says what just happened. Rarer things turn up less often.
 --   Buying is services/Wardrobe's "buy" (checks the stock and your doubloons).
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,6 +41,8 @@ local Windows = require(script.Parent.Parent.ui.Windows)
 local Price = require(script.Parent.Parent.ui.Price)
 local Club = require(script.Parent.Parent.ui.Club)
 local ClubConfig = require(ReplicatedStorage.Shared.config.Club)
+local NightConfig = require(ReplicatedStorage.Shared.config.Night)
+local Track = require(script.Parent.Parent.ui.Track)
 
 local Shop = {}
 
@@ -48,6 +51,7 @@ local make = G.make
 local PAD = Layout.ShopPad
 
 local wantTab: string? = nil -- the tab to open on next (the purse's + asks for DOUBLOONS)
+local wantFrom: string? = nil -- (for the analytics: opened from the side menu or the purse's +)
 
 local function owned(kind: string, id: string): boolean
 	local item = Cosmetics.find(kind, id)
@@ -163,6 +167,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		if tab ~= t then
 			tab = t
 			openKey = nil
+			Track.send("shop_tab", t)
 			UiSound.play(UiSound.CLICK, 0.8)
 			redraw()
 		end
@@ -206,6 +211,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		end
 		local colour, label = Locker.rarity(item)
 		local have = owned(kind, id)
+		Track.once("shop:item:" .. kind .. ":" .. id, "shop_item", kind, label)
 		local act = Locker.open(l, {
 			kind = kind,
 			item = item,
@@ -497,6 +503,9 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		-- Bloxburg and Slap Battles sell theirs): a press opens Roblox's subscribe prompt; MEMBER
 		-- once you are; not there while it's off sale
 		local y = 0
+		if Club.offered() and not Club.member() then
+			Track.once("shop:SkullClub", "offer_seen", "SkullClub", "shop")
+		end
 		if Club.offered() or Club.member() then
 			local card = Locker.club(l, { x = 0, y = 0, w = l.width, h = 170 }, {
 				price = Club.price(),
@@ -523,19 +532,62 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		Locker.finish(l, y)
 	end
 
+	-- THE 2X DOUBLOONS PASS (config/Night.Double; the user, 2026-12-21: "premium players get X2
+	-- doubloons... we also make a game pass for it"): across the top of DOUBLOONS, the Skull Club's
+	-- card (Locker.club) with the coin chest; a press opens Roblox's pass prompt, OWNED once yours.
+	-- Not there till the pass exists (in Studio it shows SOON, to look at). Returns its height.
+	local PASS_H = 150
+	local function passCard(): number
+		local D = NightConfig.Double
+		local ready = D.pass ~= 0
+		if not ready and not RunService:IsStudio() then
+			return 0
+		end
+		local have = player:GetAttribute("DoublePass") == true
+		local card = Locker.club(l, { x = 0, y = 0, w = l.width, h = PASS_H }, {
+			title = "2X DOUBLOONS",
+			pile = "Chest",
+			price = if ready then Price.text(D.pass, D.robux, Enum.InfoType.GamePass) else "SOON",
+			member = have,
+			have = "OWNED",
+			note = "BUY ONCE. YOURS FOREVER.",
+			perks = { "x2 DOUBLOONS FROM EVERY TOUR", "STACKS WITH THE SKULL CLUB" },
+		})
+		if ready and not have then
+			Track.once("shop:DoublePass", "offer_seen", "DoublePass", "shop")
+		end
+		card.Activated:Connect(function()
+			UiSound.play(UiSound.CLICK, 1)
+			if ready and player:GetAttribute("DoublePass") ~= true then
+				Track.send("offer_click", "DoublePass", "shop")
+				pcall(function()
+					MarketplaceService:PromptGamePassPurchase(player, D.pass)
+				end)
+			end
+		end)
+		return PASS_H + GAP
+	end
+
 	-- DOUBLOONS: the treasury big on the left, the rest stacked on the right
 	local function packs()
+		Track.once("shop:Packs", "offer_seen", "Packs", "shop")
+		-- (the 2x pass across the top first)
+		local top = passCard()
 		-- (wider since 2026-12-19: the bigger Robux buttons and the big amounts need the room)
 		local rightW = math.floor((l.width - GAP) * 0.56)
 		local leftW = l.width - rightW - GAP
 		-- (as tall as the page)
 		local tall = math.max(BLOCK, l.height - 24)
-		pack({ x = 0, y = 0, w = leftW, h = tall }, "Treasury", true)
+		pack({ x = 0, y = top, w = leftW, h = tall }, "Treasury", true)
 		local rowH = math.floor((tall - GAP * 3) / 4)
 		for k, id in { "Pouch", "Chest", "Hoard", "Vault" } do
-			pack({ x = leftW + GAP, y = (k - 1) * (rowH + GAP), w = rightW, h = rowH }, id, false)
+			pack(
+				{ x = leftW + GAP, y = top + (k - 1) * (rowH + GAP), w = rightW, h = rowH },
+				id,
+				false
+			)
 		end
-		Locker.finish(l, tall + GAP)
+		Locker.finish(l, top + tall + GAP)
 	end
 
 	redraw = function()
@@ -557,7 +609,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		foot()
 	end
 
-	for _, attr in { "Owned", "Doubloons" } do
+	for _, attr in { "Owned", "Doubloons", "DoublePass" } do
 		player:GetAttributeChangedSignal(attr):Connect(function()
 			if gui.Enabled then
 				redraw()
@@ -635,6 +687,7 @@ function Shop.init() end
 local reopen: (() -> boolean)? = nil -- (Shop.start's: opens it if you're on the pad already)
 function Shop.open(tab: string?)
 	wantTab = tab
+	wantFrom = if tab == "DOUBLOONS" then "plus" else "menu"
 	if reopen and reopen() then
 		return
 	end
@@ -672,9 +725,11 @@ function Shop.start()
 		end
 		if on then
 			-- (one window at a time: the rewards' or records' goes)
+			Track.forget("shop:")
 			Windows.opened("Shop", function()
 				gui.Enabled = false
-			end)
+			end, wantFrom or "pad")
+			wantFrom = nil
 			redraw(wantTab or "TODAY")
 			wantTab = nil
 			-- (this hour's stock seen: the side menu's NEW goes, controllers/SideMenu)

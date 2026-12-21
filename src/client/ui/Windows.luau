@@ -11,6 +11,8 @@
 --   Windows.busy()              is any window up? (a window that opens by itself waits for none)
 --   Windows.whenFree(fn)        run `fn` once no window is up (now, if none is)
 
+local Track = require(script.Parent.Track)
+
 local Windows = {}
 
 local open: { [string]: () -> () } = {}
@@ -27,7 +29,11 @@ local function free()
 	end
 end
 
-function Windows.opened(name: string, shut: () -> ())
+function Windows.opened(name: string, shut: () -> (), how: string?)
+	-- (a window just opened, for the game's analytics: services/Analytics/track; `how`: from where)
+	if open[name] == nil then
+		Track.send("window", name, how)
+	end
 	for other, fn in open do
 		if other ~= name then
 			open[other] = nil

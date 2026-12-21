@@ -28,6 +28,8 @@ local Data = require(script.Parent.Data) :: any
 local Boost = require(script.Parent.Night.boost) :: any
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local Stock = require(script.stock)
+local Pass = require(script.pass)
+local Analytics = require(script.Parent.Analytics) :: any
 
 local log = Logger.new("Shop")
 
@@ -107,6 +109,17 @@ local function onReceipt(info: any): Enum.ProductPurchaseDecision
 	Boost.show(player)
 	Data.push(player)
 	log:info("bought", { player = player.Name, product = name })
+	local offer = if name == "MurdererBoost" then "MurderBoost" else "Packs"
+	Analytics.step(player, "RobuxOffer", "Bought", { offer, name, "-" }, offer)
+	local bought = packOf(info.ProductId)
+	if bought then
+		Analytics.earn(
+			player,
+			bought.doubloons,
+			Enum.AnalyticsEconomyTransactionType.IAP.Name,
+			bought.id
+		)
+	end
 	-- (not granted till it's saved: if the save doesn't land, Roblox asks again later, and the
 	-- purchase id above stops it paying twice)
 	if not Data.confirmPurchase(player, id) then
@@ -123,15 +136,38 @@ function Shop.init()
 		end
 		for _, p in Cosmetics.Packs do
 			if p.id == id and p.product ~= 0 then
+				Analytics.step(
+					player,
+					"RobuxOffer",
+					"Prompt opened",
+					{ "Packs", p.id, "shop" },
+					"Packs"
+				)
 				MarketplaceService:PromptProductPurchase(player, p.product)
 			end
 		end
 	end)
 	MarketplaceService.ProcessReceipt = onReceipt
+	-- a Robux prompt shut without buying (for the analytics: why they don't buy)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(
+		function(userId: number, product: number, bought: boolean)
+			local player = Players:GetPlayerByUserId(userId)
+			local name = goodsOf(product)
+			if player and name and not bought then
+				Analytics.event(
+					player,
+					"PromptClosed",
+					1,
+					{ if name == "MurdererBoost" then "MurderBoost" else "Packs", name }
+				)
+			end
+		end
+	)
 end
 
 function Shop.start()
 	Boost.start()
+	Pass.start()
 	publishOdds()
 	Data.onLoaded(function(player)
 		publish(player)

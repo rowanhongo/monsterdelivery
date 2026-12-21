@@ -629,7 +629,7 @@ function Rewards.start()
 		-- (one window at a time: the shop's or the inventory's goes)
 		Windows.opened("Rewards", function()
 			gui.Enabled = false
-		end)
+		end, if name == "RECORDS" then "records" else "daily")
 		if not gui.Enabled then
 			-- (it pops up from below, never just there)
 			holder.Position = UDim2.fromScale(0.5, 1.4)

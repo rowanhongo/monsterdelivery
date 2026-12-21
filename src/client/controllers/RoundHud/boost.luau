@@ -18,6 +18,7 @@ local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local G = require(script.Parent.Parent.Night.gallery)
 local Paper = require(script.Parent.Parent.Night.paper)
 local Windows = require(script.Parent.Parent.Parent.ui.Windows)
+local Track = require(script.Parent.Parent.Parent.ui.Track)
 local Price = require(script.Parent.Parent.Parent.ui.Price)
 
 local Boost = {}
@@ -198,6 +199,9 @@ function Boost.open()
 	Windows.opened("Boost", shut)
 	-- (this player's own price, regional pricing: ui/Price)
 	local ready = Config.Boost.product ~= 0
+	if ready then
+		Track.send("offer_seen", "MurderBoost", "boost")
+	end
 	buy.set(
 		if ready then Price.text(Config.Boost.product, Config.Boost.robux) else "SOON",
 		if ready then "green" else "dark"

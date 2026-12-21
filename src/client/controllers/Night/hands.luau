@@ -186,6 +186,7 @@ local function under(): Model?
 end
 
 local lastSwing = 0
+local heardKill = false -- (this dark's kill already heard on this screen)
 local function swing()
 	if not inTour() or workspace:GetAttribute("NightStage") ~= "blackout" then
 		return
@@ -196,7 +197,18 @@ local function swing()
 	end
 	lastSwing = now
 	knifeSound(WHOOSH, 0.7)
-	Net.fire("NightStab", aimed(math.cos(math.rad(40)), Config.KillRange + 3, true))
+	local target = aimed(math.cos(math.rad(40)), Config.KillRange + 3, true)
+	-- THE KILL HEARD AT ONCE (the user, 2026-12-21: "I'm killing people and it's not immediately
+	-- registering"): the murderer's knife on someone in reach plays the stab now, not a round trip
+	-- later. The server still decides who dies; its "stabHit" then isn't played twice
+	local me = player.Character
+	if S.role == "Murderer" and target and me and not heardKill then
+		if (target:GetPivot().Position - me:GetPivot().Position).Magnitude <= Config.KillRange then
+			heardKill = true
+			knifeSound(STAB, 0.9)
+		end
+	end
+	Net.fire("NightStab", target)
 end
 
 local function myRoot(): BasePart?
@@ -214,7 +226,16 @@ function Hands.start()
 	-- your knife found someone
 	S.changed:Connect(function(what: string, kind: any)
 		if what == "event" and kind == "stabHit" then
-			knifeSound(STAB, 0.9)
+			if not heardKill then
+				knifeSound(STAB, 0.9)
+			end
+			heardKill = true
+		end
+	end)
+	-- (a new dark, a new kill to hear)
+	workspace:GetAttributeChangedSignal("NightStage"):Connect(function()
+		if workspace:GetAttribute("NightStage") ~= "blackout" then
+			heardKill = false
 		end
 	end)
 	-- THE SIGHT in the vote, and who it's on

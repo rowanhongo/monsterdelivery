@@ -94,6 +94,9 @@ Set in Creator Dashboard: the game > Publish Settings > Game Details (genre chan
 - **Description** (the 2026-12-19 second version, in the big games' style: a hook, the roles
   with emoji, the rewards, then like and favourite; under 1,000 characters):
 
+(2026-12-21: "bet on" became "guess": the content questionnaire says the game has no gambling, and a
+reviewer reading "bet" might think otherwise.)
+
 ```
 🔦 LIGHTS OUT AND MURDER 🔪
 
@@ -104,7 +107,7 @@ A night tour of a haunted museum. One guest is the MURDERER. Nobody knows who.
 
 🔪 MURDERER: Kill in the dark. Blend in when the lights come back.
 🕵️ GUESTS: Watch who stood where, follow the curator's clues and vote together.
-👻 GHOSTS: Died? Float on, predict the next victim and bet on the murderer.
+👻 GHOSTS: Died? Float on, predict the next victim and guess the murderer.
 
 💰 Earn doubloons every tour
 🎩 Hats, knives and revolvers in the shop, new stock every hour

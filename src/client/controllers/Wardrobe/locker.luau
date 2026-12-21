@@ -1222,10 +1222,20 @@ end
 -- cards' dark wood, the month's heap on the left, SKULL CLUB in ransom letters, what it gives in the
 -- packs' big gold, and its price on a green button on the right with EVERY MONTH under it (Roblox's
 -- rules: say the price and how long); MEMBER on it once you are. Returns the card, to press.
-export type ClubCard = { price: string, member: boolean, perks: { string } }
+-- (the 2x pass uses it too, 2026-12-21: its own `title`, `pile`, `note` under the price and
+-- `have` once it's yours)
+export type ClubCard = {
+	price: string,
+	member: boolean,
+	perks: { string },
+	title: string?,
+	pile: string?,
+	note: string?,
+	have: string?,
+}
 function Locker.club(l: Locker, r: Rect, c: ClubCard): TextButton
 	local b, face, lift = photo(l.grid, {
-		Name = "SkullClub",
+		Name = if c.title then "Offer" else "SkullClub",
 		Position = UDim2.fromOffset(r.x, r.y),
 		Size = UDim2.fromOffset(r.w, r.h),
 	}, PACK_TOP, PACK_LOW, 4)
@@ -1237,7 +1247,7 @@ function Locker.club(l: Locker, r: Rect, c: ClubCard): TextButton
 		BackgroundTransparency = 1,
 		ZIndex = 2,
 	}, face)
-	Locker.pile("Hoard")(art)
+	Locker.pile(c.pile or "Hoard")(art)
 	local BUTTON_W = 200
 	local words = make("Frame", {
 		Name = "Words",
@@ -1252,7 +1262,7 @@ function Locker.club(l: Locker, r: Rect, c: ClubCard): TextButton
 		Size = UDim2.new(1, 0, 0, 46),
 		BackgroundTransparency = 1,
 	}, words)
-	ransom(nameRow, 46, "SKULL CLUB", true)
+	ransom(nameRow, 46, c.title or "SKULL CLUB", true)
 	local list = make("Frame", {
 		Name = "Perks",
 		Position = UDim2.fromOffset(0, 68),
@@ -1296,7 +1306,7 @@ function Locker.club(l: Locker, r: Rect, c: ClubCard): TextButton
 	chunky(price, {
 		Size = UDim2.fromScale(1, 1),
 		TextSize = 34,
-		Text = if c.member then "MEMBER" else c.price,
+		Text = if c.member then (c.have or "MEMBER") else c.price,
 		ZIndex = 5,
 	})
 	chunky(face, {
@@ -1305,7 +1315,7 @@ function Locker.club(l: Locker, r: Rect, c: ClubCard): TextButton
 		Size = UDim2.fromOffset(BUTTON_W, 22),
 		TextSize = 17,
 		TextColor3 = Color3.fromHex("#E9DCC2"),
-		Text = if c.member then "THANK YOU!" else "EVERY MONTH. CANCEL ANY TIME.",
+		Text = if c.member then "THANK YOU!" else (c.note or "EVERY MONTH. CANCEL ANY TIME."),
 		ZIndex = 4,
 	})
 	hover(b, lift, nil, 1.015)

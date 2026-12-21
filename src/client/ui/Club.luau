@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.config.Club)
+local Track = require(script.Parent.Track)
 
 local Club = {}
 
@@ -78,6 +79,7 @@ end
 
 -- Roblox's subscribe prompt (services/Club hears when it goes through)
 function Club.prompt()
+	Track.send("offer_click", "SkullClub", "shop")
 	pcall(function()
 		MarketplaceService:PromptSubscriptionPurchase(player, Config.id)
 	end)

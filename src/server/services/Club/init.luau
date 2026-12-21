@@ -28,6 +28,7 @@ local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Net = require(ReplicatedStorage.Shared.net)
 
 local Data = require(script.Parent.Data) :: any
+local Analytics = require(script.Parent.Analytics) :: any
 
 local log = Logger.new("Club")
 
@@ -92,7 +93,12 @@ local function check(player: Player)
 		return MarketplaceService:GetUserSubscriptionStatusAsync(player, id)
 	end)
 	if ok and type(status) == "table" and player.Parent then
+		local was = player:GetAttribute("Club")
 		player:SetAttribute("Club", status.IsSubscribed == true)
+		-- (joined while here: the Skull Club offer's last step, for the analytics)
+		if was == false and status.IsSubscribed == true then
+			Analytics.step(player, "RobuxOffer", "Bought", { "SkullClub", "-", "-" }, "SkullClub")
+		end
 	end
 	-- the months paid (looked at even when it's off: a month paid and then cancelled is still owed)
 	local okH, history = pcall(function()
@@ -139,6 +145,7 @@ local function claim(player: Player)
 	c.Waiting = 0
 	d.Doubloons += n
 	player:SetAttribute("Doubloons", d.Doubloons)
+	Analytics.earn(player, n, "SkullClub", "monthly")
 	Data.push(player)
 	publish(player, c)
 	log:info("claimed", { player = player.Name, doubloons = n })
@@ -154,6 +161,16 @@ function Club.init()
 end
 
 function Club.start()
+	-- the subscribe prompt shut without subscribing (for the analytics)
+	pcall(function()
+		MarketplaceService.PromptSubscriptionPurchaseFinished:Connect(
+			function(player: Player, _id: string, tried: boolean)
+				if not tried then
+					Analytics.event(player, "PromptClosed", 1, { "SkullClub" })
+				end
+			end
+		)
+	end)
 	Data.onLoaded(function(player: Player)
 		task.spawn(check, player)
 	end)

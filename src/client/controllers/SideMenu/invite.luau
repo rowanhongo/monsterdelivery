@@ -24,6 +24,7 @@ local Locker = require(script.Parent.Parent.Wardrobe.locker)
 local picture = require(script.Parent.Parent.Wardrobe.picture)
 local Windows = require(script.Parent.Parent.Parent.ui.Windows)
 local MarketplaceService = game:GetService("MarketplaceService")
+local Track = require(script.Parent.Parent.Parent.ui.Track)
 
 local make = G.make
 local player = Players.LocalPlayer
@@ -50,6 +51,7 @@ local function prompt(): boolean
 		C.tours,
 		C.gift
 	)
+	Track.send("invite_prompt")
 	pcall(SocialService.PromptGameInvite, SocialService, player, options)
 	return true
 end
@@ -68,6 +70,13 @@ local function boostArt(f: Frame)
 		ZIndex = 6,
 	})
 end
+
+-- (invites sent, for the game's analytics: services/Analytics/track)
+SocialService.GameInvitePromptClosed:Connect(function(who: Player, sent: { number })
+	if who == player and type(sent) == "table" and #sent > 0 then
+		Track.send("invite_sent", #sent)
+	end
+end)
 
 local function build(): ScreenGui
 	local sg = make("ScreenGui", {
@@ -211,6 +220,7 @@ local function build(): ScreenGui
 	}, panel)
 	own.Activated:Connect(function()
 		UiSound.play(UiSound.CLICK, 1)
+		Track.send("offer_click", "PrivateServer", "invite")
 		pcall(function()
 			MarketplaceService:PromptVIPServerPurchase(player)
 		end)
@@ -332,6 +342,7 @@ function Invite.open()
 	Windows.opened("Invite", function()
 		sg.Enabled = false
 	end)
+	Track.send("offer_seen", "PrivateServer", "invite")
 	local holder = sg:FindFirstChild("Window") :: Frame
 	holder.Position = UDim2.new(0.5, 0, 0.5, 16)
 	TweenService:Create(

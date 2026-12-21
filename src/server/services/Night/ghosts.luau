@@ -27,6 +27,7 @@ local Net = require(ReplicatedStorage.Shared.net)
 local State = require(script.Parent.state)
 local Hands = require(script.Parent.hands)
 local AntiCheat = require(script.Parent.Parent.AntiCheat)
+local Analytics = require(script.Parent.Parent.Analytics) :: any
 
 local Ghosts = {}
 
@@ -407,11 +408,13 @@ local function onBet(player: Player, kind: any, who: any)
 		if State.stage == "travel" or State.stage == "settle" or State.stage == "flicker" then
 			victimBets[me.id] = target.id
 			State.tell(me, "NightEvent", "bet", { kind = "victim", model = target.model })
+			Analytics.event(player, "Predict", 1, { "victim" })
 			crowd()
 		end
 	elseif kind == "murderer" and murdererBets[me.id] == nil then
 		murdererBets[me.id] = target.id
 		State.tell(me, "NightEvent", "bet", { kind = "murderer", model = target.model })
+		Analytics.event(player, "Predict", 1, { "murderer" })
 	end
 end
 

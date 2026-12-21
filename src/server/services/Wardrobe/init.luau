@@ -27,6 +27,7 @@ local Net = require(ReplicatedStorage.Shared.net)
 local Data = require(script.Parent.Data) :: any
 local Stock = require(script.Parent.Shop.stock)
 local Hands = require(script.Parent.Night.hands)
+local Analytics = require(script.Parent.Analytics) :: any
 
 local log = Logger.new("Wardrobe")
 
@@ -153,6 +154,7 @@ local function onWardrobe(player: Player, action: any, kind: any, id: any)
 		if owns(c, kind, id) then
 			return
 		end
+		Analytics.step(player, "Shop", "Buy pressed", { kind, id })
 		-- only what's in this player's stock now (services/Shop/stock): the hour may have turned
 		-- while the shop was open, and a client can ask for anything
 		if not Stock.has(player, kind, id) then
@@ -160,6 +162,7 @@ local function onWardrobe(player: Player, action: any, kind: any, id: any)
 			return
 		end
 		if (d.Doubloons or 0) < item.price then
+			Analytics.event(player, "CantAfford", item.price - (d.Doubloons or 0), { kind, id })
 			Net.fireClient(
 				"WardrobeSaid",
 				player,
@@ -170,6 +173,13 @@ local function onWardrobe(player: Player, action: any, kind: any, id: any)
 		end
 		d.Doubloons -= item.price
 		player:SetAttribute("Doubloons", d.Doubloons)
+		Analytics.step(player, "Shop", "Bought", { kind, id })
+		Analytics.spend(
+			player,
+			item.price,
+			Enum.AnalyticsEconomyTransactionType.Shop.Name,
+			Cosmetics.key(kind, id)
+		)
 		c.Owned[Cosmetics.key(kind, id)] = true
 		log:info(
 			"bought",
@@ -181,6 +191,7 @@ local function onWardrobe(player: Player, action: any, kind: any, id: any)
 		if not owns(c, kind, id) or c[slot] == id then
 			return
 		end
+		Analytics.step(player, "Inventory", "Equipped", { kind, id })
 		c[slot] = id
 	elseif action == "off" then
 		-- (a hat can come off; a weapon goes back to its free skin)

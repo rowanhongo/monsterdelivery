@@ -28,6 +28,7 @@ local MuseumLayout = require(ReplicatedStorage.Shared.config.MuseumLayout)
 local Night = require(script.Parent.Night)
 local AntiCheat = require(script.Parent.AntiCheat)
 local Data = require(script.Parent.Data)
+local Analytics = require(script.Parent.Analytics) :: any
 
 local log = Logger.new("Rounds")
 
@@ -253,6 +254,9 @@ function Rounds.start()
 		end
 		lastAfk[player] = os.clock()
 		player:SetAttribute("Afk", on)
+		if on then
+			Analytics.event(player, "SitOut")
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastAfk[player] = nil
@@ -274,8 +278,12 @@ function Rounds.start()
 	Net.listen("Spectate", spectate)
 	Net.listen("Arrived", function(player: Player)
 		player:SetAttribute("Arrived", true)
+		Analytics.onboard(player, "In the lobby")
 	end)
 	Net.listen("Landed", function(player: Player)
+		if player:GetAttribute("Landed") ~= true then
+			Analytics.onboard(player, "Loaded", { Analytics.loadTime(player) })
+		end
 		player:SetAttribute("Landed", true)
 	end)
 	-- (the guide's lessons: see Rounds.init)

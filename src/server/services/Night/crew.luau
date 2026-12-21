@@ -24,6 +24,7 @@ local Cosmetics = require(ReplicatedStorage.Shared.config.Cosmetics)
 local Boost = require(script.Parent.boost)
 local Data = require(script.Parent.Parent.Data)
 local Wardrobe = require(script.Parent.Parent.Wardrobe)
+local Analytics = require(script.Parent.Parent.Analytics) :: any
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 
 local log = Logger.new("Crew")
@@ -68,6 +69,7 @@ local function prizes(player: Player)
 		elseif m.doubloons then
 			d.Doubloons += m.doubloons
 			player:SetAttribute("Doubloons", d.Doubloons)
+			Analytics.earn(player, m.doubloons, "Invite", "milestone")
 			said = string.format("+%d DOUBLOONS", m.doubloons)
 		elseif m.boost then
 			for _ = 1, m.boost do
@@ -100,6 +102,7 @@ local function grant(player: Player, brought: number)
 		if paid > 0 then
 			d.Doubloons += paid * C.gift
 			player:SetAttribute("Doubloons", d.Doubloons)
+			Analytics.earn(player, paid * C.gift, "Invite", "friend joined")
 		end
 		player:SetAttribute("CrewGift", paid * C.gift) -- (the screen says thanks: controllers/RoundHud)
 	end
@@ -176,8 +179,11 @@ local function loaded(player: Player)
 	end
 	d.Crew.Counted = true
 	grant(player, 0)
+	Analytics.event(player, "JoinedFromInvite")
 	local inviter = Players:GetPlayerByUserId(by)
 	if inviter and Data.get(inviter) then
+		Analytics.step(inviter, "Invite", "Friend joined")
+		Analytics.event(inviter, "FriendJoined")
 		grant(inviter, 1)
 	else
 		task.spawn(owe, by)

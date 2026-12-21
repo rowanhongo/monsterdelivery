@@ -194,6 +194,9 @@ local remotes: { [string]: Kind } = {
 	-- STUDIO ONLY: the test panel (controllers/Night/admin -> services/Night):
 	-- `NightAdmin(action: string, arg: any?)`; refused outside Studio
 	NightAdmin = "Event",
+	-- client -> server `Track(what: string, a: any?, b: any?)`: what the screen saw, for the game's
+	-- analytics (ui/Track -> services/Analytics/track, which checks every message)
+	Track = "Event",
 }
 Definitions.Remotes = remotes
 

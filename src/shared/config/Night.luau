@@ -295,4 +295,12 @@ Night.TestPanel = false
 -- button says SOON and nothing is prompted).
 Night.Boost = { product = 3747770611, robux = 99, times = 5 }
 
+-- 2X DOUBLOONS (the user, 2026-12-21: "premium players get X2 doubloons... and then we also make
+-- a game pass for it"; then "Premium players can get 1.5x... That's too much. So when they stack,
+-- it's only 3x"): the 2X DOUBLOONS pass adds one more lot of the tour's pay and Roblox Premium
+-- half a lot (`premium`), on top of each other and of the Skull Club, the whole never past `most`
+-- times the pay (Club + pass = x3; Premium adds nothing past that). `pass`: the game pass id,
+-- `robux` the price to show till Roblox says this player's own.
+Night.Double = { pass = 2129470545, robux = 999, premium = 0.5, most = 3 }
+
 return Night

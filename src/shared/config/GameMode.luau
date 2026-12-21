@@ -43,6 +43,7 @@ GameMode.services = {
 
 GameMode.controllers = {
 	"Input",
+	"Analytics", -- the device and the frame rate, for the game's analytics (services/Analytics)
 	"Audio",
 	"BoneSounds",
 	"Doors",
