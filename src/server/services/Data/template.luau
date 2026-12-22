@@ -50,6 +50,9 @@ local template: ProfileTypes.ProfileData = {
 	-- the Crew bonus for bringing a friend (services/Night/crew)
 	-- (Claimed: the milestones paid, by their friend count as a string, config/Night.Crew)
 	Crew = { Tours = 0, Counted = false, Brought = 0, Claimed = {} },
+	-- each event's own money, by its id (config/Event.Id): { Canes, Day = the last day its first
+	-- tour's bonus was paid } (services/Shop/event)
+	Events = {},
 	-- the SKULL CLUB subscription (services/Club): the months paid out (by their start, os time as
 	-- a string) and the doubloons waiting to be claimed
 	Club = { Cycles = {}, Waiting = 0 },

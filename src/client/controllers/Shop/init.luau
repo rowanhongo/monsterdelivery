@@ -21,6 +21,10 @@
 --     buys, and it's worn at once ("auto equip it for me, and then tell me"); one press since
 --     2026-12-19. A pack pressed opens Roblox's prompt at once (SOON while its product isn't made). The foot counts down to the new
 --     stock, or says what just happened. Rarer things turn up less often.
+--   * THE EVENT'S OWN SHOP (Shop/event): while it's open (config/Event.open) a big EVENT button stands
+--     on the window's right side; pressed, the event's window takes this one's place, and BACK TO
+--     SHOP is where the button was. (A tab of this window for an hour on 2026-12-22; the user:
+--     "Can't be on the same page because how will it stand out?")
 --   Buying is services/Wardrobe's "buy" (checks the stock and your doubloons).
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -43,6 +47,7 @@ local Club = require(script.Parent.Parent.ui.Club)
 local ClubConfig = require(ReplicatedStorage.Shared.config.Club)
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local Track = require(script.Parent.Parent.ui.Track)
+local EventShop = require(script.event)
 
 local Shop = {}
 
@@ -113,6 +118,7 @@ end
 
 local TODAY = "TODAY"
 local DOUBLOONS = "DOUBLOONS"
+local EVENT = "EVENT" -- (asked of Shop.open: the event's window)
 
 -- THE PACKS' LOOK: each one's heap is its own picture (config/ItemIcons.Piles, by its id), and the
 -- ribbons on the bestsellers
@@ -193,6 +199,9 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		Locker.shut(l)
 	end
 	l.view.Activated:Connect(shut)
+	local event = EventShop.build(gui, l.holder, owned, close, function()
+		redraw()
+	end)
 
 	local function foot()
 		l.foot.Text = news
@@ -591,6 +600,10 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 	end
 
 	redraw = function()
+		event.redraw()
+		if event.showing() then
+			return
+		end
 		l.mark(tab)
 		Locker.clear(l)
 		Locker.shut(l)
@@ -609,7 +622,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		foot()
 	end
 
-	for _, attr in { "Owned", "Doubloons", "DoublePass" } do
+	for _, attr in { "Owned", "Doubloons", "DoublePass", "Canes" } do
 		player:GetAttributeChangedSignal(attr):Connect(function()
 			if gui.Enabled then
 				redraw()
@@ -637,6 +650,10 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		if type(info) ~= "table" then
 			return
 		end
+		if event.showing() then
+			event.said(what, info)
+			return
+		end
 		if what == "short" then
 			say(
 				string.format(
@@ -662,6 +679,10 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 	end)
 	return gui,
 		function(t: string?)
+			-- (nil: only drawn again; anything asked for says which window)
+			if t ~= nil then
+				event.show(t == EVENT)
+			end
 			if t == DOUBLOONS then
 				tab = DOUBLOONS
 			elseif t ~= nil and tab == DOUBLOONS then
@@ -673,6 +694,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		function(day: string, hour: string)
 			clockText.day, clockText.hour = day, hour
 			foot()
+			event.tick(redraw)
 			for which, label in clocks do
 				if label.Parent then
 					label.Text = "NEW IN " .. clockText[which]
@@ -708,6 +730,7 @@ function Shop.start()
 	for _, p in Cosmetics.Packs do
 		Price.fetch(p.product)
 	end
+	EventShop.fetch()
 	Price.onKnown(function()
 		if gui.Enabled then
 			redraw()

@@ -25,6 +25,8 @@ local OFFERS = {
 	MurderBoost = true,
 	DoublePass = true,
 	PrivateServer = true,
+	CanePacks = true,
+	EventItem = true,
 }
 -- the offers whose prompt the client opens itself (the rest are prompted by the server, which
 -- logs them there)

@@ -34,6 +34,7 @@ local TweenService = game:GetService("TweenService")
 
 local Cosmetics = require(ReplicatedStorage.Shared.config.Cosmetics)
 local ItemIcons = require(ReplicatedStorage.Shared.config.ItemIcons)
+local Cane = require(script.Parent.Parent.Parent.ui.Cane)
 local G = require(script.Parent.Parent.Night.gallery)
 local Paper = require(script.Parent.Parent.Night.paper)
 local picture = require(script.Parent.picture)
@@ -841,6 +842,7 @@ export type Card = {
 	colour: Color3, -- its rarity's (its band)
 	word: string?, -- its kind, small, on the left (HAT, KNIFE)
 	price: number?, -- with a doubloon, over the band's right end
+	canes: boolean?, -- its price is in the event's candy canes
 	priceText: string?, -- or words there instead
 	tag: string?, -- a chip top left (OWNED, ON)
 	ribbon: string?, -- a chip top left on a big one (its rarity), in `colour`
@@ -966,7 +968,8 @@ function Locker.card(l: Locker, r: Rect, c: Card): TextButton
 			Text = c.priceText or commas(c.price or 0),
 		})
 		if c.price then
-			G.coin(row, {
+			local money = if c.canes then Cane.icon else G.coin
+			money(row, {
 				LayoutOrder = 2,
 				Size = UDim2.fromOffset(if big then 32 else 24, if big then 32 else 24),
 			})
@@ -1593,7 +1596,8 @@ function Locker.shut(l: Locker)
 end
 
 -- a button's words with a doubloon after the number ("BUY" 300 coin); `words` before it
-function Locker.price(b: G.Button, words: string?, n: number, style: string)
+-- (`canes`: a candy cane instead)
+function Locker.price(b: G.Button, words: string?, n: number, style: string, canes: boolean?)
 	b.set("", style)
 	local row = make("Frame", {
 		Name = "Price",
@@ -1632,7 +1636,8 @@ function Locker.price(b: G.Button, words: string?, n: number, style: string)
 		Text = commas(n),
 		ZIndex = b.button.ZIndex,
 	})
-	G.coin(row, { LayoutOrder = 3, Size = UDim2.fromOffset(34, 34), ZIndex = b.button.ZIndex })
+	local money = if canes then Cane.icon else G.coin
+	money(row, { LayoutOrder = 3, Size = UDim2.fromOffset(34, 34), ZIndex = b.button.ZIndex })
 end
 
 -- nothing to show: a typed line on the page at `y`. Returns the y under it.

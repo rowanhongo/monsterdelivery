@@ -14,7 +14,8 @@
 --   * DOUBLOON PACKS: Robux developer products (config/Cosmetics.Packs). A pack whose product is 0
 --     isn't made yet and is never prompted. ProcessReceipt grants the doubloons once per purchase
 --     (recorded in the profile: Data.recordPurchase), Roblox's documented idempotent pattern.
---   * THE MURDERER BOOST (services/Night/boost) is granted here too: one ProcessReceipt per game.
+--   * THE MURDERER BOOST (services/Night/boost) and the EVENT'S packs and items (Shop/event) are
+--     granted here too: one ProcessReceipt per game.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -29,6 +30,7 @@ local Boost = require(script.Parent.Night.boost) :: any
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local Stock = require(script.stock)
 local Pass = require(script.pass)
+local EventShop = require(script.event)
 local Analytics = require(script.Parent.Analytics) :: any
 
 local log = Logger.new("Shop")
@@ -80,7 +82,7 @@ local function goodsOf(product: number): (string?, ((any) -> ())?, ((any) -> ())
 	if product ~= 0 and product == NightConfig.Boost.product then
 		return "MurdererBoost", Boost.give, Boost.takeBack
 	end
-	return nil, nil, nil
+	return EventShop.goodsOf(product)
 end
 
 local function onReceipt(info: any): Enum.ProductPurchaseDecision
@@ -107,9 +109,10 @@ local function onReceipt(info: any): Enum.ProductPurchaseDecision
 	end
 	player:SetAttribute("Doubloons", d.Doubloons)
 	Boost.show(player)
+	local eventOffer = EventShop.granted(player, info.ProductId)
 	Data.push(player)
 	log:info("bought", { player = player.Name, product = name })
-	local offer = if name == "MurdererBoost" then "MurderBoost" else "Packs"
+	local offer = eventOffer or (if name == "MurdererBoost" then "MurderBoost" else "Packs")
 	Analytics.step(player, "RobuxOffer", "Bought", { offer, name, "-" }, offer)
 	local bought = packOf(info.ProductId)
 	if bought then
@@ -147,6 +150,7 @@ function Shop.init()
 			end
 		end
 	end)
+	EventShop.init()
 	MarketplaceService.ProcessReceipt = onReceipt
 	-- a Robux prompt shut without buying (for the analytics: why they don't buy)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(
@@ -154,12 +158,11 @@ function Shop.init()
 			local player = Players:GetPlayerByUserId(userId)
 			local name = goodsOf(product)
 			if player and name and not bought then
-				Analytics.event(
-					player,
-					"PromptClosed",
-					1,
-					{ if name == "MurdererBoost" then "MurderBoost" else "Packs", name }
-				)
+				Analytics.event(player, "PromptClosed", 1, {
+					EventShop.offerOf(product)
+						or (if name == "MurdererBoost" then "MurderBoost" else "Packs"),
+					name,
+				})
 			end
 		end
 	)

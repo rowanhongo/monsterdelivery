@@ -2509,8 +2509,7 @@ controllers/EventDisplay (replaces the Studio-only EventPreview row at the gate)
   (radius 9.5, 8.5 up, a 70 s lap), Krampus and El Silbón taking turns. Each bobs and turns to your
   camera; the hats tip toward you. If you join after the start, they're already there.
 - In Studio, workspace attribute `EventLive` (true/false) overrides the clock to try both states.
-- Not built yet: walking up and pressing VIEW to open the event shop on an item, because there is
-  no event shop yet.
+- At the tree, a prompt opens the event shop (see "The event shop and Candy Canes", 2026-12-23).
 
 ## Filler names on the leaderboards (2026-12-22)
 
@@ -2538,3 +2537,65 @@ and jumping throughout. No put-backs, no errors.
 controllers/ThirdPerson `clear()`: no cast when the camera is over 1,000 studs from the head. Right
 after a teleport (lobby to yacht is 6,000 studs) it threw "shapecast distance" every frame, because
 Roblox refuses casts past 1,024.
+
+## The event shop and Candy Canes (2026-12-23)
+
+The user: "build out the candy canes and stuff, but don't make them available obviously until the
+event start... do the code side. We'll do the actual candies and stuff later." Every number is in
+config/Event; everything asks `Event.phase()`, by the server's clock:
+
+| phase | when (UTC) | earn | spend canes | Robux |
+|---|---|---|---|---|
+| before | until 26 Dec 18:00 | no | no | no |
+| on | until 4 Jan 18:00 | yes | yes | yes |
+| spend | 3 days more | no | yes | no |
+| over | after | no | no | no |
+
+What you bought stays yours, and leftover canes stay in the profile (`Events.Krampus2026`).
+In Studio, workspace attribute `EventLive` = true / false / "spend" / "over" tries each. The player
+attribute `DevCanes` = N (on the server) grants canes while it's on.
+
+- **Earning:** 8 a tour, 6 more on the winning side, 3 floating in each room, 100 for the first tour
+  finished each day. About 313 an hour (`python tools/cane_sim.py`): knife 15,000 = 48 h, revolver
+  7,500 = 24 h, hat 2,000 = 6.4 h, less with the daily 100. Skull Club, the 2x pass, Premium and the
+  Crew bonus don't multiply canes. The result card shows them
+  beside the doubloons.
+- **Doubloons** are untouched: canes are separate money, never exchanged either way.
+- **The window** (controllers/Shop/event): it was a tab of the shop for an hour; the user: "Event
+  should not look like that. Maybe when you open shop, on the side there's a button for switch to
+  event... Can't be on the same page because how will it stand out?" Now a big EVENT button on the
+  shop's right side swaps to a window of its own: night and snow, Krampus's half red, El Silbon's
+  blue, the packs along the bottom, BACK TO SHOP where the button was.
+- **Robux** (services/Shop/event, through services/Shop's one ProcessReceipt): packs 700/49, 1,500/99,
+  3,300/199, 9,000/499, 20,000/999; items 799 knife, 449 revolver, 129 hat. All `product = 0`:
+  players don't see them until the ids are in; Studio shows SOON. Someone who buys an item for Robux
+  that they own by then gets its canes instead.
+
+**To do before 26 Dec 18:00 UTC:** the cane's picture (`Event.CaneIcon`) and model (a Model
+"CandyCane" in ReplicatedStorage), until then a drawn cane stands in; the six items' photographs
+(config/ItemIcons), until then their kind's icon stands in; the 11 developer products' ids.
+
+**The result card fits short screens** (controllers/Night/hud): on a phone-height screen its foot, the
+doubloons total, ran off the bottom. It now shrinks to the room under the banner.
+
+## The result card, after MM2's (2026-12-23)
+
+The user, of the typed receipt: "it's now too many words. So it's not easy to read. Maybe it should be
+bigger." Of one big number on a bare slip: "That one is too simple... Check [references]." The
+reference is Murder Mystery 2's Round Ending Screen
+(https://murder-mystery-2.fandom.com/wiki/Round_Ending_Screen): pictures of who did it and with what,
+one big total, two or three short rows. controllers/Night/result, in our paper look:
+
+- left, the murderer's skull in their colour (CAUGHT and a red cross if they were) and their knife;
+- right, the total on a dark plate, counting up, with the event's canes beside it when it's on;
+- under it at most four rows of a word or two, biggest first, the rest added up as OTHER; a lone row
+  on a loss gets WINNERS GOT +N under it; first tour of the day's canes and (once a visit) what Skull
+  Club gets take the last row. Fewer rows are bigger.
+- 5 seconds (was 4). MURDERED! and SHOT! each say one short line now.
+- A murderer whose time ran out was told YOU WERE CAUGHT; it now says YOU RAN OUT OF TIME.
+
+## The first thing a new player saw was black (2026-12-23)
+
+The lobby's event board stands 10.6 studs behind the spawn, where the camera starts, and Roblox's
+camera only stops at solid parts: it ended up inside the board. The board's back and its plaque's
+back are solid now (controllers/EventBoard), so the camera stops in front.

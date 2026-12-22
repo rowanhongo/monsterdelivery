@@ -267,12 +267,17 @@ local function build()
 	end
 
 	-- the poster: a wooden back, a frame and a gilt bead round it, the picture on the sheet
+	-- (SOLID, this and the plaque's back: they're where the camera sits behind someone just spawned,
+	-- and Roblox's camera only stops at solid parts. Until 2026-12-23 it ended up inside the board
+	-- and the first thing a new player saw was black)
 	part({
 		Name = "Back",
 		Size = Vector3.new(backW, H + 1.6, 0.3),
 		CFrame = cf * CFrame.new(0, mid, 0.25),
 		Material = Enum.Material.Wood,
 		Color = WOOD,
+		CanCollide = true,
+		CanQuery = true,
 	}, m)
 	-- on the gate: iron bolts where the back sits on each pier
 	if onGate then
@@ -353,6 +358,8 @@ local function build()
 		CFrame = cf * CFrame.new(0, plaqueMid, 0.2),
 		Material = Enum.Material.Wood,
 		Color = WOOD,
+		CanCollide = true,
+		CanQuery = true,
 	}, m)
 	local plaque = part({
 		Name = "Plaque",

@@ -230,6 +230,25 @@ function Wardrobe.give(player: Player, kind: string, id: string): boolean
 	return true
 end
 
+-- put on something they own already, said with `done` as a buy (an event item bought for Robux:
+-- services/Shop)
+function Wardrobe.bought(player: Player, kind: string, id: string)
+	local c = cosmetics(player)
+	if c == nil then
+		return
+	end
+	if owns(c, kind, id) then
+		for _, k in Cosmetics.Kinds do
+			if k.kind == kind then
+				c[k.slot] = id
+			end
+		end
+		Net.fireClient("WardrobeSaid", player, "done", { action = "buy", kind = kind, id = id })
+	end
+	publish(player)
+	dress(player)
+end
+
 -- does `player` have it (bought, won, or a kind's free one)
 -- a hat on any skeleton (the bots: services/Night/bots); "" takes it off
 function Wardrobe.wearHat(character: Model, id: string)

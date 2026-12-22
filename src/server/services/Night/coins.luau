@@ -11,10 +11,13 @@
 --   * Walk into one and it is yours: the screen says so (NightCoin), the server checks you are
 --     near enough and it is still there, and pays ONE doubloon. No bag, no cap.
 --   * A new room clears the last one's.
+--   * WHILE THE EVENT IS ON (config/Event) a few CANDY CANES float among them, the same way: each
+--     guest's own, one is one (Shop/event keeps the count).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.config.Night)
+local Event = require(ReplicatedStorage.Shared.config.Event)
 local Net = require(ReplicatedStorage.Shared.net)
 
 local State = require(script.Parent.state)
@@ -26,6 +29,7 @@ type Participant = State.Participant
 
 -- each player's coins in this room: index -> where (nil once taken)
 local dealt: { [Player]: { [number]: Vector3 } } = {}
+local canes: { [Player]: { [number]: boolean } } = {} -- which of them are candy canes
 local payTo: ((Player, number, string) -> ())? = nil
 local rng = Random.new()
 
@@ -33,6 +37,8 @@ local rng = Random.new()
 function Coins.deal(spots: { Vector3 })
 	Coins.clear()
 	local C = Config.Coins
+	local sweets = if Event.phase() == "on" then Event.Canes.perRoom else 0
+	local want = C.perRoom + sweets
 	for _, p in State.living() do
 		local pl = p.player
 		if pl then
@@ -45,7 +51,7 @@ function Coins.deal(spots: { Vector3 })
 			if #pool > 0 then
 				table.insert(picks, table.remove(pool, rng:NextInteger(1, #pool)) :: Vector3)
 			end
-			while #picks < C.perRoom and #pool > 0 do
+			while #picks < want and #pool > 0 do
 				local scored = {}
 				for i, at in pool do
 					local near = math.huge
@@ -70,7 +76,20 @@ function Coins.deal(spots: { Vector3 })
 				list[k] = at
 			end
 			dealt[pl] = mine
-			Net.fireClient("NightEvent", pl, "coins", { list = list })
+			-- (any of the spots, not the last ones picked: those are the most crowded)
+			local isCane: { [number]: boolean } = {}
+			local which = {}
+			local order = {}
+			for k in list do
+				table.insert(order, k)
+			end
+			rng:Shuffle(order)
+			for i = 1, math.min(sweets, #order) do
+				isCane[order[i]] = true
+				table.insert(which, order[i])
+			end
+			canes[pl] = isCane
+			Net.fireClient("NightEvent", pl, "coins", { list = list, canes = which })
 		end
 	end
 end
@@ -83,6 +102,7 @@ function Coins.clear()
 		end
 	end
 	table.clear(dealt)
+	table.clear(canes)
 end
 
 -- someone out of the tour loses their coins
@@ -90,6 +110,7 @@ function Coins.drop(p: Participant)
 	local pl = p.player
 	if pl and dealt[pl] then
 		dealt[pl] = nil
+		canes[pl] = nil
 		Net.fireClient("NightEvent", pl, "coins", { list = {} })
 	end
 end
@@ -115,7 +136,7 @@ local function onCoin(player: Player, index: any)
 	end
 	(mine :: any)[index] = nil
 	if payTo then
-		payTo(player, 1, "coin")
+		payTo(player, 1, if canes[player] and canes[player][index] then "cane" else "coin")
 	end
 end
 

@@ -12,7 +12,12 @@
 -- start, end and first thumbnail. Nothing here needs changing per event. Until a public event
 -- exists it shows `Title` and counts down to `Fallback`; with neither it isn't built.
 
+local RunService = game:GetService("RunService")
+
 local Event = {}
+
+-- its own name in every profile (Events.<Id>: its canes), so the next event starts from nothing
+Event.Id = "Krampus2026"
 
 -- shown until the Creator Hub event exists (and in Studio)
 Event.Title = "EL SILBÓN & KRAMPUS"
@@ -24,6 +29,54 @@ Event.Subtitle = "EVENT COMING SOON"
 -- without a real event
 Event.Fallback =
 	{ year = 2026, month = 12, day = 26, hour = 18 } :: { year: number, month: number, day: number, hour: number }?
+
+-- when it ends, in UTC (the Creator Hub event's own end), and how many days more the canes already
+-- earned can be spent (nothing is earned or sold for Robux in them)
+Event.Ends = { year = 2027, month = 1, day = 4, hour = 18 }
+Event.SpendDays = 3
+
+-- CANDY CANES, the event's money (the user, 2026-12-22: ground out on tours, bought in packs, or
+-- skipped by buying an item for Robux). A knife is about 50 hours of tours, a revolver 25, a hat 7
+-- (the user's numbers): about 300 canes an hour, worked out by tools/cane_sim.py from the tour's
+-- stage times (about 3.3 minutes a tour, the lobby in it). Never multiplied: the Skull Club, the
+-- 2x pass and Premium say doubloons.
+Event.Canes = {
+	played = 8, -- everyone who took part, ghosts too
+	won = 6, -- and on the winning side
+	perRoom = 3, -- floating in each room among the doubloons, each guest their own; one is one
+	daily = 100, -- your first tour finished each day (UTC)
+}
+
+-- WHAT IT SELLS (config/Cosmetics' `event` items): a side's knife, revolver, hat. `product`: a developer product for buying it
+-- outright, 0 till it's made in Creator Hub (never prompted; the button isn't there)
+export type Sold = { kind: string, id: string, canes: number, robux: number, product: number }
+-- its two sides, each with half the event's window: three of the items below each, in order
+Event.Sides = {
+	{ name = "KRAMPUS", colour = "#D8301C" },
+	{ name = "EL SILBÓN", colour = "#1D7FC4" },
+}
+Event.Items = {
+	{ kind = "Knife", id = "Krampus", canes = 15000, robux = 799, product = 0 },
+	{ kind = "Revolver", id = "Krampus", canes = 7500, robux = 449, product = 0 },
+	{ kind = "Hats", id = "Krampus", canes = 2000, robux = 129, product = 0 },
+	{ kind = "Knife", id = "Silbon", canes = 15000, robux = 799, product = 0 },
+	{ kind = "Revolver", id = "Silbon", canes = 7500, robux = 449, product = 0 },
+	{ kind = "Hats", id = "Sombrero", canes = 2000, robux = 129, product = 0 },
+} :: { Sold }
+
+-- CANE PACKS for Robux: the bigger, the more a Robux buys (14 up to 20). `product` as above
+export type Pack = { id: string, name: string, canes: number, robux: number, product: number }
+Event.Packs = {
+	{ id = "CaneHandful", name = "HANDFUL", canes = 700, robux = 49, product = 0 },
+	{ id = "CaneStocking", name = "STOCKING", canes = 1500, robux = 99, product = 0 },
+	{ id = "CaneBasket", name = "BASKET", canes = 3300, robux = 199, product = 0 },
+	{ id = "CaneSack", name = "SACK", canes = 9000, robux = 499, product = 0 },
+	{ id = "CaneSleigh", name = "SLEIGH", canes = 20000, robux = 999, product = 0 },
+} :: { Pack }
+
+-- the cane's picture (an image id): 0 = the drawn sweet that stands in for it (ui/Cane). Its model:
+-- a Model "CandyCane" in ReplicatedStorage; without one, controllers/Night/coins builds a plain one
+Event.CaneIcon = 0
 
 -- a picture for the board instead of the event's own thumbnail (an image id; 0 = the thumbnail)
 Event.Art = 0
@@ -44,16 +97,55 @@ Event.Board = {
 	span = 19.4, -- the frame's back, wide enough to sit on both piers (their inner faces 18 apart)
 }
 
+-- WHERE THE EVENT IS: "before" it starts; "on"; "spend" (over, but its shop is open for the canes
+-- people have: Event.SpendDays); "over". By the server's clock on every screen, never the
+-- player's own. In Studio the workspace attribute "EventLive" overrides it: true / false, or one
+-- of these four words.
+export type Phase = "before" | "on" | "spend" | "over"
+local PHASES: { [string]: Phase } = { before = "before", on = "on", spend = "spend", over = "over" }
+
+local function at(t: { year: number, month: number, day: number, hour: number }): number
+	return os.time({ year = t.year, month = t.month, day = t.day, hour = t.hour, min = 0, sec = 0 })
+end
+
+function Event.phase(now: number?): Phase
+	if now == nil and RunService:IsStudio() then
+		local o = workspace:GetAttribute("EventLive")
+		if type(o) == "boolean" then
+			return if o then "on" else "before"
+		elseif type(o) == "string" and PHASES[o] then
+			return PHASES[o]
+		end
+	end
+	local start = Event.Fallback
+	local t = now or workspace:GetServerTimeNow()
+	if start == nil or t < at(start) then
+		return "before"
+	elseif t < at(Event.Ends) then
+		return "on"
+	elseif t < at(Event.Ends) + Event.SpendDays * 86400 then
+		return "spend"
+	end
+	return "over"
+end
+
+-- its shop is open
+function Event.open(): boolean
+	local p = Event.phase()
+	return p == "on" or p == "spend"
+end
+
+-- when what's on now ends (the event, then its shop), in unix seconds
+function Event.closes(): number
+	return at(Event.Ends) + (if Event.phase() == "spend" then Event.SpendDays * 86400 else 0)
+end
+
 -- the event's start, in UTC, for the game itself (the board reads Roblox's own): until then its
 -- items (config/Cosmetics `event`) don't exist in the game, so nobody can have or wear one early
 -- (the user, 2026-12-22: "the item shouldn't appear in the cosmetics list until the event has started")
+-- (true for good after: what you got in it stays yours to wear)
 function Event.live(now: number?): boolean
-	local f = Event.Fallback
-	if f == nil then
-		return false
-	end
-	return (now or os.time())
-		>= os.time({ year = f.year, month = f.month, day = f.day, hour = f.hour, min = 0, sec = 0 })
+	return Event.phase(now) ~= "before"
 end
 
 -- how often the board asks Roblox again (seconds)

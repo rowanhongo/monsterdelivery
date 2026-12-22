@@ -60,6 +60,7 @@ local AntiCheat = require(script.Parent.AntiCheat)
 local Records = require(script.Parent.Records) :: any
 local Bodies = require(script.Parent.Bodies) :: any
 local Analytics = require(script.Parent.Analytics) :: any
+local EventShop = require(script.Parent.Shop.event)
 
 local log = Logger.new("Night")
 
@@ -693,9 +694,15 @@ end
 
 -- the doubloons each player picked up on this tour (the result's overview), cleared at its end
 local picked: { [Player]: number } = {}
+local pickedCanes: { [Player]: number } = {} -- and the event's candy canes (Shop/event)
 
 local function pay(player: Player?, amount: number, why: string)
 	if player == nil or amount <= 0 then
+		return
+	end
+	if why == "cane" then
+		pickedCanes[player] = (pickedCanes[player] or 0) + amount
+		EventShop.add(player, amount)
 		return
 	end
 	if why == "coin" then
@@ -740,9 +747,9 @@ local function finish(winner: string, reason: string)
 	-- doubloons for everyone in it
 	local P = Config.Pay
 	local earned: { [string]: number } = {}
-	-- (and each one's OVERVIEW, line by line, for their result card: the user's Doors-style
-	-- end screen, tried 2026-12-07, "only the ones we need... in our style")
+	-- (and where it came from, for the rows of their result card: Night/result; a word or two each)
 	local overview: { [string]: { { any } } } = {}
+	local canes: { [string]: EventShop.Paid } = {} -- the event's candy canes, on the card too
 	for _, p in State.participants do
 		local lines = {}
 		local function line(what: string, n: number)
@@ -751,39 +758,37 @@ local function finish(winner: string, reason: string)
 			end
 		end
 		if p.player and (picked[p.player] or 0) > 0 then
-			line("Doubloons picked up", picked[p.player] :: number)
+			line("Found", picked[p.player] :: number)
 		end
 		local n = if p.spectator then 0 else P.played
-		line("On the tour", n)
+		line("Played", n)
 		if p.spectator then
 			n = 0 -- (only their bets, below)
 		elseif p.role == "Murderer" and winner == "Murderer" then
 			n += P.murdererWins
-			line("The murderer wins", P.murdererWins)
+			line("Win", P.murdererWins)
 		elseif p.role == "Innocent" and winner == "Innocents" then
 			n += P.innocentsWin
-			line("The guests win", P.innocentsWin)
+			line("Win", P.innocentsWin)
 		end
 		if p == survivor then
 			n += P.survivor
-			line("Last guest standing", P.survivor)
+			line("Last guest", P.survivor)
 		end
 		local calls = Ghosts.rightVictims[p.id] or 0
 		n += calls * P.betVictim
 		line(
-			if calls == 1
-				then "Called the next victim"
-				else string.format("Called %d victims", calls),
+			if calls == 1 then "Right guess" else string.format("%d right guesses", calls),
 			calls * P.betVictim
 		)
 		if Ghosts.namedMurderer(p.id) then
 			n += P.betMurderer
-			line("Named the murderer", P.betMurderer)
+			line("Caught them", P.betMurderer)
 		end
 		-- the Crew bonus (Night/crew): a friend brought, the tour's pay doubled
 		local boost = Crew.boost(p.player, "doubloons")
 		if boost > 1 and n > 0 and not p.spectator then
-			line(string.format("Crew bonus x%d", boost), n * (boost - 1))
+			line(string.format("Crew x%d", boost), n * (boost - 1))
 			n *= boost
 		end
 		-- THE DOUBLERS (config/Night.Double), each one more lot of the tour's pay ON TOP of the
@@ -796,7 +801,7 @@ local function finish(winner: string, reason: string)
 				n += base * (ClubConfig.pay - 1)
 			end
 			if p.player:GetAttribute("DoublePass") == true then
-				line("2X Doubloons pass", base)
+				line("2x pass", base)
 				n += base
 			end
 			if p.player.MembershipType == Enum.MembershipType.Premium then
@@ -838,6 +843,7 @@ local function finish(winner: string, reason: string)
 				Analytics.onboard(pl, name, { how, as })
 			end
 			Analytics.tourDone(pl)
+			canes[p.id] = EventShop.tour(pl, won, pickedCanes[pl] or 0)
 			Analytics.earn(
 				pl,
 				picked[pl] or 0,
@@ -920,6 +926,13 @@ local function finish(winner: string, reason: string)
 			end
 		end
 	end
+	-- (the knife they did it with, for everyone's result card)
+	local knife: any = nil
+	if k and k.player then
+		knife = k.player:GetAttribute("Knife")
+	elseif k and k.model then
+		knife = k.model:GetAttribute("BotKnife")
+	end
 	for _, p in State.participants do
 		State.tell(p, "NightEvent", "result", {
 			credits = credits,
@@ -928,6 +941,7 @@ local function finish(winner: string, reason: string)
 			reason = reason,
 			murderer = k and k.name or "",
 			murdererColour = k and k.colour or "",
+			knife = knife,
 			survivor = survivor and survivor.name or nil,
 			youSurvived = p == survivor,
 			you = p.role,
@@ -936,9 +950,11 @@ local function finish(winner: string, reason: string)
 			-- (all this tour paid you: the pickups too)
 			doubloons = (earned[p.id] or 0) + (if p.player then picked[p.player] or 0 else 0),
 			lines = overview[p.id],
+			canes = canes[p.id], -- (nil when there's no event on)
 		})
 	end
 	table.clear(picked)
+	table.clear(pickedCanes)
 	log:info("tour over", { winner = winner, reason = reason })
 end
 

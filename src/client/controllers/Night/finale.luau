@@ -300,7 +300,9 @@ function Finale.start()
 		stripText.TextColor3 = if murdererWon then Paper.WHITE else Paper.INK
 		stripText.Text = if murdererWon
 			then string.format("%s GOT AWAY WITH IT", string.upper(data.murderer or "THE MURDERER"))
-			elseif data.you == "Murderer" then "YOU WERE CAUGHT"
+			elseif data.you == "Murderer" then (if data.caught
+				then "YOU WERE CAUGHT"
+				else "YOU RAN OUT OF TIME")
 			elseif data.caught then "THE MURDERER WAS CAUGHT"
 			else "THE GUESTS SURVIVED THE TOUR"
 		gui.Enabled = true

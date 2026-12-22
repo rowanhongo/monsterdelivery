@@ -10,6 +10,9 @@
 -- own time. Walk into one: it pops up
 -- and away with the coin chime, the server pays one doubloon. Only while you're on the tour and
 -- alive (a ghost has no pockets).
+-- WHILE THE EVENT IS ON some of them are CANDY CANES (`data.canes`: which): the same bob and pop,
+-- drawn by the user's model (a Model "CandyCane" in ReplicatedStorage) or, till there is one, the
+-- drawn cane (ui/Cane) facing you.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +22,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local Net = require(ReplicatedStorage.Shared.net)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
+local Cane = require(script.Parent.Parent.Parent.ui.Cane)
 local S = require(script.Parent.state)
 
 local Coins = {}
@@ -46,6 +50,7 @@ type Coin = {
 	at: Vector3,
 	phase: number,
 	taken: boolean,
+	cane: Model?, -- a candy cane's own model, carried by its (unseen) part
 }
 
 -- how bright a coin's shine is at `t`: a short flash about every 3 s
@@ -125,6 +130,38 @@ function Coins.start()
 		return p, mesh, wink
 	end
 
+	-- a candy cane in place of the doubloon: the same part, unseen, carrying it
+	local function sweeten(p: BasePart, mesh: SpecialMesh): Model?
+		mesh.TextureId = ""
+		mesh.MeshId = ""
+		p.Transparency = 1
+		local glow = p:FindFirstChildOfClass("PointLight")
+		if glow then
+			glow.Color = Color3.fromHex("#FFB9B0")
+		end
+		local template = ReplicatedStorage:FindFirstChild("CandyCane")
+		if template and template:IsA("Model") then
+			local m = template:Clone()
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+				end
+			end
+			m:PivotTo(p.CFrame)
+			m.Parent = p
+			return m
+		end
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "Cane"
+		bb.Size = UDim2.fromScale(2.6, 2.6)
+		bb.LightInfluence = 0
+		bb.MaxDistance = 90
+		bb.Adornee = p
+		Cane.icon(bb, { Size = UDim2.fromScale(1, 1) })
+		bb.Parent = p
+		return nil
+	end
+
 	local function take(k: number, c: Coin)
 		c.taken = true
 		Net.fire("NightCoin", k)
@@ -140,6 +177,13 @@ function Coins.start()
 			:Play()
 		TweenService:Create(c.mesh, TweenInfo.new(0.3), { Scale = Vector3.one * SIZE * 0.2 }):Play()
 		c.star.Scale = 0
+		if c.cane then
+			c.cane:Destroy()
+		end
+		local flat = p:FindFirstChild("Cane") :: BillboardGui?
+		if flat then
+			TweenService:Create(flat, TweenInfo.new(0.3), { Size = UDim2.fromScale(0, 0) }):Play()
+		end
 		task.delay(0.35, function()
 			p:Destroy()
 		end)
@@ -150,6 +194,7 @@ function Coins.start()
 			clear()
 		elseif what == "event" and kind == "coins" and type(data) == "table" then
 			clear()
+			local canes = if type(data.canes) == "table" then data.canes else {}
 			if type(data.list) == "table" then
 				for k, at in data.list do
 					if typeof(at) == "Vector3" then
@@ -161,6 +206,7 @@ function Coins.start()
 							at = at,
 							phase = k * 1.7,
 							taken = false,
+							cane = if table.find(canes, k) then sweeten(part, mesh) else nil,
 						}
 					end
 				end
@@ -183,6 +229,12 @@ function Coins.start()
 				c.part.CFrame = CFrame.new(c.at + Vector3.new(0, y, 0))
 					* CFrame.Angles(0, t * SPIN + c.phase, 0)
 					* CFrame.Angles(math.pi / 2, 0, 0)
+				if c.cane then
+					c.cane:PivotTo(
+						CFrame.new(c.at + Vector3.new(0, y, 0))
+							* CFrame.Angles(0, t * SPIN + c.phase, 0)
+					)
+				end
 				-- its shine: brighter for a moment (the texture lit past white), the star out
 				local s = shine(t, c.phase)
 				c.mesh.VertexColor = Vector3.one * (COIN_GLOW + SHINE * s)

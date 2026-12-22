@@ -16,8 +16,9 @@
 --     head height and below the leaves (inside the lamp posts, clear of the conga ring), Krampus and
 --     El Silbon taking turns. Joining after the start, they're simply there.
 --   Every item bobs and turns to show its side to your camera; the hats tip their tops toward you.
---   In Studio, workspace attribute "EventLive" (true/false) overrides the clock, to try both states.
---   Still to come: walking up and pressing VIEW opens the event shop on that item (no shop yet).
+--     At the tree, EVENT SHOP (a prompt) opens the event's shop. All of it goes when the
+--     event's shop shuts (config/Event.open).
+--   In Studio, workspace attribute "EventLive" overrides the clock (config/Event.phase).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -27,6 +28,7 @@ local CosmeticModels = require(ReplicatedStorage.Shared.util.CosmeticModels)
 local Event = require(ReplicatedStorage.Shared.config.Event)
 local Layout = require(ReplicatedStorage.Shared.config.LobbyLayout)
 local Weapons = require(ReplicatedStorage.Shared.util.Weapons)
+local Shop = require(script.Parent.Shop)
 
 local EventDisplay = {}
 
@@ -81,16 +83,6 @@ type Slot = {
 	flip: number?, -- when this one's flip began
 	flipped: boolean,
 }
-
-local function live(): boolean
-	if RunService:IsStudio() then
-		local o = workspace:GetAttribute("EventLive")
-		if type(o) == "boolean" then
-			return o
-		end
-	end
-	return Event.live()
-end
 
 local function make(spec: any, s: number): Model?
 	if spec.kind == "hat" then
@@ -364,21 +356,54 @@ function EventDisplay.start()
 		end
 	end
 
-	local wasLive = live()
-	if wasLive then
+	-- the way in to the event's shop, at the tree
+	local post = Instance.new("Part")
+	post.Name = "EventShop"
+	post.Anchored, post.CanCollide, post.CanQuery, post.CanTouch = true, false, false, false
+	post.Size = Vector3.one
+	post.Transparency = 1
+	post.Position = Layout.Centre + Vector3.new(TREE[1], 3.5, -TREE[2])
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Open"
+	prompt.ObjectText = "Event Shop"
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Enabled = false
+	prompt.Triggered:Connect(function()
+		Shop.open("EVENT")
+	end)
+	prompt.Parent = post
+	post.Parent = folder
+
+	local wasLive = Event.live()
+	if Event.open() then
 		buildRing(false)
-	else
+	elseif not wasLive then
 		buildTeaser()
 	end
+	prompt.Enabled = Event.open()
 
 	local started = os.clock()
 	local lastCheck = 0
 	RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
 		-- the start, seen happen
-		if not wasLive and now - lastCheck > 0.5 then
+		if now - lastCheck > 0.5 then
 			lastCheck = now
-			if live() then
+			local open = Event.open()
+			prompt.Enabled = open
+			-- (its shop shut: the ring goes)
+			if wasLive and not open and #slots > 0 then
+				for _, slot in slots do
+					for _, sh in { slot.real or false, slot.shadow or false } do
+						if sh then
+							sh.model:Destroy()
+						end
+					end
+				end
+				table.clear(slots)
+			end
+			if not wasLive and open then
 				wasLive = true
 				local spec = ITEMS[tIndex]
 				burst(gateAt, spec and spec.side == "red", folder, 1.4)

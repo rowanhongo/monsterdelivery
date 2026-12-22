@@ -9,6 +9,7 @@
 --
 -- Commands are SERVER attributes, set from Studio's command bar or an MCP server script:
 --   player:SetAttribute("DevTips", 50000)   grant that many Tips (then the attribute clears)
+--   player:SetAttribute("DevCanes", 20000)  the same, the event's candy canes
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,7 +27,15 @@ function Dev.init()
 		return
 	end
 	local Session = require(script.Parent.services.Session) :: any
+	local EventShop = require(script.Parent.services.Shop.event) :: any
 	local function watch(player: Player)
+		player:GetAttributeChangedSignal("DevCanes"):Connect(function()
+			local n = player:GetAttribute("DevCanes")
+			if type(n) == "number" then
+				player:SetAttribute("DevCanes", nil)
+				EventShop.add(player, n)
+			end
+		end)
 		player:GetAttributeChangedSignal("DevTips"):Connect(function()
 			local n = player:GetAttribute("DevTips")
 			if type(n) == "number" then

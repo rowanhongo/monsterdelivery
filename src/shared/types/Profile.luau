@@ -47,6 +47,8 @@ export type ProfileData = {
 	-- the Crew bonus (config/Night.Crew, services/Night/crew): tours left at x2, whether this
 	-- player's own referred join was counted, how many friends they've brought
 	Crew: { Tours: number, Counted: boolean, Brought: number, Claimed: { [string]: boolean } },
+	-- each event's own money, by config/Event.Id (services/Shop/event)
+	Events: { [string]: { Canes: number, Day: number } },
 	KillerPity: number, -- rounds since you were last the killer: your weight in the draw is 1 + this
 	KillerBoosts: number, -- murderer boosts held: x5 your draw until you're the murderer (services/Night/boost)
 	WasKiller: boolean, -- the killer last round: never twice in a row

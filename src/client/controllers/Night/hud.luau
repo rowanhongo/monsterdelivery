@@ -35,19 +35,18 @@ local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local Paper = require(script.Parent.paper)
-local Gal = require(script.Parent.gallery)
 local S = require(script.Parent.state)
 local Finale = require(script.Parent.finale)
+local Result = require(script.Parent.result)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
-local ClubConfig = require(ReplicatedStorage.Shared.config.Club)
-local UiClub = require(script.Parent.Parent.Parent.ui.Club)
 
 local Hud = {}
 
 local player = Players.LocalPlayer
 local INK = Paper.INK
 local RED = Paper.BLOOD
-local RESULT_SECONDS = 4 -- the result card (8 until 2026-12-07: "far too long")
+local RESULT_SECONDS = 5 -- the result card (8 until 2026-12-07: "far too long")
+local CARD_W = 440 -- the big card (px at scale 1; the result is wider, Night/result)
 local GREEN = Color3.fromHex("#2F7D46") -- a win, on paper
 
 -- the bar's cards (px at scale 1)
@@ -419,14 +418,13 @@ function Hud.start()
 	--   * the title in RANSOM LETTERS (YOU WIN! / YOU LOSE / TOUR OVER / MURDERED! / SHOT!), red and
 	--     black ones for a loss, standing on their own over the world;
 	--   * under it a TYPED SLIP torn off a roll: cream paper, a coloured tab on its top edge saying who
-	--     you were (green for a win, red for a loss), a line in the typewriter's face, and on the
-	--     result a receipt of what you earned, line by line, its total in a big +N with a doubloon,
-	--     and a jagged torn foot. Never tilted.
+	--     you are (a ghost, a watcher), a short line, or on the result Night/result's
+	--     pictures and pay, and a jagged torn foot. Never tilted.
 	local card = make("Frame", {
 		Name = "Card",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0.3),
-		Size = UDim2.fromOffset(440, 0),
+		Size = UDim2.fromOffset(CARD_W, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Visible = false,
@@ -438,6 +436,7 @@ function Hud.start()
 	}, card)
 	-- (its size on this screen and its pop share one UIScale)
 	local cardScale = make("UIScale", { Scale = S.scale() }, card)
+	local cardPop = make("NumberValue", { Name = "Pop", Value = 1 }, card)
 	local cardTitle = Paper.ransom(card, 62, { LayoutOrder = 1 })
 	local SLIP = Paper.PAPER
 	local slip = make("Frame", {
@@ -470,7 +469,7 @@ function Hud.start()
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 	}, slip)
-	for k = 0, math.ceil(440 / TOOTH) do
+	for k = 0, math.ceil(Result.WIDTH / TOOTH) do
 		make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(k * TOOTH + TOOTH / 2, 0),
@@ -510,72 +509,13 @@ function Hud.start()
 		LayoutOrder = 1,
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		FontFace = Paper.TYPE,
-		TextSize = 18,
+		FontFace = Paper.BODY,
+		TextSize = 24,
 		TextColor3 = INK,
 		TextWrapped = true,
 	})
-	-- THE OVERVIEW on the result: what you earned, line by line, typed like a receipt (the Doors
-	-- kit's end screen, in our look: the user, 2026-12-07, "try out only the ones we need")
-	local cardLines = make("Frame", {
-		LayoutOrder = 2,
-		Size = UDim2.fromScale(1, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 1,
-		Visible = false,
-	}, cardBox)
-	make("UIPadding", { PaddingTop = UDim.new(0, 6) }, cardLines)
-	make(
-		"UIListLayout",
-		{ Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder },
-		cardLines
-	)
-	-- the total: a double rule, then DOUBLOONS and a big +N with a coin
-	local cardPay = make("Frame", {
-		LayoutOrder = 3,
-		Size = UDim2.new(1, 0, 0, 52),
-		BackgroundTransparency = 1,
-		Visible = false,
-	}, cardBox)
-	for k = 0, 1 do
-		make("Frame", {
-			Position = UDim2.fromOffset(0, 4 + k * 4),
-			Size = UDim2.new(1, 0, 0, 2),
-			BackgroundColor3 = INK,
-			BorderSizePixel = 0,
-		}, cardPay)
-	end
-	text(cardPay, {
-		Position = UDim2.fromOffset(0, 12),
-		Size = UDim2.new(0.5, 0, 1, -12),
-		FontFace = Paper.LABEL,
-		TextSize = 22,
-		TextColor3 = INK,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = "DOUBLOONS",
-	})
-	local payRow = make("Frame", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 12),
-		Size = UDim2.new(0.5, 0, 1, -12),
-		BackgroundTransparency = 1,
-	}, cardPay)
-	make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-		Padding = UDim.new(0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, payRow)
-	Gal.coin(payRow, { LayoutOrder = 1, Size = UDim2.fromOffset(32, 32) })
-	local payText = text(payRow, {
-		LayoutOrder = 2,
-		AutomaticSize = Enum.AutomaticSize.X,
-		Size = UDim2.fromScale(0, 1),
-		FontFace = Paper.LABEL,
-		TextSize = 34,
-		TextColor3 = GREEN,
-	})
+	-- (what the result shows in it, the murderer, their knife and your pay: Night/result)
+	local result = Result.build(cardBox)
 	-- THE DEATH MOMENT (the Doors kit's death screen, in our look): the screen drops to black the
 	-- moment you're killed or shot, then eases back to half-dark while the card tells you what now,
 	-- and clears as you start to float. Under the tour's words, over the world.
@@ -609,94 +549,33 @@ function Hud.start()
 		end)
 	end
 	local cardStamp = 0
-	local clubSaid = false -- (the Skull Club's line: once a visit)
 	local function showCard(
 		kicker: string,
 		title: string,
 		colour: Color3,
 		body: string,
 		seconds: number,
-		pay: number?,
-		lines: { any }?
+		ending: any? -- the tour's result, for Night/result
 	)
 		cardStamp += 1
-		for _, c in cardLines:GetChildren() do
-			if c:IsA("GuiObject") then
-				c:Destroy()
-			end
-		end
-		cardLines.Visible = lines ~= nil and #lines > 0
-		for k, l in lines or {} do
-			if type(l) ~= "table" then
-				continue
-			end
-			-- a typed line: what, a dotted leader, +N
-			local row = make("Frame", {
-				LayoutOrder = k,
-				Size = UDim2.new(1, 0, 0, 26),
-				BackgroundTransparency = 1,
-			}, cardLines)
-			text(row, {
-				Size = UDim2.new(1, 0, 1, 0),
-				FontFace = Paper.TYPE,
-				TextSize = 17,
-				TextColor3 = INK,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-				Text = string.upper(tostring(l[1])),
-			})
-			text(row, {
-				AnchorPoint = Vector2.new(1, 0),
-				Position = UDim2.fromScale(1, 0),
-				Size = UDim2.new(0, 70, 1, 0),
-				FontFace = Paper.TYPE,
-				TextSize = 17,
-				TextColor3 = INK,
-				TextXAlignment = Enum.TextXAlignment.Right,
-				Text = "+" .. tostring(l[2]),
-			})
-			-- (the leader: a faint dotted rule along the row's foot)
-			make("Frame", {
-				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 0, 1, -3),
-				Size = UDim2.new(1, 0, 0, 1),
-				BackgroundColor3 = Paper.FADED,
-				BackgroundTransparency = 0.6,
-				BorderSizePixel = 0,
-			}, row)
-		end
-		-- THE SKULL CLUB, once a visit, under pay of your own (config/Club): what a member got more
-		if pay and pay > 0 and lines and #lines > 0 and not clubSaid and UiClub.offered() then
-			clubSaid = true
-			local row = make("Frame", {
-				LayoutOrder = #lines + 1,
-				Size = UDim2.new(1, 0, 0, 26),
-				BackgroundTransparency = 1,
-			}, cardLines)
-			text(row, {
-				Size = UDim2.fromScale(1, 1),
-				FontFace = Paper.LABEL,
-				TextSize = 17,
-				TextColor3 = Color3.fromHex("#9A6B0F"),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Text = string.format(
-					"SKULL CLUB MEMBERS GOT +%s MORE",
-					tostring(pay * (ClubConfig.pay - 1))
-				),
-			})
+		-- (the result is wider: pictures beside the numbers)
+		card.Size = UDim2.fromOffset(if ending then Result.WIDTH else CARD_W, 0)
+		if ending then
+			result.show(ending)
+		else
+			result.hide()
 		end
 		local stamp = cardStamp
 		cardKicker.Text = kicker
 		cardTab.BackgroundColor3 = colour
 		-- (a loss, a death: the ransom letters' red and black scraps)
 		cardTitle.set(title, colour == RED)
+		cardTab.Visible = kicker ~= ""
 		cardBody.Text = body
-		cardPay.Visible = pay ~= nil
-		payText.Text = if pay then string.format("+%d", pay) else ""
+		cardBody.Visible = body ~= ""
 		card.Visible = true
-		local size = S.scale()
-		cardScale.Scale = size * 0.8
-		TweenService:Create(cardScale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = size })
+		cardPop.Value = 0.8
+		TweenService:Create(cardPop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Value = 1 })
 			:Play()
 		task.delay(seconds, function()
 			if stamp == cardStamp then
@@ -850,7 +729,7 @@ function Hud.start()
 					"YOU'RE A GHOST",
 					"MURDERED!",
 					RED,
-					"Float over the room, follow a guest, and predict who's next.",
+					"Float about and predict who's next!",
 					5
 				)
 			elseif kind == "shot" then
@@ -862,7 +741,7 @@ function Hud.start()
 						"YOU'RE A GHOST",
 						"SHOT!",
 						RED,
-						"The guests pointed at you. Float on, and predict who's next.",
+						"They pointed at you! Now predict who's next.",
 						5
 					)
 				end
@@ -896,18 +775,7 @@ function Hud.start()
 				-- ghost to watch, it shouldn't tell me you win")
 				local watcher = data.spectator == true
 				local won = not watcher and (data.winner == "Murderer") == (data.you == "Murderer")
-				local murderer = string.format(
-					"The murderer was <b>%s</b> (%s).",
-					tostring(data.murderer or "?"),
-					string.lower(tostring(data.murdererColour or "?"))
-				)
-				if data.survivor then
-					murderer ..= string.format(" %s survived the tour.", tostring(data.survivor))
-				end
-				local kicker = if watcher
-					then "YOU WATCHED"
-					elseif data.you == "Murderer" then "AS THE MURDERER"
-					else "AS A GUEST"
+				local kicker = if watcher then "YOU WATCHED" else ""
 				-- THE LAST GUEST, the murderer winning: they lost the tour but lived through it, so
 				-- the card says both (2026-12-21: "YOU LOSE" over "survived the tour" and LAST GUEST
 				-- STANDING read as a contradiction in the playtest)
@@ -918,23 +786,11 @@ function Hud.start()
 					elseif lastGuest then "YOU SURVIVED!"
 					else "YOU LOSE"
 				local colour = if watcher then INK elseif won or lastGuest then GREEN else RED
-				if lastGuest then
-					murderer = "The murderer got away... but you survived! " .. murderer
-				end
-				local pay = if watcher then nil else (data.doubloons or 0)
 				-- (after the banner's credits roll: Night/finale)
 				local stamp = cardStamp
 				task.delay(Finale.cardDelay(data), function()
 					if stamp == cardStamp then
-						showCard(
-							kicker,
-							title,
-							colour,
-							murderer,
-							RESULT_SECONDS,
-							pay,
-							if watcher then nil else data.lines
-						)
+						showCard(kicker, title, colour, "", RESULT_SECONDS, data)
 					end
 				end)
 			end
@@ -964,6 +820,12 @@ function Hud.start()
 				under = math.max(under, strip.AbsolutePosition.Y + strip.AbsoluteSize.Y + 14 + top)
 			end
 			-- (the card's own UIScale sizes it, but leaves its position alone: measured 2026-12-07)
+			-- ALL OF IT ON THE SCREEN: smaller when what's under the banner is too short for it (its
+			-- foot, the doubloons and the canes, ran off a phone's bottom edge: 2026-12-23)
+			local whole = card.AbsoluteSize.Y / math.max(cardScale.Scale, 0.01)
+			local room = screen - math.max(under, 8) - 14
+			local size = if whole > 0 then math.min(S.scale(), room / whole) else S.scale()
+			cardScale.Scale = math.max(size, 0.4) * cardPop.Value
 			card.Position = UDim2.new(0.5, 0, 0, math.max(middle, under))
 		end
 		local on = workspace:GetAttribute("NightPhase") == "Night" and S.role ~= nil

@@ -187,6 +187,9 @@ local remotes: { [string]: Kind } = {
 	LobbyGo = "Event",
 	-- client -> server `ShopPack(id: string)`: prompt a doubloon pack's Robux purchase (services/Shop)
 	ShopPack = "Event",
+	-- client -> server `EventShop(action: "buy" | "robux" | "pack", id: string, kind: string?)`: an
+	-- event item for Candy Canes, the same for Robux, or a pack of canes (services/Shop/event)
+	EventShop = "Event",
 	-- client -> server `ShopBoost()`: prompt the murderer boost's Robux purchase (services/Night/boost)
 	ShopBoost = "Event",
 	-- client -> server `Spectate()`: watch the tour going on now as a ghost (services/Rounds)
