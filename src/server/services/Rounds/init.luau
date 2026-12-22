@@ -24,8 +24,9 @@ local Net = require(ReplicatedStorage.Shared.net)
 local Config = require(ReplicatedStorage.Shared.config.Rounds)
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local LobbyLayout = require(ReplicatedStorage.Shared.config.LobbyLayout)
-local MuseumLayout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Night = require(script.Parent.Night)
+local MapVote = require(script.Parent.MapVote)
 local AntiCheat = require(script.Parent.AntiCheat)
 local Data = require(script.Parent.Data)
 local Analytics = require(script.Parent.Analytics) :: any
@@ -118,10 +119,16 @@ local function spot(centre: Vector3, k: number, facing: Vector3): CFrame
 	return CFrame.lookAt(p, p + facing)
 end
 
+-- where the tour arrives on tonight's map (config/Maps): its layout's Arrive, or the middle of
+-- its first room
 local function museumArrive(): Vector3
-	local S = MuseumLayout.Scale
-	local a = MuseumLayout.Arrive
-	local o = MuseumLayout.Origin
+	local L = Maps.current().layout
+	local S, o = L.Scale, L.Origin
+	local a = L.Arrive
+	if a == nil then
+		local b = Maps.box(Maps.current().first) or { o.X, o.Z, o.X, o.Z }
+		return Vector3.new((b[1] + b[3]) / 2, o.Y + 4, (b[2] + b[4]) / 2)
+	end
 	return Vector3.new(o.X + a.X * S, o.Y + 4, o.Z + a.Y * S)
 end
 
@@ -168,6 +175,8 @@ local function startRound(players: { Player })
 	for _, p in players do
 		p:SetAttribute("InRound", true)
 	end
+	-- tonight's map, by the lobby's vote (services/MapVote sets "TourMap")
+	MapVote.decide(players)
 	moveAll(players, museumArrive())
 	log:info("round started", { players = #players })
 end

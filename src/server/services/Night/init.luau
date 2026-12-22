@@ -41,7 +41,7 @@ local RunService = game:GetService("RunService")
 local Areas = require(ReplicatedStorage.Shared.util.MuseumAreas)
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local ClubConfig = require(ReplicatedStorage.Shared.config.Club)
-local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Net = require(ReplicatedStorage.Shared.net)
 
@@ -135,13 +135,14 @@ local function tourSize(): number
 	return n
 end
 
+-- (whichever map it is on: config/Maps)
 local function roomLabel(name: string): string
-	for _, r in Layout.Rooms do
-		if r.name == name then
-			return r.label or r.name
-		end
-	end
-	return name
+	return Maps.label(name)
+end
+
+-- tonight's map's ground floor
+local function groundY(): number
+	return Maps.current().layout.Origin.Y
 end
 
 ---------------------------------------------------------------------------- the room
@@ -287,7 +288,7 @@ end
 -- `level`: the floor's height looked for (the museum's ground floor unless given: the Viking Hall's
 -- longhouse floor is 6 up)
 local function standable(p: Vector3, level: number?): Vector3?
-	local floorY = level or Layout.Origin.Y
+	local floorY = level or groundY()
 	local from = Vector3.new(p.X, floorY + 4, p.Z)
 	local down = workspace:Raycast(from, Vector3.new(0, -8, 0), standRays)
 	if down == nil or down.Normal.Y < 0.8 or math.abs(down.Position.Y - floorY) > 2.5 then
@@ -338,19 +339,20 @@ local function ringLayout(room: string, n: number): RingLayout?
 	-- (the user, 2026-12-07, thirteenth pass: "in the Viking area, when it's time to vote, we're
 	-- in a line, so it's hard to shoot anyone": its longhouse floor, 6 up, filled the room, so no
 	-- ring fitted on the ground floor and the vote was where they stood, in a line down its aisle)
-	local levels = { Layout.Origin.Y }
+	local ground = groundY()
+	local levels = { ground }
 	do
 		local seen: { [number]: number } = {}
 		for x = bounds.x0 + 6, bounds.x1 - 6, 8 do
 			for z = bounds.z0 + 6, bounds.z1 - 6, 8 do
 				local hit = workspace:Raycast(
-					Vector3.new(x, Layout.Origin.Y + 14, z),
+					Vector3.new(x, ground + 14, z),
 					Vector3.new(0, -20, 0),
 					standRays
 				)
 				if hit and hit.Normal.Y > 0.8 then
 					local y = math.floor(hit.Position.Y * 2 + 0.5) / 2
-					if math.abs(y - Layout.Origin.Y) > 2.5 then
+					if math.abs(y - ground) > 2.5 then
 						seen[y] = (seen[y] or 0) + 1
 					end
 				end
@@ -786,7 +788,7 @@ local function finish(winner: string, reason: string)
 		end
 		-- THE DOUBLERS (config/Night.Double), each one more lot of the tour's pay ON TOP of the
 		-- others: the SKULL CLUB's members (services/Club), the 2X DOUBLOONS pass (services/Shop/pass)
-		-- and Roblox Premium x1.5 (the user, 2026-12-21), never past x3 in all (config/Night.Double).
+		-- and Roblox Premium x1.5 (the user, 2026-12-21), all stacking to x3.5 (config/Night.Double).
 		if p.player and n > 0 and not p.spectator then
 			local base = n
 			if p.player:GetAttribute("Club") == true then
@@ -1210,6 +1212,20 @@ local CLUE_LINES = {
 	moved = "These guests moved in the dark...",
 	near = "Psst! Each of you gets your own little hint...",
 }
+-- someone on their first tour (no tour finished yet: services/Analytics' count of Records.Tours)
+local function firstTimerHere(): boolean
+	-- (Studio: the workspace attribute DevFirstTimer pretends there is one, to try it)
+	if RunService:IsStudio() and workspace:GetAttribute("DevFirstTimer") == true then
+		return true
+	end
+	for _, p in State.participants do
+		if p.player and p.player.Parent and not p.spectator and Analytics.tours(p.player) == 0 then
+			return true
+		end
+	end
+	return false
+end
+
 local function spinWheel(room: string, lit: { [string]: Vector3 }): BotClue?
 	local C = Config.Clue
 	local d = dark
@@ -1236,9 +1252,23 @@ local function spinWheel(room: string, lit: { [string]: Vector3 }): BotClue?
 			table.insert(options, "moved")
 		end
 	end
-	local land = #options > 0 and rng:NextNumber() < C.chance
-	local kind = if land then options[rng:NextInteger(1, #options)] else nil
-	log:info("clue wheel", { land = land, kind = kind })
+	-- a first-timer's first vote always gets one, and not the one that gives the most
+	local newcomer = votesHeld == 0 and firstTimerHere()
+	local land = #options > 0 and (newcomer or rng:NextNumber() < C.chance)
+	local kind: string? = nil
+	if land then
+		local pool = options
+		if newcomer then
+			pool = {}
+			for _, o in options do
+				if o ~= "stood" then
+					table.insert(pool, o)
+				end
+			end
+		end
+		kind = pool[rng:NextInteger(1, #pool)]
+	end
+	log:info("clue wheel", { land = land, kind = kind, newcomer = newcomer })
 	Net.fireAllClients("NightEvent", "clueWheel", {
 		land = land,
 		spin = C.spin,
@@ -1259,7 +1289,7 @@ local function spinWheel(room: string, lit: { [string]: Vector3 }): BotClue?
 				at = d.at,
 				radius = C.radius,
 				room = roomLabel(room),
-				name = room, -- (the map's crop: MuseumLayout.Rooms)
+				name = room, -- (the map's crop: config/Maps)
 			})
 		elseif kind == "moved" then
 			local who = {}
@@ -1560,7 +1590,7 @@ local function travel(from: string, to: string)
 	local T = Config.Travel
 	local living = State.living()
 	local here = centroid(living) or Areas.centre(from) or Vector3.zero
-	local doors = Stork.route(from, to, Layout.Origin.Y)
+	local doors = Stork.route(from, to, groundY())
 	local entry = if #doors > 0 then doors[#doors] else (Areas.centre(to) or here)
 	local places, group = arrivalPlaces(to, entry, #living)
 	local points = { here }
@@ -1621,7 +1651,7 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 	if first then
 		opening(room)
 	else
-		travel(prev or Config.FirstRoom, room)
+		travel(prev or Maps.current().first, room)
 		if State.phase ~= "Night" then
 			return false
 		end
@@ -2025,7 +2055,8 @@ end
 
 local function nextRoom(from: string, seen: { [string]: boolean }): string
 	local left = {}
-	for _, r in Config.TourRooms do
+	local stops = Maps.current().rooms
+	for _, r in stops do
 		if not seen[r] and r ~= from then
 			table.insert(left, r)
 		end
@@ -2034,7 +2065,7 @@ local function nextRoom(from: string, seen: { [string]: boolean }): string
 		-- a new lap: every room but this one (marked seen, or the lap could come back to it)
 		table.clear(seen)
 		seen[from] = true
-		for _, r in Config.TourRooms do
+		for _, r in stops do
 			if r ~= from then
 				table.insert(left, r)
 			end
@@ -2137,7 +2168,7 @@ function Night.run(players: { Player })
 		end)()
 		else math.max(0, Config.Bots.fill - #list)
 	do
-		local foyer = spotsIn(Config.FirstRoom)
+		local foyer = spotsIn(Maps.current().first)
 		local bots = Bots.spawn(fill, floor, Bodies.skeleton, foyer, Bots.names(fill, walking))
 		tourBotNames = {}
 		for k, b in bots do
@@ -2234,7 +2265,7 @@ function Night.run(players: { Player })
 	local quiet = 0
 	local prev: string? = nil
 	local seen: { [string]: boolean } = {}
-	local room = Config.FirstRoom
+	local room = Maps.current().first
 	for n = 1, 99 do
 		if State.phase ~= "Night" then
 			break

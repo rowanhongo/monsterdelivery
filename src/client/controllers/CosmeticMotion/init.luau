@@ -15,6 +15,10 @@
 --     orbit    the CROWN's gems: circle the crown, each at its own "Phase" round, "Radius" out
 --              (Amount: turns a second)
 --     roll     the OBSIDIAN revolver's cylinder: every few seconds a gunslinger's roll
+--   Pieces that hang together (El Silbón's sack, its string and the bone in its neck; the Krampus
+--   karambit's chain and bell) share a "Seed" attribute so they swing as one. A swinging piece
+--   on a weapon hangs along its "Hang" (a direction in the Root's space; -Y, straight down, if
+--   none): it tips about the two axes across that, as the tassel tips about X and Z.
 --   Each piece moves by its own weld's C0 on each screen (a client's C0 never goes back to the
 --   server), so it's smooth at any ping; out of range it's put back and left still. Kept apart from
 --   KnifeFlip, which owns the butterfly's two-handle flip.
@@ -45,6 +49,7 @@ type Piece = {
 	radius: number,
 	phase: number,
 	seed: number,
+	hang: CFrame, -- swing: a turn taking the piece's hanging line to -Y (the identity for a hat)
 	-- swing: tip about X and Z and how fast; roll: when the next starts, and when this one did
 	ax: number,
 	az: number,
@@ -121,6 +126,15 @@ local function add(m: Instance)
 			local c0 = w.C0
 			local base = CFrame.new(c0.Position / s) * c0.Rotation
 			local pivot = p:GetAttribute("Pivot")
+			-- pieces hung on one another (a sack and its string) share a "Seed", so they sway as one
+			local seed = p:GetAttribute("Seed")
+			local hang = p:GetAttribute("Hang")
+			local frame = CFrame.identity
+			if typeof(hang) == "Vector3" and hang.Magnitude > 0 then
+				local up = -hang.Unit
+				local across = if math.abs(up.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis
+				frame = CFrame.fromMatrix(Vector3.zero, across:Cross(up).Unit, up)
+			end
 			table.insert(pieces, {
 				part = p,
 				weld = w,
@@ -131,7 +145,8 @@ local function add(m: Instance)
 				amount = (p:GetAttribute("Amount") or 0) :: number,
 				radius = (p:GetAttribute("Radius") or 0) :: number,
 				phase = (p:GetAttribute("Phase") or 0) :: number,
-				seed = math.random() * 100,
+				seed = if type(seed) == "number" then seed else math.random() * 100,
+				hang = frame,
 				ax = 0,
 				az = 0,
 				vx = 0,
@@ -182,11 +197,17 @@ local function pose(pc: Piece, s: number, now: number, dt: number, accel: Vector
 		-- the tassel lags a start or a stop: a forward push (-Z) tips it back, a push right tips it left
 		local limit = math.rad(pc.amount)
 		local idle = math.sin(now * 1.3 + pc.seed) * 3
-		pc.vx += (-STIFF * pc.ax - DAMP * pc.vx + accel.Z * KICK + idle) * dt
-		pc.vz += (-STIFF * pc.az - DAMP * pc.vz - accel.X * KICK) * dt
+		local push = pc.hang:VectorToObjectSpace(accel)
+		pc.vx += (-STIFF * pc.ax - DAMP * pc.vx + push.Z * KICK + idle) * dt
+		pc.vz += (-STIFF * pc.az - DAMP * pc.vz - push.X * KICK) * dt
 		pc.ax = math.clamp(pc.ax + pc.vx * dt, -limit, limit)
 		pc.az = math.clamp(pc.az + pc.vz * dt, -limit, limit)
-		pc.weld.C0 = CFrame.new(pivot) * CFrame.Angles(pc.ax, 0, pc.az) * CFrame.new(-pivot) * base
+		pc.weld.C0 = CFrame.new(pivot)
+			* pc.hang
+			* CFrame.Angles(pc.ax, 0, pc.az)
+			* pc.hang:Inverse()
+			* CFrame.new(-pivot)
+			* base
 	elseif m == "spin" then
 		local rate = SPIN_IDLE + (pc.amount - SPIN_IDLE) * math.clamp(speed / SPIN_RUN, 0, 1.4)
 		pc.turn = (pc.turn + rate * math.pi * 2 * dt) % (math.pi * 2)

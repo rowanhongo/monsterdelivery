@@ -43,7 +43,13 @@ local function pickOne(taken: { [string]: boolean }): Stocked?
 	for _, k in Cosmetics.Kinds do
 		for _, item in (Cosmetics :: any)[k.kind] do
 			local key = Cosmetics.key(k.kind, item.id)
-			if item.price > 0 and not item.reward and not item.invite and not taken[key] then
+			if
+				item.price > 0
+				and not item.reward
+				and not item.invite
+				and not item.event
+				and not taken[key]
+			then
 				local t = item.rarity or "Common"
 				byTier[t] = byTier[t] or {}
 				table.insert(byTier[t], { kind = k.kind, id = item.id })

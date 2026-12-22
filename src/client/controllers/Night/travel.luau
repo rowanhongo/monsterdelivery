@@ -25,10 +25,10 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.config.Night)
-local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
+local TourMapArt = require(script.Parent.Parent.Parent.ui.TourMapArt)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
-local Minimap = require(script.Parent.Parent.Minimap) :: any
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 
@@ -252,8 +252,12 @@ function Travel.start()
 		local mine = stamp
 		local T = Config.Travel
 		local start = if type(data.startAt) == "number" then data.startAt else S.now()
-		local cx, cz, spanX, spanZ = Minimap.frame()
-		local imgW, imgH = Layout.MapImageSize[1], Layout.MapImageSize[2]
+		-- tonight's map (config/Maps): its picture, or one drawn from its plan (ui/TourMapArt)
+		local map = Maps.current()
+		local Layout = map.layout
+		local cx, cz, spanX, spanZ = Maps.frame(map)
+		local imgSize = map.imageSize or { 1024, 1024 }
+		local imgW, imgH = imgSize[1], imgSize[2]
 		local screen = gui.AbsoluteSize
 		local fitScale = math.min(
 			screen.X * MAP_SHARE / spanX,
@@ -302,7 +306,7 @@ function Travel.start()
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromOffset(W, H),
 			BackgroundColor3 = S.INK,
-			Image = Layout.MapImage,
+			Image = map.image or "",
 			ImageRectSize = Vector2.new(imgW, imgH),
 			ScaleType = Enum.ScaleType.Stretch,
 			ImageTransparency = 1,
@@ -310,6 +314,11 @@ function Travel.start()
 			BorderSizePixel = 0,
 			ZIndex = 2,
 		}, window)
+		if map.image == nil then
+			TourMapArt.draw(panel, map, function(x: number, z: number): Vector2
+				return onMap(Vector3.new(x, 0, z))
+			end, true)
+		end
 		-- a heading over the map: a kicker and a name in ransom letters
 		local function headingOver(kick: string, name: string): (Frame, TextLabel, any)
 			local h = make("Frame", {

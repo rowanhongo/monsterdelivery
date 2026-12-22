@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
 local LobbyLayout = require(ReplicatedStorage.Shared.config.LobbyLayout)
+local YachtLayout = require(ReplicatedStorage.Shared.config.YachtLayout)
 
 local log = Logger.new("MuseumLighting")
 
@@ -26,6 +27,8 @@ local FADE = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local S = Layout.Scale
 local LO = Layout.Origin + Vector3.new(0, -10, 0)
 local HI = Layout.Origin + Vector3.new(680 * S, 80, 480 * S)
+
+-- the yacht (map 2, config/YachtLayout): the ship and the sea round it
 
 local MuseumLighting = {}
 
@@ -66,6 +69,8 @@ local function zoneAt(p: Vector3): string?
 	end
 	if inMuseum(p) then
 		return "museum"
+	elseif inBox(p, YachtLayout.Look.lo, YachtLayout.Look.hi) then
+		return "yacht"
 	elseif inBox(p, LOBBY_LO, LOBBY_HI) then
 		return "lobby"
 	end
@@ -88,11 +93,23 @@ local function targets(zone: string): { [Instance]: { [string]: any } }
 	for name, props in Layout.LightingEffects :: any do
 		effects[name] = table.clone(props)
 	end
-	if zone == "museum" then
+	if zone == "museum" or zone == "yacht" then
 		for k, v in Layout.TourLighting :: any do
 			look[k] = v
 		end
 		for name, props in Layout.TourLightingEffects :: any do
+			effects[name] = effects[name] or {}
+			for k, v in props do
+				effects[name][k] = v
+			end
+		end
+	end
+	-- the yacht: the tour's look, with moonlight on open water over it (YachtLayout.Lighting)
+	if zone == "yacht" then
+		for k, v in YachtLayout.Lighting :: any do
+			look[k] = v
+		end
+		for name, props in YachtLayout.LightingEffects :: any do
 			effects[name] = effects[name] or {}
 			for k, v in props do
 				effects[name][k] = v
@@ -172,7 +189,8 @@ function MuseumLighting.start()
 					end
 				end
 				-- this screen only: the museum's music follows it (not in the lobby)
-				local museum = inMuseum(cam.CFrame.Position)
+				-- (the yacht is a tour map too: the same music, and the loading screen's wait)
+				local museum = inMuseum(cam.CFrame.Position) or zone == "yacht"
 				if Players.LocalPlayer:GetAttribute("InMuseum") ~= museum then
 					Players.LocalPlayer:SetAttribute("InMuseum", museum)
 				end

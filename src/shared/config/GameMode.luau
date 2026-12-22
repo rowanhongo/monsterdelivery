@@ -19,6 +19,8 @@ GameMode.services = {
 	"Audio",
 	"AntiCheat",
 	"Museum",
+	"Yacht", -- map 2, the yacht Nocturne at sea (config/YachtLayout; it replaced the night forest)
+	"MapVote", -- the lobby's map vote: the most votes pick the round's map (config/Maps)
 	"Bodies", -- everyone a skeleton, each with its own bone colour
 	-- (no "Outfit": everyone is a BARE skeleton from the start, told apart by bone colour alone,
 	-- like Among Us's crewmates. The user, 2026-12-06: "from the beginning, just have everyone be
@@ -53,6 +55,7 @@ GameMode.controllers = {
 	-- still uses its picture: controllers/Night/travel)
 	"Mirror",
 	"MuseumLighting",
+	"YachtSail", -- the yacht sailing on your screen: the wake, the coast going by, the sea's look
 	"Music",
 	"RoomLabels",
 	"GlowEyes",
@@ -61,11 +64,14 @@ GameMode.controllers = {
 	"RoundHud",
 	"Wardrobe", -- the INVENTORY pad at the lobby's mirror (wear what you own)
 	"Shop", -- the SHOP pad at the stall: today's stock and the doubloon packs
+	"MapVote", -- the MAP VOTE: a photo of each map to click, in the lobby (services/MapVote counts)
 	"SideMenu", -- the lobby's side buttons, Society of Suspects' order (shop, rewards, items...)
 	"Rewards", -- the REWARDS (daily) and RECORDS (missions) window, from the side menu
 	"Club", -- the SKULL CLUB's chat tag and its month's doubloons (the shop sells it)
 	"LobbyWisps", -- wind wisps blowing through the lobby
 	"GateEyes", -- yellow eyes in the trees past the gate, opening the longer you look
+	"EventBoard", -- the NEXT EVENT board in the lobby: picture, countdown, NOTIFY ME (config/Event)
+	"EventDisplay", -- the event's items: a silhouette cycling the six at the gate till the start, then the real ones round the tree
 	"RunPace", -- the skeleton's run clip timed to its stride, not Animate's 1.4x
 	"Night", -- the tour on your screen: role card, knife, revolver vote, blackouts, ghosts
 	"KnifeFlip", -- the Godly butterfly knife's flip in the hand (WeaponModels.Butterfly_Obsidian)

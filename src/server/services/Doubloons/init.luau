@@ -8,7 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.config.Doubloons)
-local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Data = require(script.Parent.Data)
 
@@ -20,12 +20,14 @@ local spots: { Vector3 } = {} -- on the rooms' floors
 
 -- a grid over each room's floor, kept off the walls, each spot looked at from above so it is floor
 -- (not a table, a case or a plinth) with headroom
-local function findSpots()
+local function findSpots(map: Maps.Map, model: Instance)
+	local Layout = map.layout
 	local S, o = Layout.Scale, Layout.Origin
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { workspace:FindFirstChild("Museum") :: Instance }
+	params.FilterDescendantsInstances = { model }
 	local gap, step = Config.WallGap, Config.GridStep
+	local before = #spots
 	for _, room in Layout.Rooms do
 		local b = room.box
 		local x0, x1 = o.X + b[1] * S + gap, o.X + (b[1] + b[3]) * S - gap
@@ -35,7 +37,11 @@ local function findSpots()
 		while x <= x1 do
 			local z = z0
 			while z <= z1 do
-				local hit = workspace:Raycast(Vector3.new(x, top, z), Vector3.new(0, o.Y - top - 3, 0), params)
+				local hit = workspace:Raycast(
+					Vector3.new(x, top, z),
+					Vector3.new(0, o.Y - top - 3, 0),
+					params
+				)
 				if hit and hit.Normal.Y > 0.9 and hit.Position.Y - o.Y < Config.FloorBand then
 					-- headroom: nothing hanging low over it (a sign, a skeleton's jaw)
 					local up = workspace:Raycast(
@@ -52,7 +58,7 @@ local function findSpots()
 			x += step
 		end
 	end
-	log:info("spots found", { floor = #spots })
+	log:info("spots found", { map = map.name, floor = #spots - before })
 end
 
 -- the open floor spots over every room (on the floor, clear of furniture)
@@ -69,10 +75,13 @@ end
 function Doubloons.start()
 	task.spawn(function()
 		-- the museum's rooms are built by services/Museum.start; look once they are in
-		local museum = workspace:WaitForChild("Museum", 60)
-		if museum then
-			task.wait(2)
-			findSpots()
+		-- (and the yacht's, by services/Yacht: every map's floor, config/Maps)
+		for _, map in Maps.list do
+			local model = workspace:WaitForChild(map.model, 60)
+			if model then
+				task.wait(2)
+				findSpots(map, model)
+			end
 		end
 	end)
 end

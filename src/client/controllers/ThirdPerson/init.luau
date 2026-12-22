@@ -67,7 +67,9 @@ end
 -- first wall between them
 function ThirdPerson.clear(pivot: Vector3, want: Vector3): Vector3
 	local d = want - pivot
-	if d.Magnitude < 1e-3 then
+	-- (too close to matter; or the camera hasn't caught up with a teleport yet, the lobby to the
+	-- yacht is 6,000 studs, and Roblox refuses any cast past 1,024: it threw every frame there)
+	if d.Magnitude < 1e-3 or d.Magnitude > 1000 then
 		return want
 	end
 	params.FilterDescendantsInstances = ignore()

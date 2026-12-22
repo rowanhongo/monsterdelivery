@@ -29,6 +29,7 @@ local TweenService = game:GetService("TweenService")
 
 local AudioBus = require(ReplicatedStorage.Shared.util.AudioBus)
 local Config = require(ReplicatedStorage.Shared.config.Night)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Bones = require(ReplicatedStorage.Shared.util.Bones)
 local Paper = require(script.Parent.paper)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
@@ -288,7 +289,7 @@ function Reveal.start()
 		TextColor3 = Paper.FADED,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		-- (2026-12-07: "just put case number 13, subject, the museum tour")
-		Text = "SUBJECT: " .. string.upper(Config.Tonight.place) .. " TOUR",
+		Text = "SUBJECT: " .. string.upper(Maps.current().place) .. " TOUR",
 	})
 	local polaroid = Paper.sheet(front, {
 		Name = "Photo",

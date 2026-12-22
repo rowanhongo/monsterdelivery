@@ -31,7 +31,7 @@ local StorkTalk = require(script.Parent.Parent.Parent.ui.StorkTalk)
 local TweenService = game:GetService("TweenService")
 local TextChatService = game:GetService("TextChatService")
 
-local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local Paper = require(script.Parent.paper)
@@ -84,12 +84,7 @@ local function make(class: string, props: { [string]: any }, parent: Instance?):
 end
 
 local function roomLabel(name: any): string
-	for _, r in Layout.Rooms do
-		if r.name == name then
-			return string.upper(r.label or r.name)
-		end
-	end
-	return if type(name) == "string" then string.upper(name) else ""
+	return if type(name) == "string" then string.upper(Maps.label(name)) else ""
 end
 
 local function text(parent: Instance, props: { [string]: any }): TextLabel

@@ -69,6 +69,28 @@ local TOP = 50 -- names on a board (ten at once: scroll for the rest; the user, 
 local SHOWN = 10
 local READ_EVERY, WRITE_EVERY = 60, 60
 
+-- FILLERS for a new game's boards (the user, 2026-12-22: "add some bots on the leaderboard so it
+-- doesn't feel empty... someone who's played maybe around 4, 5 hours... once there are 10 actual
+-- players enough to put there, those are removed"). Ten made-up players, from about five hours'
+-- play down to one (about 400 doubloons an hour, config/Cosmetics; six tours an hour). Their names
+-- are in the shapes of services/Night/bots' names. Each was checked to be no Roblox account
+-- (2026-12-22), and each server checks again as it starts: a name someone has since taken is
+-- dropped, so a stranger never shows on the boards. Real players always show. Each real player on a
+-- board pushes out its lowest filler, so with ten real players on a board, no fillers are left.
+local FILL: { { name: string, Kills: number, Wins: number, Earned: number, Caught: number } } = {
+	{ name = "Kaizrex7713", Kills = 17, Wins = 14, Earned = 2140, Caught = 6 },
+	{ name = "jxsh48217", Kills = 11, Wins = 15, Earned = 1930, Caught = 8 },
+	{ name = "Vxndrel4471", Kills = 14, Wins = 10, Earned = 1675, Caught = 4 },
+	{ name = "ezraa60218", Kills = 8, Wins = 11, Earned = 1460, Caught = 6 },
+	{ name = "itzmxlo3092", Kills = 10, Wins = 8, Earned = 1205, Caught = 3 },
+	{ name = "Drakvo2219", Kills = 6, Wins = 7, Earned = 1040, Caught = 4 },
+	{ name = "owenYT55203", Kills = 7, Wins = 5, Earned = 860, Caught = 2 },
+	{ name = "lilzxyn8830", Kills = 4, Wins = 5, Earned = 655, Caught = 3 },
+	{ name = "mateoo71904", Kills = 3, Wins = 3, Earned = 540, Caught = 1 },
+	{ name = "notkxi9035", Kills = 2, Wins = 2, Earned = 405, Caught = 1 },
+}
+local fillOk: { [number]: boolean } = {} -- filler k still no real account (checked at start)
+
 -- (the panels' palette and faces: controllers/Night/gallery)
 local BONE = Color3.fromHex("#EFE4CB")
 local BONE_DIM = Color3.fromHex("#A3957F")
@@ -111,6 +133,9 @@ local function recordsOf(player: Player): any
 end
 
 local function nameOf(id: number): string
+	if id < 0 then
+		return FILL[-id].name
+	end
 	if names[id] then
 		return names[id]
 	end
@@ -149,9 +174,28 @@ local function top(stat: string): { { id: number, value: number } }
 	for id, v in by do
 		table.insert(list, { id = id, value = v })
 	end
+	-- the fillers (ids -1 to -10), as many as the real players leave room for
+	local real = #list
+	for k, f in FILL do
+		local v = (f :: any)[stat]
+		if fillOk[k] and type(v) == "number" then
+			table.insert(list, { id = -k, value = v })
+		end
+	end
 	table.sort(list, function(a, b)
 		return a.value > b.value
 	end)
+	local room = math.max(SHOWN - real, 0)
+	local fills = #list - real
+	for i = #list, 1, -1 do
+		if fills <= room then
+			break
+		end
+		if list[i].id < 0 then
+			table.remove(list, i)
+			fills -= 1
+		end
+	end
 	while #list > TOP do
 		table.remove(list)
 	end
@@ -456,6 +500,19 @@ end
 function Records.init() end
 
 function Records.start()
+	-- the fillers' names: still no one's account? (a name lookup that fails means free)
+	task.spawn(function()
+		for k, f in FILL do
+			local taken = pcall(Players.GetUserIdFromNameAsync, Players, f.name)
+			fillOk[k] = not taken
+			if taken then
+				log:warn("filler name now taken, dropped", { name = f.name })
+			end
+		end
+		for _, spec in Layout.Boards do
+			draw(spec.stat)
+		end
+	end)
 	local folder = Instance.new("Folder")
 	folder.Name = "Leaderboards"
 	for _, spec in Layout.Boards do

@@ -2275,3 +2275,266 @@ only vote bots in a Studio test with one player on a later tour).
 - **Kills felt late in Studio**: Studio ran the server and the client on one PC (server 29 Hz, client 17-30 fps, ping about 250 ms). The real bug: client and server stab cooldowns were both 0.6 s, so network jitter bunched two swings and the server dropped the second. Server cooldown is now 0.6 of the client's, and the murderer hears the stab sound at once when the target is in range (the server's "stabHit" no longer plays it twice).
 - **Skull Club chat tag checked in Play**: a member's chat lines read [SKULL CLUB] in gold before the name (TextChatService.OnIncomingMessage). It is chat only, no tag over the head, which is all the shop card promises ("[SKULL CLUB] TAG IN CHAT").
 - New Skull Club subscription cover: Desktop/Roblox Assets/Skullduggery/Passes/Skull Club Cover.png (512x512, the skull doubloon on the coin hoard, crimson burst, LuckiestGuy gold title), made with the same PIL recipe as the pass icon.
+
+- 2026-12-21 (night) **Second map: THE FOREST, and a map vote** (the user: "make everything outside... surrounded by buildings and stuff... hedges, boulders"; then "the tent designs are bad... check other stuff... for voting show two pictures and people click the map they want, the shape of the openings should not always be square or rectangle, and no water bodies if they are fake blue patches").
+  - config/Maps registers each map (Museum, Forest): label, place line, layout, first room, intro rooms, travel-map image, vote `picture`. The workspace attribute "TourMap" picks tonight's map; Night, curator, Doubloons, Rounds, the intro, HUD, reveal, travel map and clue map all read Maps.current()/Maps.ofRoom(). Room names are unique across maps; util/MuseumAreas unions every map's rooms.
+  - The forest (config/ForestLayout + services/Forest, built in code from the jungle kit, night-recoloured, at 4400,600,2300): 9 open-air clearings 3x3, Campfire first. Hedges (kit bushes in two rows), cave mouth (rock mound, dark mouth), giant tree (scale 1.5), stilt huts, watchtower (Lookout_01 at 1.35), cabins, gourds, ferns, the OLD WELL.
+  - Clearings are organic, never boxes: a superellipse outline with lobes, full width at the gates; ground is a triangle fan, the invisible walls follow the outline edge.
+  - No water anywhere: the stream became the OLD WELL (stone ring, dark shaft, roof, crank, bucket). Never fake blue patches for water.
+  - Tents redone as A-frames: canvas sides, shaded back, dark inside, flaps, ridge and door poles, guy lines and stakes (red, olive, tan canvas).
+  - Solid props a guest could be put in (fire pit, well) get an invisible CanCollide+CanQuery solid; the outer ground is CanQuery false so nobody is placed outside a clearing.
+  - Lighting: MuseumLighting's "forest" zone applies TourLighting then ForestLayout.Lighting (brighter ambient, exposure +0.55) so the clearings read at night.
+  - **The vote is two pictures to click**: in the lobby during the countdown a strip at the bottom shows a paper card per map (photo, name, vote count); click one (VoteMap remote, services/MapVote); yours gets a gold edge and YOUR VOTE; click the other to change. Most votes among the round's players win, a tie or no votes by coin toss. The lobby pads were removed. Photos: Desktop/Roblox Assets/Skullduggery/Maps/Museum.png and Forest.png (1280x720) for the user to upload; set config/Maps `picture` to the ids. Until then the card draws the map's plan (ui/TourMapArt).
+  - Tested in Play: clicked THE FOREST, the round started at the Campfire with TourMap=Forest; a full forest tour (kill, ring, clue wheel, revolver vote, travel map) ran with no errors.
+  - Vote photos uploaded by the user: Museum rbxassetid://116476950986392, Forest rbxassetid://103958286004477 (config/Maps picture); checked on the cards in Play.
+  - The vote cards sit in the middle of the screen, not at the bottom (the user, 2026-12-21).
+  - Vote heading is a full-width dark tab (text 28), and each photo carries a vote-count tab, always shown (0 VOTES, 1 VOTE) (the user, 2026-12-21).
+  - **The yacht replaces the forest** as the second map (the user, 2026-12-21). Player feedback said the
+    forest didn't feel like a murder mystery. The S.Y. NOCTURNE is a 1930s motor yacht sailing at night,
+    with nine rooms and terrain-water sea. The sailing is faked on the client. See yacht-map.md.
+  - The yacht's exterior is built from real references (Nahlin, Talitha, Shemara) after the first pass
+    "looked a bit AI" (the user, 2026-12-21).
+
+## 2026-12-22: clues 40%, a first-timer's clue, drifting bot ghosts
+
+- **CLUE 40% of the time** (was 30%): `config/Night.Clue.chance = 0.4`.
+- **A first-timer always gets a clue on their first vote** (the user: "if there's any player who it's
+  like their first time in the game, the first round should always have a clue"). If anyone in the
+  tour has no tour finished yet (`Records.Tours == 0`, read through `Analytics.tours`), the tour's
+  FIRST clue wheel lands on CLUE. It is never THE MURDERER STOOD HERE (the user: "the clue that
+  doesn't give the most, like where the murderer was standing"): it's THESE MOVED IN THE DARK or THE
+  MURDERER WAS NEAR YOU. The wheel still spins, so it looks like luck. In Studio, the workspace
+  attribute `DevFirstTimer = true` pretends there's a first-timer (tried: first wheel `land=true
+  kind=near newcomer=true`, the next an ordinary spin).
+- **Bot ghosts drift and watch** (the user: they were "just hovering there... very obvious bots. Some go
+  farther away, but still watching. Some higher, some lower... not too fast"). services/Night/ghosts:
+  each dead bot gets its own ways. Two in five keep their distance (12-18 studs from the guests; 18 at
+  most, so they stay out of the yacht's smaller rooms' walls); the rest stay near (5-10). Each has its
+  own height (about 2-9 over a guest's middle), its own pace (3.5-7 studs a second, not the 22 of a
+  player's flight) and restlessness (moves every ~3-11 s, a third of the time only a few studs:
+  lingering). It always faces the guests, or one guest it has picked to watch. It replaces the single
+  slow ring they all shared.
+
+## 2026-12-22 (later): ghosts drift apart; the map vote waits
+
+- **Bot ghosts no longer drift together** (the user: "all of them are drifting... in the same
+  direction together from time to time... should be more randomized"). Each ghost floated round the
+  guests' LIVE middle, so whenever the group moved, every ghost slid the same way at the same moment.
+  Now each floats round its own `home`: where the guests were when it last picked a spot. When the
+  guests wander more than 14 studs from that, it follows after its own pause (0.4-3.5 s), to a new spot
+  of its own. If they change rooms (more than 45 studs), it goes with them at once. Measured with two
+  ghosts over 15 s: they never moved the same way (mean direction cosine -0.19; 1 would be lockstep).
+- **The map vote waits 5 s** after you're back in the lobby (`config/Rounds.VoteAfter = 5`; the user:
+  "give them a few seconds... to get their bearings... then pop up the maps. Then they vote just as
+  they're about to get in"). The vote pops in (a quick scale-up). With the 12 s intermission that
+  leaves about 7 s to vote. Measured: shown 5.08 s after the return, with 6 s on the countdown.
+  The clock starts when you can vote, so sitting out and coming back gets the same wait.
+
+## 2026-12-22 (later still): the bots vote
+
+The user: "the bots don't vote... let the vote go wherever they've clicked... all the other bots vote
+[with them], except maybe one or two... it goes with the majority human vote... 90% of the time if
+I'm the only one... only apply when it's up to 4 human players... 5 and above, just let them vote."
+services/MapVote:
+- The bots that will fill the coming tour (config/Night.Bots.fill less the players) vote one by one
+  through the voting window. They start 0.6 s after the vote shows (Rounds.VoteAfter) and the last one
+  votes a second before the round starts, so the counts tick up like a full lobby's.
+- **Up to 4 players:** the bots vote with the players' majority. A players' tie is settled once, at
+  random, and the bots back that map. All but 1-2 of them do (never the first two to vote); the odd
+  ones vote the other map so it looks real.
+- **One player on their own:** gets their map 9 times in 10. The 10th, the bots back the other map
+  (rolled once per intermission).
+- **No player has voted:** the bots lean to a map picked at random.
+- **5 or more players:** the bots don't vote; the players decide.
+- A bot that voted before the players changed their minds switches over one at a time (every
+  0.5-1.3 s), never all at once.
+- The map played is always the one with the most votes on screen (bots included), so what everyone
+  saw is what is played; a tie on screen is a coin toss.
+Tried solo in Studio (9 test bots), over 9 intermissions:
+- the bots followed my vote, or leaned to a random map when I didn't vote;
+- the 1-in-10 other-map case came up 3 times (luck: about a 3% chance);
+- voting late, against the bots' lean, they came round one at a time (Museum 5 → 2, Yacht 1 → 8),
+  and my map won.
+Two or more players can't be tried in a one-player Studio test.
+
+## 2026-12-22: rooms weathered (Egypt first)
+
+The user, on the room photos (`visual-review/`): "everything feels so flat... like the AI look... especially
+in stuff with rooms, like bricks... the Egypt one... some detail is missing." Review: `visual-review/REVIEW.md`.
+Their calls:
+- **Keep the lighting as it is** ("I like it. I think it works for the game").
+- Do the corner shading and grime, colour variation (not position jitter) and wall depth.
+- They import the rooms one by one.
+
+**How (no image upload):**
+- `tools/blender/weathering.py` bakes ambient occlusion with Cycles and adds floor grime, a shade per
+  piece (a block, a tile, a plank) and mottling on big pieces.
+- All of it goes into each mesh's **vertex colours**. Roblox multiplies a MeshPart's texture by
+  the vertex colours an FBX brings in, so the shared palette texture stays as it is.
+- A bake into an image was ruled out: one 1024 image for 19 rooms gives a wall about 70 x 70 pixels.
+- Rules learned:
+  - Big faces are cut into a 2.4-stud grid first (finer near the floor) so there are vertices to carry
+    the shading. It goes coarser on its own to keep every mesh under 19,500 triangles.
+  - Glyphs, lamps and ropes cast no shade: a glyph near one corner of a block smeared the whole block
+    dark.
+  - The mortar behind blocks and thin decor are never cut into the grid.
+- `tools/blender/room_weather.py -- <Room> before|after|export` builds a room and renders it as the game
+  shows it at night (each surface its own colour, evenly lit) from the Play photos' camera. Renders go to
+  `visual-review/weather/`. Export writes `Desktop/Roblox Assets/Skullduggery/to import/Weathered
+  rooms/<Room>.fbx`.
+
+**Egypt wall depth (build_egypt):**
+- The two sandstone bands (4.3-21 and 21.7-43) are now **blocks** in courses of 1.4: 2.2-3.8 long, 0.14
+  proud of a darker mortar bed (`Egypt_Mortar`), with 0.1 joints. They are in `Egypt_Blocks` and
+  `Egypt_BlocksHigh`, both walk-through (the greybox collides).
+- The tomb front under the summit is blocked the same way.
+- No blocks where they are never seen: behind the summit and behind each stair step.
+- The glyph columns, the winged sun and the tomb front's glyphs sit on the block faces. The block
+  borders stand out to 0.44, so they stay proud of the blocks.
+- 214k triangles in 21 meshes, the largest 19,036. Checked by re-importing the FBX: every mesh except
+  the glass, glow and anchor carries its colours, with open faces near 1.0.
+- **Not yet seen in Roblox.** Confirm the importer keeps vertex colours on the first import before
+  weathering the other rooms.
+- **First import checked in Play (2026-12-22):**
+  - Roblox keeps the FBX vertex colours: EditableMesh reads the same values Blender wrote.
+  - The blocks and shading show in game (`visual-review/weather/Egypt_ingame_v1_*.jpg`).
+  - Under the night light, the full-strength shading made the floor muddy and the stair treads nearly
+    black. Upward faces now get no height grime and lighter AO (`UP_AO_*` in weathering.py). Re-exported.
+- **Precise collision set by script does not reach Play:** the property reads Precise in Edit and
+  Default in Play, and services/Museum warns. Fix: `AssetService:CreateMeshPartAsync(meshId,
+  {CollisionFidelity = PreciseConvexDecomposition})`, then `part:ApplyMesh(src)` (keep its CFrame and Size).
+- The old Egypt is parked as `ServerStorage.Skullduggery.Egypt_PreWeather` until the re-import is
+  checked; then it is deleted.
+- **Second import checked (v2):**
+  - The floor is fine: brightness 40 against 45 before the weathering.
+  - From the summit the stair reads well. From below, the risers were pure black (0 against 44 before):
+    each riser sits in a corner top and bottom, so all four of its corners were dark. Big faces (over
+    1 sq stud, not the mortar) now have their brightest corner lifted to 0.78 (`LIFT_*`). Joints keep
+    their darkness.
+  - The tomb front's glyph columns and winged sun (`Egypt_PyramidDecor`) still smeared the blocks
+    behind them; `NO_CAST` now includes "Decor".
+  - Re-exported as v3. Photos: `visual-review/weather/Egypt_ingame_v2_*.jpg`.
+- **Egypt v3 final** (checked in Play: risers read as steps, no decor smear). `Egypt_PreWeather` deleted.
+- **All rooms weathered, 2026-12-22 night:** `tools/blender/rooms_weather_batch.py <Rooms...>` (museum,
+  one Blender run for many rooms) and `tools/blender/yacht_weather.py` (the yacht). Exports in
+  `Desktop/Roblox Assets/Skullduggery/to import/Weathered rooms/`. Renders: `visual-review/weather/<Room>_batch1.png`,
+  `Yacht_sheet.jpg`. Foyer left out on purpose (FoyerMirror is a reflected copy and must match).
+  Wall depth (blocks) is Egypt only; the rest got AO, grime and colour variation.
+- **Weathering fixes found on the way** (`weathering.py`):
+  - `BURIED`: a corner under an overlapping strip (the Baths' ashlar joint bands, the yacht's porthole
+    rims) baked black and smeared diagonally; it now takes the mean of the face's open corners.
+  - Loose boxes (<= 6 faces) and faces the grid could not cut (`FLAT_SPAN` 6) take one even shade.
+  - A mesh the builder already made over 20k tris (DinoHall_Skeletons 21,128; Cafe, Storeroom,
+    TombTunnel, Space have some) is let through as before: the importer trims it, as it always did.
+- **Still to do:** import the 10 files, Claude places them (solids precise via ApplyMesh, rest Box,
+  TextureID = PaletteTexture for museum rooms), check in Play, save the place with Play stopped.
+
+### Weathered rooms placed (2026-12-22)
+- All 9 museum rooms (DinoHall, Space, Cafe, OceanHall, Baths, Viking, Storeroom, TombTunnel, LongGallery) and the Yacht are in, replacing the flat versions. Egypt v3 was already in. Foyer untouched (mirror).
+- Museum rooms: `MuseumLayout.Modelled[name].solid` parts made PreciseConvexDecomposition via `AssetService:CreateMeshPartAsync` + `ApplyMesh` (restore CFrame/Size), the rest Box, TextureID = palette 138974986179618. Precise collision takes 6-230 s per room: place ONE room per execute_luau call with timeout 900 (three in one call hit the 300 s limit).
+- Imports land far from the old room (236-452 studs); harmless, Museum places rooms by `<Room>_Anchor`.
+- Yacht: the new import matched the old model property-for-property (Default fidelity, YachtPalette texture), so it was a straight swap (33 meshes changed).
+- Checked in Play: DinoHall, Baths (caldarium clean), Viking (as dark as before, by design), OceanHall, Yacht Saloon. Saved as version 1154.
+- Studio's Import Queue needs **Start Import** pressed; a staged queue imports nothing.
+
+### Next event: El Silbón & Krampus (2026-12-22)
+- The user: "the next event should be El Sibon and Krampus... drop some El Sibon and Krampus hats, guns and knives". El Silbón = the Whistler of Venezuelan/Colombian llanos folklore (tall thin figure, wide sombrero, sack of bones, the whistle: "if it sounds far, he's close"). On TikTok both are favourites of the "X vs 15 nightmares" animated battles (#elsilbonvsallnightmares, "Krampus vs. 15 nightmares").
+- Poster (the user: focus on the items, "black silhouettes... with question marks"): Gemini (Chrome, the user's Google profile) with the skeleton sheet + an items reference (our knife, karambit, butterfly, revolver, hats); text added by `tools/event_poster.py` (Luckiest Guy from Roblox's own fonts). Six silhouettes: Krampus horn-karambit, chained bell revolver, horns hat (red); El Silbón sombrero, flute-handle dagger, bone-grip sack-charm revolver (blue). Files: `Desktop\Roblox Assets\Skullduggery\Event\Event thumbnail.jpg` (with the date) and `Lobby board art.jpg`.
+- Recommended start: Sat 26 Dec 2026, 12:00 New York / 9:00 LA / 20:00 Nairobi (17:00 UTC), running to Sun 4 Jan (US winter break). Boxing Day: Christmas gift cards, everyone off school, Saturday peak.
+- Lobby: `controllers/EventBoard` + `config/Event`. A NEXT EVENT stand in the middle between the spawn and the tree (posts on the lamp posts' circle, the conga ring clear): slate roof, brass plate, poster in a gilt frame with chasing marquee bulbs, DAYS/HRS/MIN/SEC tiles and NOTIFY ME (SocialService:PromptRsvpToEventAsync). It reads the Creator Hub event itself (GetUpcomingExperienceEventsAsync: title, start, thumbnail); until one exists it counts to `Event.Fallback` with a drawn title card and no button. First try on the south wall's west bay was rejected: behind the spawn and under the ivy.
+
+#### Event items, Godly pass (2026-12-22)
+- All six items rebuilt to the teaser silhouettes (`visual-review/event/items_vs_poster.jpg`): S-curve Krampus horns (tips flick out), sombrero tilted back 11°, Krampus revolver spikes + scroll guard + chain wrap with two big bells, El Silbón revolver saw-blade top + bone scroll guard + money-bag sack under the barrel, El Silbón knife = plain blade + one metaball bone (crossguard, handle, femur knob), karambit chain + bell.
+- Glowing lines are separate `_Glow` meshes (Neon in Studio): karambit red stripes + ring, Krampus revolver claw marks + muzzle, El Silbón wind line + notes on knife and revolver.
+- Effects (particles, sway, trails) are authored in Studio, not Blender.
+- Scripts: `Desktop\Roblox Assets\Skullduggery\` event_godly.py, Revolver skins/source/event_extras.py, Knife skins/source/event_knives.py, Hats/source/event_hats.py, export_event.py → `to import/Event/*.fbx`.
+
+- **Event items in the game (2026-12-22, the user imported Event - Hats/Knives/Revolvers.fbx)**:
+  - The first import timed out on Roblox's texture upload (HTTP -1, "Request timed out"); a retry worked.
+  - ReplicatedStorage.WeaponModels: Revolver_Krampus, Revolver_Silbon (Blued's Root and Barrel, scale 0.95,
+    lined up by the cylinder: same mesh as OBSIDIAN's, body lands within 0.0001 of OBSIDIAN's),
+    Karambit_Krampus (shape offset 1.1 then a half turn, as the twelve knife skins: blade matches RUBY's
+    exactly), Knife_Silbon (a half turn). Parts + SpecialMesh welded "Hold"; untextured pieces "Extra" with
+    the export's colours; `_Glow` pieces Neon (red #FF3A1E, blue #22A8FF). Glow attribute 1.4.
+  - HatModels "Krampus" (Seat 0.14) and "Sombrero" (Seat 0.2): MeshParts welded to a Root at the
+    imported part's pivot (the hat's Blender origin = the middle of its underside).
+  - Effects: Krampus revolver and karambit embers (OBSIDIAN's, redder); Silbon revolver and knife blue wisps.
+    The Krampus revolver's glow mesh is 7% wider than imported: its claw inlays sat just under the
+    barrel's surface in Roblox and showed only as red edges.
+  - Motion (controllers/CosmeticMotion): the Silbon sack, its string and the bone swing as one (shared
+    "Seed") about the knot; the karambit's chain and bell as one about the chain's top; the Krampus hat's
+    bell. New "Hang" attribute: a weapon piece swings across its own hanging line (a held gun isn't
+    upright in its Root's space). The Krampus REVOLVER's bells do NOT swing: its chain is one mesh with the
+    drops, so swinging pulled the bells off the chain.
+  - config/Cosmetics: the six with `event = true` (Godly weapons, Legendary hats, price 0): never in the
+    hourly stock, never free (Cosmetics.free), never on a bot, not in the doubloon shop's catalogue; an owner
+    wears them. The event shop (Candy Canes / Robux) that sells them is still to build.
+  - Checked in Play under the night lobby's light; place saved (v1161). Nothing committed.
+- **Board on the gate, items hidden till the start, a look at the items (2026-12-22)**:
+  - Tiers confirmed by the user: the guns and knives Godly, the hats Legendary.
+  - config/Event.live(): the event's items don't exist until the start (`Cosmetics.find` returns nil for an
+    `event` item before then), so nobody can own or wear one early (the user: "the item shouldn't appear in
+    the cosmetics list until the event has started"). They were already in no list (not sold, not free).
+  - The NEXT EVENT board hangs ON THE GATE (the user: "put it on the gate... that makes much more sense"):
+    Event.Board.mount "gate", bolted across the piers' fronts, poster 11-20 studs up, countdown under it
+    ending above eye height, so the view out through the bars (GateEyes) stays open. No posts or roof.
+  - controllers/EventPreview, STUDIO ONLY: the six in a row in front of the gate under the board (Krampus's
+    three on the left as you face it, El Silbon's on the right, hats at the ends), turning and bobbing.
+    Beside the gate first: the wall panels were too narrow. Goes when the tree launch display is built.
+  - Particles to come (the user: Krampus "needs to like emit chains... small chains"; El Silbon "musical
+    notes"): Event\particle_sheets.py + particle_chains.py drew two 2x2 flipbook sheets, to import/Event/
+    particles/Event Chains.png and Event Notes.png. Once the user uploads them (Image), the embers and wisps
+    become ParticleEmitters with FlipbookLayout Grid2x2, FlipbookMode Random.
+  - Place saved v1164. Nothing committed.
+- **Chains and notes in (2026-12-22, the user's ids: notes 127543212840099, chains 100586868368615)**: on the
+  event weapons' Glow parts, replacing the embers and wisps. FlipbookLayout Grid2x2, Loop, FlipbookStartRandom
+  with FlipbookFramerate 0, so each particle keeps one of the four pictures. KRAMPUS (revolver rate 4, karambit
+  3): iron chain bits #E2D3C6 -> #9C8478, size 0.23 -> 0.19, unlit (LightInfluence 0: lit, they sank into the
+  dark ground), tumbling (RotSpeed +-220) and falling (accel -2.6). EL SILBON (revolver 4, knife 3): glowing
+  notes #BDE8FF -> #22A8FF, LightEmission 1, size up to 0.2, drifting up (accel 0.45) with a little sway.
+  Checked on the gate display in Play.
+
+## The event's items on show: a teaser at the gate, a ring round the tree (2026-12-22)
+
+controllers/EventDisplay (replaces the Studio-only EventPreview row at the gate).
+- **Before the start** (the user: "it's just one, but cycling through all of them with the question
+  mark"): one black silhouette floats just in front of the gate bars under the board (Blender
+  (0, -38.2), 2.9 up; moved in "closer to the gate" so nobody stands in it), rimmed red (Krampus)
+  or blue (El Silbón). Every 2.6 s it flips like a card to the next of the six shapes. A "?" in the
+  side's colour floats just over its top, a little toward you, kept under the countdown (the user
+  said the first "?" sat behind the item).
+- **At the start**, if you're there: the teaser bursts and goes. Round the courtyard tree the six
+  flip in one by one, silhouette to real item, with sparkle and a flash.
+- **During the event**: the real items, with their own chains, notes and swing, circle the tree
+  (radius 9.5, 8.5 up, a 70 s lap), Krampus and El Silbón taking turns. Each bobs and turns to your
+  camera; the hats tip toward you. If you join after the start, they're already there.
+- In Studio, workspace attribute `EventLive` (true/false) overrides the clock to try both states.
+- Not built yet: walking up and pressing VIEW to open the event shop on an item, because there is
+  no event shop yet.
+
+## Filler names on the leaderboards (2026-12-22)
+
+The user: "add some bots on the leaderboard so it doesn't feel empty... someone who's played maybe
+around 4, 5 hours... once there are 10 actual players enough to put there, those are removed."
+services/Records `FILL`: ten made-up players, from about 5 hours' play down to about 1 (top: 17 kills,
+15 wins, 2,140 doubloons, 8 caught), names in the bots' style. None of the names is a Roblox account
+(checked when they were added, and checked again as each server starts: a name someone has taken
+since is dropped). Real players always show. Each one on a board pushes out its lowest filler, so
+with 10 real players on a board, no fillers are left.
+
+## Premium stacks with everything (2026-12-22)
+
+The user: "if premium players also buy the double pass and the Skull Club... They should benefit from
+all the benefits." config/Night.Double `most` went from 3 to 3.5. Skull Club (x2), the 2X DOUBLOONS
+pass (+1) and Premium (+0.5) all stack, for x3.5 tour pay. Under the old x3 cap, Premium added
+nothing on top of Club + pass.
+
+## Pre-launch: the Yacht kicks checked, the camera's long cast fixed (2026-12-22)
+
+The "Yacht kicks players" bug was found when the yacht really moved. The ship no longer moves
+(controllers/YachtSail slides the sea and coast past it), and AntiCheat leaves it alone. Checked in
+Play: a whole Yacht tour (3 stops, win, pay, back to the lobby) and a museum tour after it, walking
+and jumping throughout. No put-backs, no errors.
+controllers/ThirdPerson `clear()`: no cast when the camera is over 1,000 studs from the head. Right
+after a teleport (lobby to yacht is 6,000 studs) it threw "shapecast distance" every frame, because
+Roblox refuses casts past 1,024.

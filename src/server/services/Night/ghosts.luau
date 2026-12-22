@@ -158,11 +158,61 @@ end
 -- drifts it in a slow ring over the guests, at a ghost's height, facing them, and jumps it to the
 -- next room with them. Its own folder (workspace.NightGhosts), so nothing that lists the bots
 -- (NightBots: the living ones) ever takes it for a guest.
-local RING = 7 -- studs round the guests' middle
-local RING_SPIN = 0.12 -- radians a second
+-- 2026-12-22, the user: they all "just hovering there... it's very obvious [they're] bots. They
+-- should move around a bit. Some go farther away, but still watching. Some higher, some lower...
+-- not too fast". So each has its own ways: how far from the guests it likes to be (a near one or a
+-- far one), how high, how fast, how restless. Every few seconds it drifts somewhere new round the
+-- group (now and then only a little: lingering), always turned to the guests, or to one of them
+-- it has picked to watch.
 local JUMP = 45 -- studs off its spot: put there (the guests moved rooms), not flown
-local botGhosts: { { model: Model, root: BasePart, align: AlignPosition, turn: AlignOrientation, angle: number } } =
-	{}
+local RING = 7 -- studs round the guests' middle: where a player's ghost is put when they move rooms
+type BotGhost = {
+	model: Model,
+	root: BasePart,
+	align: AlignPosition,
+	turn: AlignOrientation,
+	far: number, -- the distance it keeps from the guests' middle, studs
+	high: number, -- its height over a guest's middle, studs
+	restless: number, -- seconds it stays, about
+	offset: Vector3, -- where it is going, from the guests' middle
+	nextMove: number,
+	watch: Participant?,
+	-- where the guests were when it last chose a spot: it floats round THAT, not the guests' live
+	-- middle, or every ghost slid the same way at once whenever the group moved (the user,
+	-- 2026-12-22: "all of them are drifting... in the same direction together")
+	home: Vector3?,
+	catching: boolean, -- the guests have moved off: it'll follow, in its own time
+}
+type Participant = State.Participant
+local botGhosts: { BotGhost } = {}
+local wander = Random.new()
+
+local function newSpot(g: BotGhost, small: boolean, mid: Vector3)
+	if not small or g.home == nil or g.catching then
+		g.home = mid
+		g.catching = false
+		small = false
+	end
+	if small then
+		-- lingering: a few studs off where it is
+		local a = wander:NextNumber(0, math.pi * 2)
+		local d = wander:NextNumber(2, 4)
+		g.offset += Vector3.new(math.cos(a) * d, wander:NextNumber(-1, 1), math.sin(a) * d)
+	else
+		local a = wander:NextNumber(0, math.pi * 2)
+		local d = g.far * wander:NextNumber(0.75, 1.25)
+		g.offset =
+			Vector3.new(math.cos(a) * d, g.high + wander:NextNumber(-1.5, 1.5), math.sin(a) * d)
+	end
+	-- never into the floor, never past a ghost's ceiling
+	g.offset = Vector3.new(g.offset.X, math.clamp(g.offset.Y, 1.5, 12), g.offset.Z)
+	g.nextMove = os.clock() + g.restless * wander:NextNumber(0.7, 1.6)
+	-- now and then it picks one guest to watch, else the whole group
+	local living = State.living()
+	g.watch = if #living > 0 and wander:NextNumber() < 0.5
+		then living[wander:NextInteger(1, #living)]
+		else nil
+end
 local drifting = false
 local ghostFolder: Folder? = nil
 
@@ -190,22 +240,32 @@ local function drift()
 						table.remove(botGhosts, i)
 						continue
 					end
-					local a = g.angle + t * RING_SPIN
-					local bob = math.sin(t * 1.1 + g.angle * 3) * Config.Ghost.bob
-					-- (the guests' roots stand about 3 studs off the floor; a ghost's middle is
-					-- Config.Ghost.hover over it)
-					local spot = mid
-						+ Vector3.new(
-							math.cos(a) * RING,
-							Config.Ghost.hover - 3 + bob,
-							math.sin(a) * RING
-						)
+					local away = if g.home then (mid - g.home).Magnitude else 0
+					if away > JUMP then
+						newSpot(g, false, mid) -- (the guests moved rooms: with them now)
+					elseif away > 14 and not g.catching then
+						-- they've wandered off: it follows, each ghost after its own pause
+						g.catching = true
+						g.nextMove = math.min(g.nextMove, t + wander:NextNumber(0.4, 3.5))
+					end
+					if t >= g.nextMove then
+						newSpot(g, wander:NextNumber() < 0.35, mid)
+					end
+					local bob = math.sin(t * 1.1 + g.far) * Config.Ghost.bob
+					-- (the guests' roots stand about 3 studs off the floor: `high` is over that)
+					local spot = (g.home or mid) + g.offset + Vector3.new(0, bob, 0)
 					if (g.root.Position - spot).Magnitude > JUMP then
 						g.model:PivotTo(CFrame.lookAt(spot, Vector3.new(mid.X, spot.Y, mid.Z)))
 						g.root.AssemblyLinearVelocity = Vector3.zero
 					end
 					g.align.Position = spot
-					g.turn.CFrame = CFrame.lookAt(spot, Vector3.new(mid.X, spot.Y, mid.Z))
+					local w = g.watch
+					local wr = if w and w.alive then State.root(w) else nil
+					local target = if wr then wr.Position else mid
+					local flat = Vector3.new(target.X, spot.Y, target.Z)
+					if (flat - spot).Magnitude > 0.5 then
+						g.turn.CFrame = CFrame.lookAt(spot, flat)
+					end
 				end
 			end
 			task.wait(0.2)
@@ -249,8 +309,9 @@ function Ghosts.makeBot(p: State.Participant)
 	align.Mode = Enum.PositionAlignmentMode.OneAttachment
 	align.Attachment0 = at
 	align.MaxForce = 1e6
-	align.MaxVelocity = Config.Ghost.fly
-	align.Responsiveness = 8
+	-- drifting, not flying: each its own unhurried pace
+	align.MaxVelocity = wander:NextNumber(3.5, 7)
+	align.Responsiveness = 3
 	align.Position = root.Position + Vector3.new(0, 4, 0)
 	align.Parent = root
 	local turn = Instance.new("AlignOrientation")
@@ -260,13 +321,25 @@ function Ghosts.makeBot(p: State.Participant)
 	turn.Responsiveness = 6
 	turn.CFrame = root.CFrame
 	turn.Parent = root
-	table.insert(botGhosts, {
+	-- about two in five keep their distance, watching from the edge of the room
+	local farOne = wander:NextNumber() < 0.4
+	local g: BotGhost = {
 		model = m,
 		root = root,
 		align = align,
 		turn = turn,
-		angle = #botGhosts * 2.4 + math.random() * 0.6,
-	})
+		-- (18 at most: the yacht's smaller rooms are 59 across, and a ghost in the wall looks wrong)
+		far = if farOne then wander:NextNumber(12, 18) else wander:NextNumber(5, 10),
+		high = Config.Ghost.hover - 3 + wander:NextNumber(-3, 4),
+		restless = wander:NextNumber(3, 7),
+		offset = Vector3.zero,
+		nextMove = 0,
+		home = nil,
+		catching = false,
+		watch = nil,
+	}
+	newSpot(g, false, root.Position) -- (where it fell: among the guests)
+	table.insert(botGhosts, g)
 	drift()
 end
 

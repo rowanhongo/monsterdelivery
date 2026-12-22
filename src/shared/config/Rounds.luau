@@ -29,6 +29,10 @@ Rounds.MinPlayers = 4 -- the murder tour (the user, 2026-12-05: "Four players mi
 -- 12 s since 2026-12-21 (the user: "maybe reduce the lobby time by a bit"; the whole wait to
 -- your first move now 28 s: lobby 12, intro 10, role card 6)
 Rounds.IntermissionSeconds = 12
+-- the map vote shows this long after you're back in the lobby (the user, 2026-12-22: "give them
+-- a few seconds... to get their bearings... and then now pop up the maps. Then they vote just as
+-- they're about to get in"): 5 of the 12, so about 7 to vote
+Rounds.VoteAfter = 5
 -- the round's length is the night's (config/Night.Seconds: a fixed 8 minutes, the user
 -- 2026-11-26); services/Night ends it, this is only the clock shown before the night publishes
 Rounds.RoundSeconds = 360

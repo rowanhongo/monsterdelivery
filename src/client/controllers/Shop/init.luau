@@ -335,7 +335,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 	-- user, 2026-12-17: "make sure like people can't see the rates or what's coming next"): those
 	-- are the server's (services/Shop/stock), and so is each player's stock.
 	local function sellable(item: any): boolean
-		return item.price > 0 and not item.reward and not item.invite
+		return item.price > 0 and not item.reward and not item.invite and not item.event
 	end
 
 	-- one not in stock (or yours, or a reward), open in the item view

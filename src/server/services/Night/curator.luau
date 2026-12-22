@@ -16,17 +16,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
-local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 
 local log = Logger.new("Curator")
 
 local Curator = {}
 
--- a door's middle on the floor (plan units to studs: MuseumLayout.Origin + plan * Scale)
-local function doorPoint(door: any, y: number): Vector3
-	local o = Layout.Origin
-	return Vector3.new(o.X + door.at.X * Layout.Scale, y, o.Z + door.at.Y * Layout.Scale)
+-- a door's middle on the floor (plan units to studs: its map's Origin + plan * Scale)
+local function doorPoint(door: any, L: any, y: number): Vector3
+	local o = L.Origin
+	return Vector3.new(o.X + door.at.X * L.Scale, y, o.Z + door.at.Y * L.Scale)
 end
 
 -- the rooms' door graph, breadth first: the doorways from `from` to `to`, in order (rooms and
@@ -35,7 +35,7 @@ function Curator.route(from: string, to: string, y: number): { Vector3 }
 	if from == to then
 		return {}
 	end
-	local prev: { [string]: { room: string, door: any } } = {}
+	local prev: { [string]: { room: string, door: any, layout: any } } = {}
 	local seen = { [from] = true }
 	local queue = { from }
 	while #queue > 0 do
@@ -43,19 +43,21 @@ function Curator.route(from: string, to: string, y: number): { Vector3 }
 		if room == to then
 			break
 		end
-		for _, d in Layout.Doors do
-			local other = if d.a == room then d.b elseif d.b == room then d.a else nil
-			if other and not seen[other] then
-				seen[other] = true
-				prev[other] = { room = room, door = d }
-				table.insert(queue, other)
+		for _, m in Maps.list do
+			for _, d in m.layout.Doors do
+				local other = if d.a == room then d.b elseif d.b == room then d.a else nil
+				if other and not seen[other] then
+					seen[other] = true
+					prev[other] = { room = room, door = d, layout = m.layout }
+					table.insert(queue, other)
+				end
 			end
 		end
 	end
 	local out = {}
 	local room = to
 	while prev[room] do
-		table.insert(out, 1, doorPoint(prev[room].door, y))
+		table.insert(out, 1, doorPoint(prev[room].door, prev[room].layout, y))
 		room = prev[room].room
 	end
 	return out

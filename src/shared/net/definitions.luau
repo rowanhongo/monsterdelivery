@@ -138,6 +138,9 @@ local remotes: { [string]: Kind } = {
 	-- Rounds: SIT OUT the next rounds, or stop sitting out: `SetAfk(on: boolean)`
 	-- (controllers/RoundHud -> services/Rounds)
 	SetAfk = "Event",
+	-- client -> server `VoteMap(name)`: this player's vote for the next round's map (config/Maps;
+	-- controllers/MapVote -> services/MapVote)
+	VoteMap = "Event",
 	-- client -> server `Arrived()`: this player's arrival (controllers/Arrival: the walk to the gate,
 	-- the treasure map the first time) is over; services/Rounds may now put them in a tour
 	Arrived = "Event",

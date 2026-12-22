@@ -20,8 +20,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Areas = require(ReplicatedStorage.Shared.util.MuseumAreas)
-local Config = require(ReplicatedStorage.Shared.config.Night)
-local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 local Shot = require(script.Parent.Parent.Parent.ui.Shot)
@@ -36,7 +35,7 @@ local LINES = {
 	-- (tonight's place by name: one of the game's tours, config/Night.Tonight)
 	{
 		at = 0.3,
-		text = "Good evening, guests! Tonight's midnight tour: " .. Config.Tonight.place .. ".",
+		text = "", -- (set as it plays: tonight's map, config/Maps)
 		hold = 3.9,
 	},
 	-- (the plinths line went 2026-12-21, the intro down to 10 s: config/Night.Opening.welcome)
@@ -45,16 +44,10 @@ local LINES = {
 local FOYER_SHOT = 3.0 -- the Foyer from above (4.2 till 2026-12-21)
 local ROOM_SHOT = 0.8 -- each room (1.0 till 2026-12-21)
 local ROOMS_SHOWN = 6
-local SHOWN = { "DinoHall", "Egypt", "Space", "OceanHall", "Viking", "Baths", "Cafe" }
 local BAR = 0.11 -- the black bars, a share of the screen's height each
 
 local function roomLabel(name: string): string
-	for _, r in Layout.Rooms do
-		if r.name == name then
-			return string.upper(r.label or r.name)
-		end
-	end
-	return string.upper(name)
+	return string.upper(Maps.label(name))
 end
 
 function Intro.start()
@@ -118,13 +111,13 @@ function Intro.start()
 		Size = UDim2.fromOffset(0, 34),
 	}, true)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, tonight)
-	Paper.words(tonight, {
+	local tonightText = Paper.words(tonight, {
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		FontFace = Paper.LABEL,
 		TextSize = 20,
 		TextColor3 = Paper.PAPER,
-		Text = "TONIGHT: " .. string.upper(Config.Tonight.place),
+		Text = "",
 	})
 
 	local camParams = RaycastParams.new()
@@ -226,7 +219,7 @@ function Intro.start()
 		return groupFrom(sum / n, f)
 	end
 	groupFrom = function(mid: Vector3, f: number): CFrame
-		local c = Areas.centre(Config.FirstRoom) or mid
+		local c = Areas.centre(Maps.current().first) or mid
 		local away = (mid - c) * Vector3.new(1, 0, 1)
 		away = if away.Magnitude > 1 then away.Unit else Vector3.new(0, 0, 1)
 		local want = mid + away * (16 - 4 * f) + Vector3.new(0, 7 - 2 * f, 0)
@@ -245,7 +238,8 @@ function Intro.start()
 	-- after `most` seconds
 	local function prestream(most: number)
 		local left = 0
-		for _, name in { Config.FirstRoom, table.unpack(SHOWN) } do
+		local map = Maps.current()
+		for _, name in { map.first, table.unpack(map.shown) } do
 			local c = Areas.centre(name)
 			if c then
 				left += 1
@@ -271,6 +265,10 @@ function Intro.start()
 	local function play()
 		stamp += 1
 		local mine = stamp
+		-- tonight's map (config/Maps): its name, its first room, the rooms shown
+		local map = Maps.current()
+		LINES[1].text = "Good evening, guests! Tonight's midnight tour: " .. map.place .. "."
+		tonightText.Text = "TONIGHT: " .. string.upper(map.place)
 		-- the rooms it flashes through: the showpieces (the Storeroom and the Cafe don't sell a
 		-- museum), any without a clear shot left out. EACH ROOM IS STREAMED IN FIRST (the user,
 		-- 2026-12-07: "some rooms aren't loading... for new fresh servers"): the museum streams
@@ -283,7 +281,7 @@ function Intro.start()
 			if mine ~= stamp then
 				return
 			end
-			for _, r in SHOWN do
+			for _, r in map.shown do
 				if #rooms < ROOMS_SHOWN and pick(r, 16) then
 					table.insert(rooms, r)
 				end
@@ -324,7 +322,7 @@ function Intro.start()
 			cam.CameraType = Enum.CameraType.Scriptable
 			local shot: CFrame? = nil
 			if t < FOYER_SHOT or roomsEnd == math.huge then
-				shot = roomShot(Config.FirstRoom, math.min(t / FOYER_SHOT, 1), 20)
+				shot = roomShot(map.first, math.min(t / FOYER_SHOT, 1), 20)
 				title.Visible = t < FOYER_SHOT - 0.6
 			elseif t < roomsEnd then
 				title.Visible = false

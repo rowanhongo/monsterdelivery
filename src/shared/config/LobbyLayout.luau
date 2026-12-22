@@ -367,7 +367,7 @@ LobbyLayout.GateEyes = {
 	sides = 3, -- pairs round the trees' trunks
 	-- studs past the gate (at 178 a true-size pair was a 3 px speck: 2026-12-09; 45-130 still too
 	-- small to spot through the gate, and 40-100 at 1 stud specks still, 2026-12-16: "I'm also not
--- seeing them")
+	-- seeing them")
 	reach = { 30, 75 },
 	cone = 40, -- degrees either side of straight out
 	height = { 2.5, 6 }, -- studs off the ground (crouched in the undergrowth)

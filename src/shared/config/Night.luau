@@ -111,8 +111,11 @@ Night.CloseUps = 3
 --     studs of the murderer when the lights went out, or not. The murderer gets one too, made up.
 -- Bots read it as well (services/Night botVote). Not a flash photo, colour chips or other kinds
 -- (the user turned those down the same day).
+-- 2026-12-22, the user: CLUE 40% of the time (was 30%), and a FIRST-TIMER's first vote always lands
+-- on a clue (anyone in the tour with no tour finished yet), so new players learn what clues are for;
+-- never THE MURDERER STOOD HERE on that one ("the clue that doesn't give the most").
 Night.Clue = {
-	chance = 0.3,
+	chance = 0.4,
 	spin = 3.2,
 	reveal = 0.7,
 	show = 1.4,
@@ -299,8 +302,10 @@ Night.Boost = { product = 3747770611, robux = 99, times = 5 }
 -- a game pass for it"; then "Premium players can get 1.5x... That's too much. So when they stack,
 -- it's only 3x"): the 2X DOUBLOONS pass adds one more lot of the tour's pay and Roblox Premium
 -- half a lot (`premium`), on top of each other and of the Skull Club, the whole never past `most`
--- times the pay (Club + pass = x3; Premium adds nothing past that). `pass`: the game pass id,
--- `robux` the price to show till Roblox says this player's own.
-Night.Double = { pass = 2129470545, robux = 999, premium = 0.5, most = 3 }
+-- times the pay. Everything stacks (the user, 2026-12-22: "if premium players also buy the double
+-- pass and the Skull Club... They should benefit from all the benefits"; it was capped at x3, so
+-- Premium added nothing to Club + pass): Club x2 + pass + Premium half = x3.5. `pass`: the game
+-- pass id, `robux` the price to show till Roblox says this player's own.
+Night.Double = { pass = 2129470545, robux = 999, premium = 0.5, most = 3.5 }
 
 return Night

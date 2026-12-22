@@ -6162,16 +6162,34 @@ def build_egypt(coll, mat):
     gy = Mesh("Egypt_Glyphs")
     gh = Mesh("Egypt_GlyphsHigh")
     bd = Mesh("Egypt_Borders")
+    # the sandstone walls are laid in blocks (2026-12-22, the user: the walls looked flat, "like
+    # bricks... some detail is missing"): courses of blocks 0.14 proud of a darker mortar bed, so
+    # the joints read; the glyph columns and the block borders stand on the blocks' faces
+    bk = Mesh("Egypt_Blocks")
+    bh = Mesh("Egypt_BlocksHigh")
+    mo = Mesh("Egypt_Mortar")
+    BLOCK = 0.34  # the blocks' face, out from the wall line
+    BLOCK_COLS = ("Travertine", "Travertine", "Travertine", "Stone")
+    ENDS = {"x": ("open", "open"), "y": ("concave", "concave")}  # the end walls stop at the long walls' blocks
+    # where no block is ever seen: behind the summit and its tomb front, and behind each stair step
+    HIDDEN = {north: [(FX0 - 0.3, WI, 0, TOP + 0.4)] + [(SX0 + (k - 1) * TREAD, SX0 + k * TREAD, 0, TOP * (k - 0.5) / NSTEP - 0.4)
+                                                       for k in range(1, NSTEP + 1)],
+              east: [(SY0 - 0.3, DI, 0, TOP + 0.4)]}
     STRIPES = ("Lapis", "Ochre", "TileRed", "Ochre", "Faience", "Ochre")
     for wall, ops in band_walls:
         axis, face, inward, u0, u1 = wall
         n = wall_normal(wall)
         wall_band(wd, wall, 0, 0.8, 0.4, "Slate", ops)
         wall_band(wd, wall, 0.8, 3.6, 0.22, "TileRed", ops)
-        eg_border(bd, wall, 3.6, 4.3, 0.28, ops)
-        wall_band(wd, wall, 4.3, 21.0, 0.2, "Travertine", ops)
-        eg_border(bd, wall, 21.0, 21.7, 0.28, ops)
-        wall_band(wd, wall, 21.7, 43.0, 0.2, "Travertine", ops)
+        eg_border(bd, wall, 3.6, 4.3, 0.44, ops)
+        wall_band(mo, wall, 4.3, 21.0, 0.2, "TravertineDark", ops)  # the mortar bed
+        bops = ops + HIDDEN.get(wall, [])
+        coursed(bk, wall, ENDS[axis], 4.3, 21.0, bops, 1.4, (2.6, 3.4, 3.0, 3.8, 2.2), BLOCK_COLS, 0.2, BLOCK - 0.2,
+                21.0 + face, gap=0.1)
+        eg_border(bd, wall, 21.0, 21.7, 0.44, ops)
+        wall_band(mo, wall, 21.7, 43.0, 0.2, "TravertineDark", ops)
+        coursed(bh, wall, ENDS[axis], 21.7, 43.0, bops, 1.42, (2.6, 3.4, 3.0, 3.8, 2.2), BLOCK_COLS, 0.2, BLOCK - 0.2,
+                61.0 + face, gap=0.1)
         wall_band(wd, wall, 43.0, 45.0, 0.24, "Sand", ops)
         for pu0, pu1, z0, z1 in band_pieces(u0, u1, 43.0, 45.0, ops):  # the khekher frieze
             k_n = max(1, int((pu1 - pu0) / 0.95))
@@ -6198,7 +6216,7 @@ def build_egypt(coll, mat):
                 u = ua + (j + 0.5) * step
                 if any(abs(u - lu) < w / 2 + 1.2 and z0 - 3.5 < lz < z0 + h + 0.5 for lu, lz in LAMPS[wname]):
                     continue
-                glyph_column(m or gy, facing(tuple(wall_point(wall, u, z0, 0.2)), wall_normal(wall)), h, w, seed + 17 * k + j)
+                glyph_column(m or gy, facing(tuple(wall_point(wall, u, z0, BLOCK)), wall_normal(wall)), h, w, seed + 17 * k + j)
     columns_on("south", [(-41.0, -31.6), (-3.4, 8.0), (17.0, 41.0)], seed=1.0)
     columns_on("west", [(-26.0, -18.0), (-1.5, 6.5)], seed=40.0)
     columns_on("east", [(-26.0, -20.0), (-11.0, -6.6)], seed=70.0)
@@ -6329,7 +6347,11 @@ def build_egypt(coll, mat):
     eg_stop(((FX0 + FX1) / 2, (SY0 + DI) / 2, TOP / 2), (FX1 - FX0, DI - SY0, TOP))
     # the tomb front under it: a granite plinth, sandstone, the torus at its edge, the cornice
     py.box(((FX0 + FX1) / 2, SY0 + 0.0, 0.5), (FX1 - FX0, 0.8, 1.0), "Slate")
-    py.box(((FX0 + FX1) / 2, SY0 + 0.25, 11.6), (FX1 - FX0, 0.5, 21.2), "Travertine")
+    mo.box(((FX0 + FX1) / 2, SY0 + 0.25, 11.6), (FX1 - FX0, 0.5, 21.2), "TravertineDark")
+    FDX = (FX0 + FX1) / 2
+    front = ("x", SY0, -1, FX0, FX1)  # its face, as a wall facing south
+    coursed(bk, front, ("open", "open"), 1.0, 22.2, [(FDX - 5.1, FDX + 5.1, 0, 17.1)], 1.4, (2.6, 3.4, 3.0, 3.8, 2.2),
+            BLOCK_COLS, 0.0, 0.14, 91.0, gap=0.1)
     pd.rod((FX0 + 0.15, SY0 - 0.05, 1.0), (FX0 + 0.15, SY0 - 0.05, 22.2), 0.22, "Ochre", seg=8)
     pd.rod((FX0 + 0.15, SY0 - 0.05, 22.2), (CRN - 0.1, SY0 - 0.05, 22.2), 0.22, "Ochre", seg=8)
     prof = [(-0.4, 0.0), (0.25, 0.0), (0.35, 0.3), (0.55, 0.9), (0.8, 1.5), (0.95, 1.9), (0.95, 2.62), (-0.4, 2.62)]
@@ -6345,7 +6367,6 @@ def build_egypt(coll, mat):
         pd.sphere((x_, 7.26, TOP + 2.2), 0.06, "TileRed", seg=5)  # its sun
     eg_stop(((FX0 + CRN) / 2, 7.5, TOP + 1.25), (CRN - FX0, 0.7, 2.5))
     # the false door: frames stepping in to a dark door that is not a door, a drum roll over it
-    FDX = (FX0 + FX1) / 2
     for (xa, xb, za, zb, dy, col) in ((FDX - 5.0, FDX - 3.0, 1.0, 15.0, 0.35, "Travertine"), (FDX + 3.0, FDX + 5.0, 1.0, 15.0, 0.35, "Travertine"),
                                       (FDX - 5.0, FDX + 5.0, 15.0, 17.0, 0.35, "Travertine"),
                                       (FDX - 3.0, FDX - 2.0, 1.0, 13.5, 0.2, "TravertineDark"), (FDX + 2.0, FDX + 3.0, 1.0, 13.5, 0.2, "TravertineDark"),
@@ -6357,9 +6378,9 @@ def build_egypt(coll, mat):
     Mo = facing((FDX, SY0 - 0.35, 15.3), (0, -1, 0))
     for k in range(4):
         glyph(pd, Mo @ Matrix.Translation((-3.3 + k * 2.2, 0.85, 0)), GLYPHS[(k * 5) % len(GLYPHS)], 1.2, "Lapis")
-    winged_sun(pd, facing((FDX, SY0 - 0.05, 19.4), (0, -1, 0)), 13.0, 2.6)
+    winged_sun(pd, facing((FDX, SY0 - 0.19, 19.4), (0, -1, 0)), 13.0, 2.6)
     for x_ in (FX0 + 2.5, FX0 + 5.0, FX1 - 5.6, FX1 - 3.1):
-        glyph_column(pd, facing((x_, SY0 - 0.05, 6.5), (0, -1, 0)), 13.5, 1.6, 400.0 + x_)
+        glyph_column(pd, facing((x_, SY0 - 0.19, 6.5), (0, -1, 0)), 13.5, 1.6, 400.0 + x_)
     # the capstone, gilded, knocked crooked in the summit's far corner ("straighten the pyramid")
     so = Mesh("Egypt_Solid")
     so.box((36.5, 23.5, TOP + 0.4), (5.0, 5.0, 0.8), "Slate", bevel=0.06)
@@ -6561,7 +6582,7 @@ def build_egypt(coll, mat):
                 EG_LIGHTS.append(("Glow", (x_ + inward * 1.2, u, z + 1.75)))
     LAMPGLOW.clear()
 
-    objs = [m_.finish(coll, mat) for m_ in (wd, fr, bd, gy, gh, cl, gl, fl, sd, py, pd, so, ex, cp, rr, gw, dc)]
+    objs = [m_.finish(coll, mat) for m_ in (wd, mo, bk, bh, fr, bd, gy, gh, cl, gl, fl, sd, py, pd, so, ex, cp, rr, gw, dc)]
     anchor = Mesh("Egypt_Anchor")
     anchor.box((0, 0, 0), (0.2, 0.2, 0.2), "Ink")
     objs.append(anchor.finish(coll, mat))

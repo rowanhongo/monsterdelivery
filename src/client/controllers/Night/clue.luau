@@ -24,8 +24,8 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local Config = require(ReplicatedStorage.Shared.config.Night)
-local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
-local Minimap = require(script.Parent.Parent.Minimap) :: any
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
+local TourMapArt = require(script.Parent.Parent.Parent.ui.TourMapArt)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 
@@ -264,6 +264,9 @@ function Clue.start()
 
 	-- THE MURDERER STOOD HERE: the room's map, cropped, a ghost in a red ring on the spot
 	local function stoodMap(data: any)
+		-- (the room's own map, config/Maps)
+		local tour = Maps.ofRoom(data.name) or Maps.current()
+		local Layout = tour.layout
 		local o = Layout.Origin
 		local box: { number }? = nil
 		for _, r in Layout.Rooms do
@@ -279,7 +282,7 @@ function Clue.start()
 		local bh = if box then box[4] * sc else 60
 		local maxW, maxH = CARD_W - 24, 170
 		local ppS = math.min(maxW / (bw * 1.1), maxH / (bh * 1.1)) -- px a stud
-		local cx, cz, spanX, spanZ = Minimap.frame()
+		local cx, cz, spanX, spanZ = Maps.frame(tour)
 		local W, H = spanX * ppS, spanZ * ppS
 		local function onMap(x: number, z: number): Vector2
 			return Vector2.new(
@@ -300,10 +303,18 @@ function Clue.start()
 			Position = UDim2.fromOffset(winW / 2 - mid.X, winH / 2 - mid.Y),
 			Size = UDim2.fromOffset(W, H),
 			BackgroundTransparency = 1,
-			Image = Layout.MapImage,
-			ImageRectSize = Vector2.new(Layout.MapImageSize[1], Layout.MapImageSize[2]),
+			Image = tour.image or "",
+			ImageRectSize = Vector2.new(
+				(tour.imageSize or { 1024, 1024 })[1],
+				(tour.imageSize or { 1024, 1024 })[2]
+			),
 			ScaleType = Enum.ScaleType.Stretch,
 		}, window)
+		if tour.image == nil then
+			TourMapArt.draw(map, tour, function(x: number, z: number): Vector2
+				return onMap(x, z)
+			end, false)
+		end
 		-- (the room in the dark, as it was)
 		make("Frame", {
 			Size = UDim2.fromScale(1, 1),
