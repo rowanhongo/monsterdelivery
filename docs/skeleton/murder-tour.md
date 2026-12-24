@@ -2599,3 +2599,96 @@ one big total, two or three short rows. controllers/Night/result, in our paper l
 The lobby's event board stands 10.6 studs behind the spawn, where the camera starts, and Roblox's
 camera only stops at solid parts: it ended up inside the board. The board's back and its plaque's
 back are solid now (controllers/EventBoard), so the camera stops in front.
+
+## A clean screen for filming (2026-12-23)
+
+The user: "I now want to record the video... I don't want any UI... Just the screen. Maybe the timer in
+the lobby it's okay... The instructor text can remain." controllers/Record: **R** hides all UI and
+brings it back, in Studio and for the game's owner only. The Curator's box stays, and the lobby
+countdown until a tour starts; so do the fades between rooms, the black of a death and the intro's
+bars. The vote still works by clicking whoever is in the middle of the screen. A new screen is hidden
+by default: to keep one on film, add it to `STAYS`.
+The test panel (T, Studio only) also has RED MURDERER, EVERY TOUR: you're the murderer, in red, in
+every tour until BE THE MURDERER or BE A GUEST is pressed.
+
+## THE ROUND REBUILT: free roam, safes, tasks (agreed with the user, 2026-12-24)
+
+Playtesters said there was no way to avoid the murderer and nothing to do. The user's decisions
+(museum first, the yacht after they have tried it; the live game stays as it is until published):
+
+- **Free roam.** Everyone walks the whole map. No locked rooms, no travel, and all the clues are gone.
+- **Minimap** in the corner, opened with M or a tap. Guests see themselves, the tasks and the safes.
+  The murderer sees everyone on it, in the dark too.
+- **Lights on 45 s (35 at first), off 10 s**, with the flicker before. The murderer kills only in the dark, once a
+  blackout at most.
+- **Safe zones are safes** (coffins for a day; see below). One person each, the door hides who. They show on everyone's map when the
+  lights come on, move every time, and open at the flicker. By players left (murderer included):
+  6 or more 3, 5 has 2, 4 has 1, 3 has 0. The murderer may take one but can't kill from inside.
+- **Tasks open the safes** (the user's idea). Not done when the lights go: they stay shut. There is
+  no win by tasks. 4 tasks at 8+ players, 3 at 5 to 7, 2 at 4, none at 3, about 6 s each. The murderer
+  can fake one, which doesn't count.
+- **Bodies stay where they fall.** E reports one and calls the meeting; the reporter is the caller.
+- **Emergency meetings:** 2 a round for the server, one a person, not in the dark; button on
+  everyone's screen under the minimap (N), with how many are left.
+- **A meeting:** 15 s to talk, when the caller may ACCUSE one person; 8 s to pick with the revolvers.
+- **Guests win** by shooting the murderer or after three blackouts in a row without a kill.
+  **The murderer wins** when one guest is left.
+- **Ghosts** only predict WHO DIES NEXT. They are NOT told who the murderer is (see below).
+
+Changed the same day, once the user saw it running:
+
+- **EMERGENCY MEETING is on everyone's screen**, under the minimap, showing 2 / 2, then 1 / 2. The
+  button in the Foyer is gone. Grey when the lights are out or you have called yours.
+- **The coffins became safes** ("the save zones being coffins is just confusing. Mark them better"): a
+  steel museum safe with a lit sign, red LOCKED, green SAFE, grey TAKEN. Green shield with a tick on
+  the map and over an open one, grey shield with a padlock while locked.
+- **The YOU mark** is your skull on your bone colour in a white ring, with a point the way you face.
+- Every safe and task place was measured facing the wall at first. `at`'s quarter turn now faces the
+  open floor, and none stands within 8 studs of a door (config/TourPlaces).
+- Bots: half do a task each lights-on, no two at one station. In the rounds watched they did 2 to 4 of
+  the tasks, so players mostly have to help. They ignore bodies for the first 4 to 7 s of light.
+- Once the murderer kills, the dark ends 3 s later (Stage.afterKill), not at the full 10.
+- The yacht was out of the map vote until it was rebuilt for this round (below).
+
+After the user played it (2026-12-24):
+
+- **Nothing tells a ghost who the murderer is** ("it shouldn't just blatantly write on the screen that
+  this person is the murderer"). The red name, red ring and red map dot are gone. Ghosts see in the
+  dark, so one in the right room sees it happen. The murderer is in the WHO DIES NEXT line-up and can be
+  picked like anyone; leaving them out or refusing the pick would give them away.
+- **An accused person's role** is only ever shown if they are actually shot.
+- **Lights on is 45 s** ("the time for the task is too small").
+- **One thing at a time when you die**: MURDERED! alone for 4.2 s (`S.hush`, controllers/Night/state),
+  then the ghost's screen; PREDICT comes back only with the lights. No ghost line during your own card.
+- **People missing from a meeting** (it said 7, 4 stood there): two bots that had been in safes had no
+  body at all but still counted as alive. Unanchoring a body gives it to the nearest player's computer;
+  most likely they fell through the floor there. That fall was never reproduced. Now the server keeps
+  bots' bodies (`SetNetworkOwner(nil)`), and `keepIn` (services/Night) puts anyone living who drops
+  20 studs under their last floor back on it, and counts out a bot with no body left.
+- **Every ghost comes to a meeting**: only players' did; bots' ghosts stayed rooms away.
+- **The nine task stations and the safe were remodelled** from soft shapes (Parts.kit `egg`, `beam`,
+  `tube`, `ring`, `plaque`): a sulking toaster, a mummy down to spotted shorts, something purple in the
+  crate, a brass padlock on a chain.
+- **The mini-game card**: a big round button with your own key on it that squashes, a red-to-green
+  gauge with a needle, ticked rings for each go, and NICE! / MISS!. Guests near the station are hidden
+  from your camera while you work.
+- **After a kill the Curator only says "Someone was murdered!"** "Find the body and report it" sounded
+  like a new task in place of the real ones (the user).
+
+### The yacht, for the same round (2026-12-24, "you can build the yacht")
+
+The same rules on both maps; the yacht is back in the vote (`ready = true`).
+
+- **Doorways are open** and the doors swing (services/Doors builds both maps' doors). The ship's model
+  has the openings; the door leaves are their own meshes, `Yacht_LeafInside` and `Yacht_LeafDeck`.
+  In since the user's import of 24 Dec (map picture 98245940130162).
+- **Nothing on a wall may cross a doorway:** Rembrandt hung over the Suite's library door and a lamp in
+  mid-air in the Bar's. Both are fixed and imported (24 Dec);
+  yacht.py's `clear_of_doors` now stops the build if it happens again.
+- **20 safe places over all nine rooms, 8 tasks**, one a room but the Library: flamingo (Sun Deck),
+  clock (Saloon), lobster (Dining), cork (Bar), toaster (Galley), bath (Suite), horn (Bridge), anchor
+  (Bow). config/TourPlaces.Yacht.
+- **The corner minimap** zooms in and slides along with you: the ship is over four times as long as it
+  is wide, a thin strip otherwise. Marks past its ends sit at its edge. M still shows the whole ship.
+- **The pool:** bots walk round it, and no one is placed in it for a meeting.
+- Ghosts can fly over the open decks but stay aboard.

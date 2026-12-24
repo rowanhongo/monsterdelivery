@@ -97,14 +97,12 @@ export type Door = {
 }
 
 -- an opening high in a wall (onto a balcony): plan point on the wall, studs for the rest.
--- `tourField`: a force field fills it while the murder tour is on (services/Doors)
 export type Opening = {
 	at: Vector2,
 	axis: "x" | "y",
 	width: number,
 	bottom: number,
 	top: number,
-	tourField: boolean?,
 }
 
 -- a raised floor: a slab (walk under it) or a solid block (walk only on top)
@@ -400,12 +398,10 @@ MuseumLayout.Doors = {
 } :: { Door }
 
 -- the high loop: Dino Hall's balcony (+19) joins Egypt's pyramid top and the Space deck
--- through these openings high in Dino Hall's west and east walls. Shut by a force field on the
--- murder tour (the user, 2026-12-07: "I can walk using the stairs on top into other rooms. That
--- shouldn't be possible. There should be like a force field blocking"), as the doors are shut.
+-- through these openings high in Dino Hall's west and east walls.
 MuseumLayout.Openings = {
-	{ at = Vector2.new(210, 77), axis = "x", width = 12, bottom = 25, top = 49, tourField = true },
-	{ at = Vector2.new(450, 82), axis = "x", width = 12, bottom = 25, top = 49, tourField = true },
+	{ at = Vector2.new(210, 77), axis = "x", width = 12, bottom = 25, top = 49 },
+	{ at = Vector2.new(450, 82), axis = "x", width = 12, bottom = 25, top = 49 },
 	-- the Foyer mirror: a window in the south wall onto a mirrored copy of the room (Mirror)
 	{ at = Vector2.new(255, 460), axis = "y", width = 14, bottom = 1, top = 15 },
 } :: { Opening }
@@ -2929,7 +2925,7 @@ MuseumLayout.DayLighting = {
 	Ambient = Color3.fromRGB(170, 170, 185),
 	ExposureCompensation = 0.6,
 }
--- THE MAP'S PICTURE (controllers/Minimap): the whole finished museum straight down, roofs left
+-- THE MAP'S PICTURE (controllers/Night/map): the whole finished museum straight down, roofs left
 -- out, flat-lit; tools/blender/render_map.py renders it (Desktop/Roblox Assets/Skullduggery/
 -- Museum/MuseumMap.png) and the user uploads it. Re-render and re-upload when a room changes.
 MuseumLayout.MapImage = "rbxassetid://104981756910086"

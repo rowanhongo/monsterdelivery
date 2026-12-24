@@ -14,6 +14,11 @@ S.role = nil :: string? -- "Murderer", "Innocent"; nil outside a tour
 S.colour = "" -- your bone colour's name
 S.out = false -- killed or shot this tour (a ghost now)
 S.spectator = false -- joined mid-tour: a ghost from the start, watching (services/Night.spectate)
+-- ONE THING AT A TIME WHEN YOU DIE (the user, 2026-12-24: "the murderer's at work, you've been
+-- murdered, predict, all at the same time"): till this moment only the MURDERED! card shows
+S.HUSH = 4.2 -- seconds of it
+S.hushTill = 0
+S.busy = false -- doing a task (Night/tasks): no prompts meanwhile
 S.below = 0 -- px from the top: where the space under the tour bar and the Curator's line starts
 S.badge = nil :: GuiObject? -- your role's badge, top left (Night/hud): the role card flies into it
 -- a picture of one of the museum's rooms, taken as the intro flies through it (Night/intro): the
@@ -27,11 +32,27 @@ function S.fire(what: string, ...: any)
 	changedEvent:Fire(what, ...)
 end
 
+function S.hushed(): boolean
+	return os.clock() < S.hushTill
+end
+
+-- (`wait`: seconds till you actually die, for a shot still to be fired)
+function S.hush(wait: number)
+	S.hushTill = os.clock() + wait + S.HUSH
+	task.delay(wait + S.HUSH + 0.05, function()
+		if S.out and not S.hushed() then
+			changedEvent:Fire("hushOver")
+		end
+	end)
+end
+
 function S.reset()
 	S.spectator = false
 	S.role = nil
 	S.colour = ""
 	S.out = false
+	S.hushTill = 0
+	S.busy = false
 	-- (a local flag the lobby's own screens wait on, so they don't come up under the tour's
 	-- banner, credits and role tag: controllers/SideMenu)
 	game:GetService("Players").LocalPlayer:SetAttribute("TourShown", nil)

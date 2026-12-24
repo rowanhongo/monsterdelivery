@@ -23,13 +23,14 @@
 --     every ghost it shows (the pose is the joints' Transform, which the mirror copies too).
 --   * FOLLOW A PLAYER (bottom middle, < and >, or Q and E): watch a guest from behind them, or
 --     float free.
---   * PREDICT (B, or the button): who dies next (each room, until the lights go out) and, once a
---     tour, who the murderer is. A WINDOW OF PAPER like the end-of-tour slip (Paper.window: a
---     shadow, a hairline, a torn foot, the question in ransom letters across its top edge; the
---     user, 2026-12-10: "make it the paper, like the other ones we have. Right now it's just a
---     square"): the payout on an ink well, two paper tabs, everyone still alive on a white slip
---     with their skull on their bone colour, YOUR PICK in red, how many ghosts called each one,
---     CLOSED over the lineup when it's shut.
+--   * PREDICT (B, or the button): who dies next, each time the lights are on, until they go out.
+--     Ghosts aren't told who the murderer is (a red name said so for a day; the user, 2026-12-24:
+--     "it shouldn't just blatantly write on the screen that this person is the murderer"): they see
+--     in the dark, so one in the right room sees it happen.
+--     A WINDOW OF PAPER like the end-of-tour slip (Paper.window; the user, 2026-12-10:
+--     "make it the paper, like the other ones we have"): the payout on an ink well, everyone who
+--     may die on a white slip with their skull on their bone colour, YOUR PICK in red, how many
+--     ghosts called each one, CLOSED over the lineup when it's shut.
 --     HOW IT PLAYS (the user, 2026-12-10: "it opens... when it's at night. It's just weird. So
 --     figure out its functionality and have it work in a way that is enjoyable"):
 --       - it never opens by itself. The curator's note points at PREDICT (Arrival/guide) only
@@ -52,7 +53,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local Device = require(ReplicatedStorage.Shared.util.Device)
-local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Net = require(ReplicatedStorage.Shared.net)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local Gal = require(script.Parent.gallery)
@@ -72,7 +73,7 @@ local OTHER_FADE = 0.2 -- another ghost, on a ghost's screen
 local TILE_W, TILE_H = 84, 112
 local PANEL_W = 640
 -- the predict window's rows, px (its height is worked out from them: Paper.window isn't auto-sized)
-local PAD_TOP, HEAD_H, TABS_H, NOTE_H, GAP = 30, 50, 40, 20, 12
+local PAD_TOP, HEAD_H, NOTE_H, GAP = 30, 50, 20, 12
 local PER_ROW = (PANEL_W - 44 + 10) // (TILE_W + 10)
 
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
@@ -380,6 +381,7 @@ function Ghost.start()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 	})
+	question.set("WHO DIES NEXT?", "bright")
 	local body = make("Frame", {
 		Name = "Body",
 		Size = UDim2.fromScale(1, 1),
@@ -403,14 +405,14 @@ function Ghost.start()
 		Size = UDim2.new(1, 0, 0, HEAD_H),
 		BackgroundTransparency = 1,
 	}, body)
-	local kicker = Gal.label(head, {
+	Gal.label(head, {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.fromScale(0, 0.3),
 		Size = UDim2.fromOffset(360, 18),
 		FontFace = Paper.LABEL,
 		TextSize = 17,
 		TextColor3 = Paper.BLOOD,
-		Text = "A GHOST'S WAGER",
+		Text = "A GHOST'S WAGER  ·  EVERY BLACKOUT",
 	})
 	local record = Gal.label(head, {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -433,12 +435,13 @@ function Ghost.start()
 		Position = UDim2.new(0, 10, 0.5, 0),
 		Size = UDim2.fromOffset(30, 30),
 	})
-	local pays = Gal.label(well, {
+	Gal.label(well, {
 		Position = UDim2.fromOffset(46, 4),
 		Size = UDim2.new(1, -54, 0, 26),
 		FontFace = Paper.LABEL,
 		TextSize = 24,
 		TextColor3 = Color3.fromHex("#F2C94C"),
+		Text = string.format("+%d", Config.Pay.betVictim),
 	})
 	local odds = Gal.label(well, {
 		Position = UDim2.fromOffset(46, 28),
@@ -446,56 +449,6 @@ function Ghost.start()
 		TextSize = 13,
 		TextColor3 = Paper.PAPER,
 	})
-	local tab = "victim"
-	local TAB_NAMES = { victim = "NEXT VICTIM", murderer = "THE MURDERER" }
-	-- the two tabs, the shop's paper tabs: the open one filled (NEXT VICTIM red, THE MURDERER ink),
-	-- the other paper with an ink edge
-	local tabRow = make("Frame", {
-		LayoutOrder = 2,
-		Size = UDim2.new(1, 0, 0, 40),
-		BackgroundTransparency = 1,
-	}, body)
-	make("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 10),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, tabRow)
-	local tabButtons: { [string]: TextButton } = {}
-	local TAB_FILL = { ["NEXT VICTIM"] = Paper.BLOOD, ["THE MURDERER"] = Paper.INK }
-	for k, name in { "NEXT VICTIM", "THE MURDERER" } do
-		local b = make("TextButton", {
-			LayoutOrder = k,
-			Size = UDim2.fromOffset(200, 40),
-			BackgroundColor3 = Paper.PAPER,
-			BorderSizePixel = 0,
-			AutoButtonColor = true,
-			FontFace = Paper.LABEL,
-			TextSize = 19,
-			TextColor3 = Paper.INK,
-			Text = name,
-		}, tabRow)
-		Gal.corner(b, 6)
-		make("UIStroke", {
-			Color = Paper.INK,
-			Thickness = 2,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}, b)
-		b.Activated:Connect(function()
-			local want = if name == "NEXT VICTIM" then "victim" else "murderer"
-			if tab ~= want then
-				tab = want
-				rebuildPanel()
-			end
-		end)
-		tabButtons[name] = b
-	end
-	local function markTab(open: string)
-		for name, b in tabButtons do
-			local on = name == open
-			b.BackgroundColor3 = if on then TAB_FILL[name] else Paper.PAPER
-			b.TextColor3 = if on then Paper.WHITE else Paper.INK
-		end
-	end
 	make("Frame", {
 		LayoutOrder = 3,
 		Size = UDim2.new(1, 0, 0, 1),
@@ -541,14 +494,14 @@ function Ghost.start()
 	local closedWord = Gal.label(closed, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(260, 44),
+		Size = UDim2.fromOffset(330, 44),
 		BackgroundColor3 = Gal.BLOOD,
 		BackgroundTransparency = 0,
 		FontFace = Gal.LABEL_BOLD,
 		TextSize = 22,
 		TextColor3 = Gal.BONE,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Text = "CLOSED  ·  OPENS NEXT ROOM",
+		Text = "CLOSED TILL THE LIGHTS ARE ON",
 		ZIndex = 6,
 	})
 	Gal.corner(closedWord, 6)
@@ -582,8 +535,7 @@ function Ghost.start()
 	S.fit(predict)
 
 	local myVictim: Model? = nil
-	local myMurderer: Model? = nil
-	local stamped: { [string]: Model? } = {} -- the pick each tab last stamped down
+	local stamped: Model? = nil -- the pick last stamped down
 	-- how many ghosts called each guest (services/Night/ghosts "betCrowd")
 	local crowd: { [Model]: number } = {}
 	-- your record of victim calls this tour
@@ -653,17 +605,16 @@ function Ghost.start()
 		ZIndex = 21,
 	})
 	local stampAt = 0
-	local function calledIt(kind: string, name: string?, right: boolean)
+	local function calledIt(name: string?, right: boolean)
 		stampAt += 1
 		local mine = stampAt
-		local worth = if kind == "murderer" then Config.Pay.betMurderer else Config.Pay.betVictim
 		stamp.BackgroundColor3 = if right then Paper.GREEN else Paper.BLOOD
 		stampWord.Text = if right then "YOU CALLED IT!" else "MISSED!"
 		stampLine.Text = if right
 			then string.format(
 				"%s  ·  +%d AT THE END",
-				if kind == "murderer" then "THE MURDERER" else string.upper(name or "THE VICTIM"),
-				worth
+				string.upper(name or "THE VICTIM"),
+				Config.Pay.betVictim
 			)
 			else string.format("IT WAS %s", string.upper(name or "SOMEONE ELSE"))
 		-- (over the PREDICT button, wherever it sits)
@@ -715,45 +666,28 @@ function Ghost.start()
 				c:Destroy()
 			end
 		end
-		markTab(TAB_NAMES[tab])
+		-- (everyone, the murderer too: leaving them out would give them away)
 		local list = living()
 		local stage = workspace:GetAttribute("NightStage")
-		local open: boolean
-		local picked: Model?
-		-- (a new room's pick is stamped down again)
-		if myVictim == nil then
-			stamped.victim = nil
+		local open = stage == "roam" or stage == "flicker"
+		local picked = myVictim
+		-- (a new blackout's pick is stamped down again)
+		if picked == nil then
+			stamped = nil
 		end
-		if tab == "victim" then
-			open = stage == "travel" or stage == "settle" or stage == "flicker"
-			picked = myVictim
-			question.set("WHO DIES NEXT?", "bright")
-			kicker.Text = "A GHOST'S WAGER  ·  EVERY ROOM"
-			pays.Text = string.format("+%d", Config.Pay.betVictim)
-			odds.Text = string.format("1 IN %d", math.max(#list - 1, 1))
-			note.Text = if picked and open
-				then "Picked. You can change it until the lights go out."
-				elseif open then "Pick before the lights go out."
-				else "Opens again in the next room."
-		else
-			open = myMurderer == nil
-			picked = myMurderer
-			question.set("WHO DID IT?", "red")
-			kicker.Text = "A GHOST'S WAGER  ·  ONCE A TOUR"
-			pays.Text = string.format("+%d", Config.Pay.betMurderer)
-			odds.Text = string.format("1 IN %d", math.max(#list, 1))
-			note.Text = if picked
-				then "Your one guess is in. Paid at the end if you're right."
-				else "One guess a tour. Choose carefully."
-		end
+		note.Text = if picked and open
+			then "Picked. You can change it until the lights go out."
+			elseif open then "Pick before the lights go out."
+			else "Opens again when the lights are on."
+		odds.Text = string.format("1 IN %d", math.max(#list, 1))
 		record.Text = if calls > 0
 			then string.format("You've called %d of %d so far.", called, calls)
 			else "Watch the dark: see if you call it."
-		closed.Visible = not open and tab == "victim"
+		closed.Visible = not open
 		local rows = math.max(1, math.ceil(#list / PER_ROW))
 		panel.Size = UDim2.fromOffset(
 			PANEL_W,
-			PAD_TOP + HEAD_H + TABS_H + 1 + NOTE_H + GAP * 4 + rows * TILE_H + (rows - 1) * 10 + 20
+			PAD_TOP + HEAD_H + 1 + NOTE_H + GAP * 3 + rows * TILE_H + (rows - 1) * 10 + 20
 		)
 		fitDock()
 		for k, m in list do
@@ -817,7 +751,7 @@ function Ghost.start()
 				TextTruncate = Enum.TextTruncate.AtEnd,
 				Text = string.upper(nameOf(m)),
 			})
-			local many = if tab == "victim" then crowd[m] or 0 else 0
+			local many = crowd[m] or 0
 			if many > 0 then
 				Gal.label(tile, {
 					AnchorPoint = Vector2.new(1, 0),
@@ -851,15 +785,14 @@ function Ghost.start()
 						d.ZIndex = 4
 					end
 				end
-				if stamped[tab] ~= m then
-					stamped[tab] = m
+				if stamped ~= m then
+					stamped = m
 					Paper.slam(mark)
 				end
 			end
 			if open then
-				local kind = tab
 				tile.Activated:Connect(function()
-					Net.fire("NightBet", kind, m)
+					Net.fire("NightBet", m)
 				end)
 			end
 		end
@@ -869,7 +802,7 @@ function Ghost.start()
 	local function setPanel(on: boolean)
 		-- (not in the dark: from WATCH YOUR BACK till the body's shown you watch, not bet; the
 		-- user, 2026-12-10, of it opening on "watch your back": "It's just weird")
-		if on and DARK[workspace:GetAttribute("NightStage") :: any] then
+		if on and (S.hushed() or DARK[workspace:GetAttribute("NightStage") :: any]) then
 			on = false
 		end
 		panel.Visible = on
@@ -912,22 +845,18 @@ function Ghost.start()
 	end
 	workspace:GetAttributeChangedSignal("NightStage"):Connect(function()
 		local stage = workspace:GetAttribute("NightStage")
+		-- (the lights are on: a new blackout to call)
+		if stage == "roam" then
+			myVictim = nil
+		end
 		-- the body shot ("<NAME> IS DEAD") is for everyone, ghosts too, and in the dark you watch
 		-- your pick: the panel gets out of the way of both
 		if DARK[stage :: any] and panel.Visible then
 			setPanel(false)
 		end
-		-- SHUT IN THE DARK, AND SAYS SO (2026-12-21: pressed in the dark it did nothing, and the
-		-- playtest took it for broken)
-		local shut = DARK[stage :: any] == true
-		predict.Text = if shut
-			then "AFTER THE LIGHTS"
-			elseif touch then "PREDICT"
-			else "PREDICT  [B]"
-		predict.TextSize = if shut then 17 else 22
 		-- GHOSTS FOLLOW THE RING in the vote (2026-12-21, the user agreeing to the playtest's
 		-- "auto-follow the ring"): floating free when it starts, you watch a guest in it
-		if stage == "vote" and watching == nil and amGhost() then
+		if (stage == "talk" or stage == "vote") and watching == nil and amGhost() then
 			local list = living()
 			if #list > 0 then
 				setWatch(list[1])
@@ -940,11 +869,9 @@ function Ghost.start()
 		if what == "event" and type(data) == "table" then
 			if kind == "betRight" or kind == "betWrong" then
 				local right = kind == "betRight"
-				if data.kind == "victim" then
-					calls += 1
-					called += if right then 1 else 0
-				end
-				calledIt(tostring(data.kind), data.name, right)
+				calls += 1
+				called += if right then 1 else 0
+				calledIt(data.name, right)
 				refresh()
 			elseif kind == "betCrowd" then
 				table.clear(crowd)
@@ -964,20 +891,13 @@ function Ghost.start()
 			elseif kind == "bet" then
 				for _, m in living() do
 					if m == data.model then
-						if data.kind == "victim" then
-							myVictim = m
-						else
-							myMurderer = m
-						end
+						myVictim = m
 					end
 				end
 				refresh()
-			elseif kind == "travel" then
-				myVictim = nil
-				refresh()
 			end
 		elseif what == "reset" then
-			myVictim, myMurderer = nil, nil
+			myVictim = nil
 			table.clear(crowd)
 			called, calls = 0, 0
 			player:SetAttribute("GhostSawKill", nil)
@@ -1128,12 +1048,14 @@ function Ghost.start()
 	RunService.RenderStepped:Connect(function()
 		local ghost = amGhost()
 		local on = ghost and workspace:GetAttribute("NightPhase") == "Night"
-		dock.Visible = on
-		predict.Visible = on
+		local dying = S.hushed()
+		dock.Visible = on and not dying
+		-- (in the dark there's nothing to call: the button's gone till the lights are on)
+		predict.Visible = on and not dying and not DARK[workspace:GetAttribute("NightStage") :: any]
 		-- your record under the button; the button breathes while a call is open and unmade
 		local stage = workspace:GetAttribute("NightStage")
-		local callOpen = stage == "travel" or stage == "settle" or stage == "flicker"
-		tally.Visible = on and calls > 0
+		local callOpen = stage == "roam" or stage == "flicker"
+		tally.Visible = predict.Visible and calls > 0
 		if tally.Visible then
 			tally.Text = string.format("CALLED %d OF %d", called, calls)
 			local at = predict.AbsolutePosition - gui.AbsolutePosition
@@ -1215,7 +1137,8 @@ function Ghost.start()
 					end
 				end
 				rays.FilterDescendantsInstances = ignore
-				local base = Layout.Origin.Y
+				local map = Maps.current()
+				local base = map.layout.Origin.Y
 				local down = workspace:Raycast(root.Position, Vector3.new(0, -400, 0), rays)
 				local floorY = if down then math.min(down.Position.Y, base + 60) else base
 				-- sinking: a roof or a ceiling isn't a floor, on down to the last surface under it
@@ -1256,13 +1179,13 @@ function Ghost.start()
 				end
 				-- NEVER OUTSIDE THE MUSEUM (the user, 2026-12-10: "don't let ghosts float outside
 				-- the building"): inside is wherever the museum has a roof overhead. Out from under
-				-- it, it's drawn back to the last spot that had one; under it, never above it
+				-- it, it's drawn back to the last spot that had one; under it, never above it. On the
+				-- yacht's open decks the ray finds the deck itself: still aboard, only no roof
 				local p = root.Position
-				if #roofRays.FilterDescendantsInstances == 0 then
-					local museum = workspace:FindFirstChild("Museum")
-					if museum then
-						roofRays.FilterDescendantsInstances = { museum }
-					end
+				local built = workspace:FindFirstChild(map.model)
+				if built and roofRays.FilterDescendantsInstances[1] ~= built then
+					roofRays.FilterDescendantsInstances = { built }
+					lastInside = nil
 				end
 				local top = workspace:Raycast(
 					Vector3.new(p.X, base + 200, p.Z),
@@ -1271,7 +1194,9 @@ function Ghost.start()
 				)
 				if top then
 					lastInside = p
-					high = math.min(high, top.Position.Y - UNDER_ROOF)
+					if top.Position.Y > base + 1 then
+						high = math.min(high, top.Position.Y - UNDER_ROOF)
+					end
 				elseif lastInside then
 					local back = (lastInside - p) * Vector3.new(1, 0, 1)
 					v = Vector3.new(back.X * 6, v.Y, back.Z * 6)

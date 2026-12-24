@@ -31,6 +31,9 @@ local MapVote = {}
 function MapVote.init() end
 
 function MapVote.start()
+	if #Maps.open() < 2 then
+		return -- (one map: nothing to vote for)
+	end
 	local player = Players.LocalPlayer
 	local gui = make("ScreenGui", {
 		Name = "MapVote",
@@ -39,7 +42,8 @@ function MapVote.start()
 		DisplayOrder = 4,
 		Enabled = false,
 	}, player:WaitForChild("PlayerGui"))
-	local n = #Maps.list
+	local open = Maps.open()
+	local n = #open
 	local holder = make("Frame", {
 		Name = "Strip",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -69,7 +73,7 @@ function MapVote.start()
 	})
 	type Card = { map: Maps.Map, edge: UIStroke, tag: Frame, count: TextLabel }
 	local cards: { Card } = {}
-	for k, map in Maps.list do
+	for k, map in open do
 		local card = Paper.sheet(holder, {
 			Name = map.name,
 			Position = UDim2.fromOffset((k - 1) * (CARD_W + GAP), TOP),
@@ -172,7 +176,7 @@ function MapVote.start()
 			c.tag.Visible = mine == c.map.name
 		end
 	end
-	for _, m in Maps.list do
+	for _, m in open do
 		workspace:GetAttributeChangedSignal("MapVotes_" .. m.name):Connect(refresh)
 	end
 	player:GetAttributeChangedSignal("MapVote"):Connect(refresh)

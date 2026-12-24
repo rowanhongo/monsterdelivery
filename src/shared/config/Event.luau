@@ -43,7 +43,7 @@ Event.SpendDays = 3
 Event.Canes = {
 	played = 8, -- everyone who took part, ghosts too
 	won = 6, -- and on the winning side
-	perRoom = 3, -- floating in each room among the doubloons, each guest their own; one is one
+	each = 6, -- floating about the map among the doubloons each time the lights come on, each guest their own
 	daily = 100, -- your first tour finished each day (UTC)
 }
 

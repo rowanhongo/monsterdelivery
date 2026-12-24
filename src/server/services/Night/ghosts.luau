@@ -11,10 +11,12 @@
 --     and their mist, from the living).
 --   * GHOSTS HAVE THEIR OWN CHAT: what a ghost says reaches ghosts only (TextChatService's
 --     ShouldDeliverCallback on every channel); the living's chat reaches everyone.
---   * BETS: before each blackout a ghost may call who dies next, and once a tour name the murderer
---     (`NightBet`). Right calls pay doubloons at the end (config/Night.Pay). Each ghost hears at
---     once how its call went ("betRight", "betWrong"), and every ghost sees how many ghosts called
---     each guest ("betCrowd"), so calling the next victim is a game the ghosts play together.
+--   * BETS: before each blackout a ghost may call who dies next (`NightBet`). Right calls pay doubloons
+--     at the end (config/Night.Pay). Each ghost hears at once how its call went ("betRight",
+--     "betWrong"), and every ghost sees how many ghosts called each guest ("betCrowd"), so calling the
+--     next victim is a game the ghosts play together. They aren't told who the murderer is
+--     (for a day they were; the user, 2026-12-24: "it shouldn't just blatantly write on the
+--     screen that this person is the murderer"): they see in the dark, and may see it done.
 
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
@@ -46,10 +48,8 @@ local function ghostGroup()
 	end
 end
 
--- this tour's bets: ghost id -> who they think dies in the next blackout; and who's the murderer
+-- the bets: ghost id -> who they think dies in the next blackout
 local victimBets: { [string]: string } = {}
-local murdererBets: { [string]: string } = {}
-local toldMurderer = false -- the ghosts who named the murderer have been told
 -- right calls so far: ghost id -> how many victims they called right
 Ghosts.rightVictims = {} :: { [string]: number }
 
@@ -155,16 +155,18 @@ end
 -- see other ghosts"): a tour is filled up with bots, and a dead bot's body used to be deleted, so a
 -- player on their own with bots was the only ghost there ever was. Now a dead bot floats on as a
 -- ghost like a player does, seen only by ghosts (controllers/Night/ghost). Nobody steers it: this
--- drifts it in a slow ring over the guests, at a ghost's height, facing them, and jumps it to the
--- next room with them. Its own folder (workspace.NightGhosts), so nothing that lists the bots
--- (NightBots: the living ones) ever takes it for a guest.
+-- drifts it in a slow ring round one guest, at a ghost's height, facing them. (One guest each since
+-- 2026-12-24: with everyone free to roam, the guests' middle was nowhere near any of them.) Its own
+-- folder (workspace.NightGhosts), so nothing that lists the bots (NightBots: the living ones) ever
+-- takes it for a guest.
 -- 2026-12-22, the user: they all "just hovering there... it's very obvious [they're] bots. They
 -- should move around a bit. Some go farther away, but still watching. Some higher, some lower...
 -- not too fast". So each has its own ways: how far from the guests it likes to be (a near one or a
 -- far one), how high, how fast, how restless. Every few seconds it drifts somewhere new round the
 -- group (now and then only a little: lingering), always turned to the guests, or to one of them
 -- it has picked to watch.
-local JUMP = 45 -- studs off its spot: put there (the guests moved rooms), not flown
+local JUMP = 18 -- studs off the meeting's ring (a room away, at least): a ghost is put over it
+local FAR = 90 -- studs off its guest: a bot's ghost is put there, not flown
 local RING = 7 -- studs round the guests' middle: where a player's ghost is put when they move rooms
 type BotGhost = {
 	model: Model,
@@ -174,9 +176,12 @@ type BotGhost = {
 	far: number, -- the distance it keeps from the guests' middle, studs
 	high: number, -- its height over a guest's middle, studs
 	restless: number, -- seconds it stays, about
+	pace: number, -- studs a second, drifting
 	offset: Vector3, -- where it is going, from the guests' middle
 	nextMove: number,
 	watch: Participant?,
+	host: Participant?, -- the guest it floats round
+	hostUntil: number, -- and when it goes to another
 	-- where the guests were when it last chose a spot: it floats round THAT, not the guests' live
 	-- middle, or every ghost slid the same way at once whenever the group moved (the user,
 	-- 2026-12-22: "all of them are drifting... in the same direction together")
@@ -207,9 +212,9 @@ local function newSpot(g: BotGhost, small: boolean, mid: Vector3)
 	-- never into the floor, never past a ghost's ceiling
 	g.offset = Vector3.new(g.offset.X, math.clamp(g.offset.Y, 1.5, 12), g.offset.Z)
 	g.nextMove = os.clock() + g.restless * wander:NextNumber(0.7, 1.6)
-	-- now and then it picks one guest to watch, else the whole group
+	-- mostly it watches its own guest, now and then someone else
 	local living = State.living()
-	g.watch = if #living > 0 and wander:NextNumber() < 0.5
+	g.watch = if #living > 0 and wander:NextNumber() < 0.25
 		then living[wander:NextInteger(1, #living)]
 		else nil
 end
@@ -223,16 +228,8 @@ local function drift()
 	drifting = true
 	task.spawn(function()
 		while #botGhosts > 0 do
-			local sum, n = Vector3.zero, 0
-			for _, q in State.living() do
-				local r = State.root(q)
-				if r then
-					sum += r.Position
-					n += 1
-				end
-			end
-			if n > 0 then
-				local mid = sum / n
+			local living = State.living()
+			if #living > 0 then
 				local t = os.clock()
 				for i = #botGhosts, 1, -1 do
 					local g = botGhosts[i]
@@ -240,13 +237,24 @@ local function drift()
 						table.remove(botGhosts, i)
 						continue
 					end
+					local host = g.host
+					if host == nil or not host.alive or t > g.hostUntil then
+						host = living[wander:NextInteger(1, #living)]
+						g.host = host
+						g.hostUntil = t + wander:NextNumber(18, 40)
+					end
+					local hostRoot = State.root(host)
+					if hostRoot == nil then
+						continue
+					end
+					local mid = hostRoot.Position
 					local away = if g.home then (mid - g.home).Magnitude else 0
-					if away > JUMP then
-						newSpot(g, false, mid) -- (the guests moved rooms: with them now)
-					elseif away > 14 and not g.catching then
+					-- (off after a runner it hurries; else each its own unhurried pace)
+					g.align.MaxVelocity = if away > 14 then 24 else g.pace
+					if away > 14 and not g.catching then
 						-- they've wandered off: it follows, each ghost after its own pause
 						g.catching = true
-						g.nextMove = math.min(g.nextMove, t + wander:NextNumber(0.4, 3.5))
+						g.nextMove = math.min(g.nextMove, t + wander:NextNumber(0.2, 1.5))
 					end
 					if t >= g.nextMove then
 						newSpot(g, wander:NextNumber() < 0.35, mid)
@@ -254,7 +262,7 @@ local function drift()
 					local bob = math.sin(t * 1.1 + g.far) * Config.Ghost.bob
 					-- (the guests' roots stand about 3 studs off the floor: `high` is over that)
 					local spot = (g.home or mid) + g.offset + Vector3.new(0, bob, 0)
-					if (g.root.Position - spot).Magnitude > JUMP then
+					if (g.root.Position - spot).Magnitude > FAR then
 						g.model:PivotTo(CFrame.lookAt(spot, Vector3.new(mid.X, spot.Y, mid.Z)))
 						g.root.AssemblyLinearVelocity = Vector3.zero
 					end
@@ -302,6 +310,7 @@ function Ghosts.makeBot(p: State.Participant)
 	end
 	m.Parent = ghostFolder
 	root.Anchored = false
+	pcall(root.SetNetworkOwner, root, nil)
 	local at = Instance.new("Attachment")
 	at.Name = "GhostFloat"
 	at.Parent = root
@@ -310,7 +319,8 @@ function Ghosts.makeBot(p: State.Participant)
 	align.Attachment0 = at
 	align.MaxForce = 1e6
 	-- drifting, not flying: each its own unhurried pace
-	align.MaxVelocity = wander:NextNumber(3.5, 7)
+	local pace = wander:NextNumber(3.5, 7)
+	align.MaxVelocity = pace
 	align.Responsiveness = 3
 	align.Position = root.Position + Vector3.new(0, 4, 0)
 	align.Parent = root
@@ -332,11 +342,14 @@ function Ghosts.makeBot(p: State.Participant)
 		far = if farOne then wander:NextNumber(12, 18) else wander:NextNumber(5, 10),
 		high = Config.Ghost.hover - 3 + wander:NextNumber(-3, 4),
 		restless = wander:NextNumber(3, 7),
+		pace = pace,
 		offset = Vector3.zero,
 		nextMove = 0,
 		home = nil,
 		catching = false,
 		watch = nil,
+		host = nil,
+		hostUntil = 0,
 	}
 	newSpot(g, false, root.Position) -- (where it fell: among the guests)
 	table.insert(botGhosts, g)
@@ -349,9 +362,7 @@ function Ghosts.clear()
 		ghostFolder:Destroy()
 		ghostFolder = nil
 	end
-	toldMurderer = false
 	table.clear(victimBets)
-	table.clear(murdererBets)
 	table.clear(Ghosts.rightVictims)
 	for _, pl in Players:GetPlayers() do
 		if pl:GetAttribute("Ghost") == true then
@@ -381,11 +392,12 @@ local function crowd()
 	end
 end
 
--- PLAYER GHOSTS COME ALONG to each new room (2026-12-21, the playtest: a ghost shot in the Foyer
+-- EVERY GHOST COMES TO EVERY MEETING, the bots' too (2026-12-24, the user: "why during the meetings
+-- some people just not appearing. Even some ghosts": the bots' drifted on rooms away) (2026-12-21, the playtest: a ghost shot in the Foyer
 -- floated on alone in the Foyer while the tour went on, so its screen never streamed the next
 -- room in: the body shot was black and the vote an empty corner). After the guests are moved
--- (services/Night travel), every player's ghost more than JUMP studs from them is put in a ring
--- over them, as the bots' ghosts are (drift); from there it flies free again.
+-- (services/Night meeting), every ghost more than JUMP studs from them is put in a ring
+-- over them; from there it flies free again.
 function Ghosts.bringAlong()
 	local sum, n = Vector3.zero, 0
 	for _, q in State.living() do
@@ -416,9 +428,23 @@ function Ghosts.bringAlong()
 			end
 		end
 	end
+	for _, g in botGhosts do
+		if g.model.Parent and (g.root.Position - mid).Magnitude > JUMP then
+			k += 1
+			local a = k * 2.4
+			local out = wander:NextNumber(RING, RING + 4)
+			g.home, g.catching = mid, false
+			g.offset = Vector3.new(math.cos(a) * out, math.clamp(g.high, 3, 9), math.sin(a) * out)
+			g.nextMove = os.clock() + g.restless
+			local spot = mid + g.offset
+			g.model:PivotTo(CFrame.lookAt(spot, Vector3.new(mid.X, spot.Y, mid.Z)))
+			g.root.AssemblyLinearVelocity = Vector3.zero
+			g.align.Position = spot
+		end
+	end
 end
 
--- a new blackout is coming: the victim bets placed now are for it
+-- the lights are on again: the bets placed now are for the next blackout
 function Ghosts.newRoom()
 	table.clear(victimBets)
 	crowd()
@@ -430,65 +456,33 @@ function Ghosts.died(victim: State.Participant)
 		local g = State.get(ghost)
 		if who == victim.id then
 			Ghosts.rightVictims[ghost] = (Ghosts.rightVictims[ghost] or 0) + 1
-			State.tell(g, "NightEvent", "betRight", { kind = "victim", name = victim.name })
+			State.tell(g, "NightEvent", "betRight", { name = victim.name })
 		else
-			State.tell(g, "NightEvent", "betWrong", { kind = "victim", name = victim.name })
+			State.tell(g, "NightEvent", "betWrong", { name = victim.name })
 		end
 	end
 	table.clear(victimBets)
 	crowd()
 end
 
--- the murderer is known (shot, or they've won): every ghost who named them hears so, once
--- (controllers/Night/ghost stamps YOU CALLED IT! over the PREDICT button)
-function Ghosts.murdererKnown()
-	if toldMurderer then
-		return
-	end
-	toldMurderer = true
-	local k = State.murderer()
-	for ghost, who in murdererBets do
-		if k and who == k.id then
-			State.tell(
-				State.get(ghost),
-				"NightEvent",
-				"betRight",
-				{ kind = "murderer", name = k.name }
-			)
-		end
-	end
-end
-
--- did this ghost name the murderer
-function Ghosts.namedMurderer(ghost: string): boolean
-	return murdererBets[ghost] ~= nil and murdererBets[ghost] == State.murdererId
-end
-
-local function onBet(player: Player, kind: any, who: any)
+local function onBet(player: Player, who: any)
 	local me = State.ofPlayer(player)
 	if me == nil or me.alive or State.phase ~= "Night" or typeof(who) ~= "Instance" then
 		return
 	end
 	local target = State.ofModel(who)
+	-- (the murderer may be picked like anyone: refusing would tell the ghost who it is)
 	if target == nil or not target.alive then
 		return
 	end
-	if kind == "victim" then
-		-- only before the lights go out (a change only: each one is told to every ghost)
-		if victimBets[me.id] == target.id then
-			return
-		end
-		if State.stage == "travel" or State.stage == "settle" or State.stage == "flicker" then
-			victimBets[me.id] = target.id
-			State.tell(me, "NightEvent", "bet", { kind = "victim", model = target.model })
-			Analytics.event(player, "Predict", 1, { "victim" })
-			crowd()
-		end
-	elseif kind == "murderer" and murdererBets[me.id] == nil then
-		murdererBets[me.id] = target.id
-		State.tell(me, "NightEvent", "bet", { kind = "murderer", model = target.model })
-		Analytics.event(player, "Predict", 1, { "murderer" })
+	-- only before the lights go out (a change only: each one is told to every ghost)
+	if victimBets[me.id] == target.id or (State.stage ~= "roam" and State.stage ~= "flicker") then
+		return
 	end
+	victimBets[me.id] = target.id
+	State.tell(me, "NightEvent", "bet", { model = target.model })
+	Analytics.event(player, "Predict", 1, { "victim" })
+	crowd()
 end
 
 function Ghosts.init()

@@ -388,7 +388,14 @@ function Blackout.start()
 			local seen: { [Model]: boolean } = {}
 			for _, m in skeletons() do
 				local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if m ~= player.Character and r and me and m:GetAttribute("Ghost") ~= true then
+				-- (nobody may tell who is in a safe)
+				if
+					m ~= player.Character
+					and r
+					and me
+					and m:GetAttribute("Ghost") ~= true
+					and m:GetAttribute("InSafe") ~= true
+				then
 					if (r.Position - me.Position).Magnitude <= Config.MurdererSight then
 						seen[m] = true
 						if outlines[m] == nil then

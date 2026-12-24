@@ -36,7 +36,7 @@ local template: ProfileTypes.ProfileData = {
 		LastGuest = 0,
 		MurderWins = 0,
 		Calls = 0,
-		Named = 0,
+		Tasks = 0,
 		Picked = 0,
 	},
 	-- this hour's shop (services/Shop/stock): the hour it was rolled for, and what's in it

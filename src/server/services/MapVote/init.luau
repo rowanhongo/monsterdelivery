@@ -35,6 +35,8 @@ local log = Logger.new("MapVote")
 
 local MapVote = {}
 
+local OPEN = Maps.open() -- the maps to choose from
+
 -- the players this far (more and the bots don't vote), and how often a player on their own gets
 -- their map
 local LEAD_UP_TO = 4
@@ -77,7 +79,7 @@ end
 
 local function otherThan(name: string): string
 	local others = {}
-	for _, m in Maps.list do
+	for _, m in OPEN do
 		if m.name ~= name then
 			table.insert(others, m.name)
 		end
@@ -105,7 +107,7 @@ local function wanted(s: Session, humans: { Player }): (string?, string?)
 		lead = s.idle
 	else
 		local best, top = {}, 0
-		for _, m in Maps.list do
+		for _, m in OPEN do
 			local k = n[m.name] or 0
 			if k > top then
 				best, top = { m.name }, k
@@ -145,7 +147,7 @@ local function publish()
 	for _, map in votes do
 		n[map] = (n[map] or 0) + 1
 	end
-	for _, m in Maps.list do
+	for _, m in OPEN do
 		local k = n[m.name] or 0
 		if workspace:GetAttribute("MapVotes_" .. m.name) ~= k then
 			workspace:SetAttribute("MapVotes_" .. m.name, k)
@@ -156,6 +158,9 @@ end
 -- an intermission began: its bots vote one by one once the vote shows (config/Rounds.VoteAfter),
 -- the last a second before it ends
 local function openSession(endsAt: number)
+	if #OPEN < 2 then
+		return -- (nothing to choose)
+	end
 	local bots = botCount(#voters())
 	local dissent: { [number]: boolean } = {}
 	local odd = if bots >= 4 then rng:NextInteger(1, 2) elseif bots == 3 then 1 else 0
@@ -173,7 +178,7 @@ local function openSession(endsAt: number)
 		shown = 0,
 		dissent = dissent,
 		upset = rng:NextNumber() >= SOLO_GETS_IT,
-		idle = Maps.list[rng:NextInteger(1, #Maps.list)].name,
+		idle = OPEN[rng:NextInteger(1, #OPEN)].name,
 		ties = {},
 		against = {},
 		cast = {},
@@ -247,7 +252,7 @@ function MapVote.decide(players: { Player }): string
 		end
 	end
 	local best, top = {}, -1
-	for _, m in Maps.list do
+	for _, m in OPEN do
 		local k = n[m.name] or 0
 		if k > top then
 			best, top = { m.name }, k
@@ -297,7 +302,7 @@ function MapVote.start()
 		if type(name) ~= "string" or player:GetAttribute("InRound") == true then
 			return
 		end
-		for _, m in Maps.list do
+		for _, m in OPEN do
 			if m.name == name then
 				votes[player] = name
 				player:SetAttribute("MapVote", name)

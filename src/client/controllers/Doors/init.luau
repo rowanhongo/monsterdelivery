@@ -166,7 +166,7 @@ local function watch(model: Instance)
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local was = mine
-		if root == nil or workspace:GetAttribute("NightPhase") == "Night" then
+		if root == nil then
 			mine = 0
 		else
 			local off = root.Position - centre

@@ -10,7 +10,7 @@
 --   2. the tour's rooms flash past one by one, each with its name in ransom letters, like photos
 --      in a case file: the Curator says why everyone is a skeleton (it's the museum's night: the
 --      old bones step off their plinths for one tour) and that they are his guests;
---   3. back to the guests in the Foyer: "stay together, and mind the lights" - then the cards.
+--   3. back to the guests in the Foyer: "go wherever you like, but mind the lights" - then the cards.
 -- The Curator speaks in the tour's dialogue box with his face (Night/hud, "say"). Black bars top
 -- and bottom make it a film; any stage change ends it at once.
 
@@ -39,7 +39,11 @@ local LINES = {
 		hold = 3.9,
 	},
 	-- (the plinths line went 2026-12-21, the intro down to 10 s: config/Night.Opening.welcome)
-	{ at = 6.4, text = "Stay together. And whatever you do... mind the lights.", hold = 3.4 },
+	{
+		at = 6.4,
+		text = "Go wherever you like. But whatever you do... mind the lights.",
+		hold = 3.4,
+	},
 }
 local FOYER_SHOT = 3.0 -- the Foyer from above (4.2 till 2026-12-21)
 local ROOM_SHOT = 0.8 -- each room (1.0 till 2026-12-21)
@@ -59,13 +63,16 @@ function Intro.start()
 		DisplayOrder = 7, -- under the tour hud (8), whose dialogue box speaks over it
 		Enabled = false,
 	}, player:WaitForChild("PlayerGui"))
+	-- (the bars and the flash keep these names: controllers/Record leaves them on screen)
 	local top = make("Frame", {
+		Name = "Top",
 		Size = UDim2.fromScale(1, BAR),
 		Position = UDim2.fromScale(0, -BAR),
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BorderSizePixel = 0,
 	}, gui)
 	local bottom = make("Frame", {
+		Name = "Bottom",
 		AnchorPoint = Vector2.new(0, 1),
 		Size = UDim2.fromScale(1, BAR),
 		Position = UDim2.fromScale(0, 1 + BAR),
@@ -74,6 +81,7 @@ function Intro.start()
 	}, gui)
 	-- a camera flash at each cut
 	local flash = make("Frame", {
+		Name = "Flash",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Paper.WHITE,
 		BackgroundTransparency = 1,

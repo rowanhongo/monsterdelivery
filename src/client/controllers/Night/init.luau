@@ -10,7 +10,11 @@
 --     intro     the welcome: the Foyer, the rooms flashing past, the Curator explaining
 --     reveal    the role card: face down, it flips to MURDERER or GUEST, then flies into the badge
 --     body      the camera on the bones when the lights come back: "<NAME> IS DEAD"
---     travel    the map to the next room, everyone's icons following the Curator's; the blink
+--     map       the minimap in the corner, the big one (M), EMERGENCY MEETING under it
+--     prompts   the round's E's: a task, a safe, a body
+--     safes   the doors, padlocks and signs, and the view out of one
+--     tasks     the stations misbehaving, and doing one
+--     meeting   EMERGENCY MEETING, the blink into the ring, the accusation
 --     hands     the knife (swing: click, tap STAB) and the revolver's aim in the vote
 --     laser     the reveal's sights: a red dotted line from each muzzle, a red dot on the chest
 --     targets   the reveal's TARGETED BY slips down the side: who pointed at whom
@@ -38,13 +42,16 @@ local parts = {
 	require(script.watched),
 	require(script.ghost),
 	require(script.admin),
-	require(script.curator), -- the stork who greets the guests in each room
+	require(script.curator), -- the stork who greets the guests
 	require(script.body),
-	require(script.travel),
+	require(script.map), -- the minimap, and M
+	require(script.prompts), -- the round's E's
+	require(script.safes),
+	require(script.tasks),
+	require(script.meeting),
 	require(script.finale),
 	require(script.verdict), -- who the shot one was, after a beat of suspense
-	require(script.coins), -- your own floating doubloons in each room
-	require(script.clue), -- the clue wheel in the vote
+	require(script.coins), -- your own floating doubloons
 }
 
 local Night = {}
@@ -68,6 +75,12 @@ function Night.start()
 		-- when I'm in the lobby")
 		if S.role == nil then
 			return
+		end
+		-- (your own death: its card comes first, alone; the ghost's screen after it, S.hushed)
+		if kind == "killed" then
+			S.hush(0)
+		elseif kind == "shot" and type(data) == "table" and data.who == player.Character then
+			S.hush(math.max((tonumber(data.fireAt) or 0) - S.now(), 0))
 		end
 		S.fire("event", kind, data)
 		if

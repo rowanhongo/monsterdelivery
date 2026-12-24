@@ -1,16 +1,15 @@
 --!strict
 -- Night/coins  (server)  Skullduggery
 --
--- DOUBLOONS FLOATING ABOUT EACH ROOM (the user, 2026-12-07: "I also like the idea of the coins. You
--- can add the floating coins. Everyone sees their own. No like bag or limits. Just limit the
--- number that's spawned per room. And obviously one coin is just one coin"). Murder Mystery 2's
--- coins, for the same reason: they keep everyone walking about the room while the lights are on,
--- so who stood where keeps changing, and they give the murderer a reason to wander.
---   * Every guest still on the tour gets their OWN few coins in each room (config/Night.Coins),
---     on open floor spots of that room, a different few each; nobody else sees them.
+-- DOUBLOONS FLOATING ABOUT THE MAP (the user, 2026-12-07: "I also like the idea of the coins. You
+-- can add the floating coins. Everyone sees their own. No like bag or limits. And obviously one coin
+-- is just one coin"). Murder Mystery 2's coins, for the same reason: they keep everyone walking
+-- about while the lights are on.
+--   * Every guest still on the tour gets their OWN each time the lights come on (config/Night.Coins),
+--     on open floor all over the map, a different few each; nobody else sees them.
 --   * Walk into one and it is yours: the screen says so (NightCoin), the server checks you are
 --     near enough and it is still there, and pays ONE doubloon. No bag, no cap.
---   * A new room clears the last one's.
+--   * The next lights-on clears the last one's.
 --   * WHILE THE EVENT IS ON (config/Event) a few CANDY CANES float among them, the same way: each
 --     guest's own, one is one (Shop/event keeps the count).
 
@@ -27,18 +26,18 @@ local Coins = {}
 
 type Participant = State.Participant
 
--- each player's coins in this room: index -> where (nil once taken)
+-- each player's coins: index -> where (nil once taken)
 local dealt: { [Player]: { [number]: Vector3 } } = {}
 local canes: { [Player]: { [number]: boolean } } = {} -- which of them are candy canes
 local payTo: ((Player, number, string) -> ())? = nil
 local rng = Random.new()
 
--- this room's coins for every living player (`spots`: the room's open floor)
+-- this lights-on's coins for every living player (`spots`: the map's open floor)
 function Coins.deal(spots: { Vector3 })
 	Coins.clear()
 	local C = Config.Coins
-	local sweets = if Event.phase() == "on" then Event.Canes.perRoom else 0
-	local want = C.perRoom + sweets
+	local sweets = if Event.phase() == "on" then Event.Canes.each else 0
+	local want = C.each + sweets
 	for _, p in State.living() do
 		local pl = p.player
 		if pl then
@@ -47,7 +46,11 @@ function Coins.deal(spots: { Vector3 })
 			-- anywhere, each next one as far as it can be from those already down (one of the
 			-- two farthest, so everyone's few differ)
 			local picks: { Vector3 } = {}
-			local pool = table.clone(spots)
+			-- (a few hundred of the map's thousands, each player's own: plenty to spread from)
+			local pool: { Vector3 } = {}
+			for _ = 1, math.min(260, #spots) do
+				table.insert(pool, spots[rng:NextInteger(1, #spots)])
+			end
 			if #pool > 0 then
 				table.insert(picks, table.remove(pool, rng:NextInteger(1, #pool)) :: Vector3)
 			end
@@ -94,7 +97,7 @@ function Coins.deal(spots: { Vector3 })
 	end
 end
 
--- every coin gone (a new room, the end of the tour)
+-- every coin gone (a meeting, the end of the tour)
 function Coins.clear()
 	for pl in dealt do
 		if pl.Parent then

@@ -11,7 +11,7 @@
 -- checks read Origin.Y, one level per map). Over it the upper deck, the funnel and the mast, and
 -- under it the hull and its portholes, are scenery to look at, never walked. The two open decks,
 -- the SUN DECK at the stern and the BOW, look down over the rail at the water going by.
--- The doors between rooms stay shut: the tour moves between stops by map, like the museum's.
+-- Every door opens (2026-12-24, free roam): services/Doors hangs them, they swing for whoever comes.
 --
 -- Same shape of data as config/MuseumLayout where the tour reads it (Scale, Origin, Rooms, Doors).
 -- PLAN UNITS ARE STUDS (Scale 1): x toward the bow (world +X, east), y toward starboard (world +Z),
@@ -112,12 +112,14 @@ for _, r in YachtLayout.Rooms do
 end
 
 -- THE DOORS between rooms (MuseumLayout's shape: a = b, the middle of the doorway in plan, the
--- axis it's walked along, its width). All shut: painted on the model, the wall solid behind.
-local function door(a: string, b: string, x: number, y: number, axis: string)
-	return { a = a, b = b, at = Vector2.new(x, y), axis = axis, width = 12 }
+-- axis it's walked along, its clear width between the linings). `deck`: out onto an open deck, so
+-- its leaves are glazed teak; the rest are mahogany with a round light (services/Doors).
+local function door(a: string, b: string, x: number, y: number, axis: string, deck: boolean?)
+	return { a = a, b = b, at = Vector2.new(x, y), axis = axis, width = 11, deck = deck }
 end
+YachtLayout.DoorHeight = 19.5 -- the doorways' clear height (tools/blender/yacht.py DOOR_TOP)
 YachtLayout.Doors = {
-	door("SunDeck", "Saloon", 88, 65, "x"),
+	door("SunDeck", "Saloon", 88, 65, "x", true),
 	door("Saloon", "Dining", 180, 35, "x"),
 	door("Saloon", "Bar", 180, 95, "x"),
 	door("Dining", "Bar", 216, 65, "y"),
@@ -127,7 +129,7 @@ YachtLayout.Doors = {
 	door("Library", "Suite", 324, 35, "x"),
 	door("Galley", "Suite", 324, 95, "x"),
 	door("Suite", "Bridge", 404, 30, "x"),
-	door("Bridge", "Bow", 452, 100, "x"),
+	door("Bridge", "Bow", 452, 100, "x", true),
 }
 
 -- THE FURNITURE'S COLLISION: boxes per room, written by tools/blender/yacht.py with the model
@@ -148,11 +150,10 @@ YachtLayout.Insets = {}
 YachtLayout.FirstRoom = "SunDeck"
 -- the trip map's and clue card's picture: every room shot straight down, ceilings cut away, put
 -- together on config/Maps' frame (tools/blender/yacht.py -- minimap, then tools/blender/yacht_map.py)
-YachtLayout.MapImage = "rbxassetid://132530090275342"
+YachtLayout.MapImage = "rbxassetid://98245940130162"
 YachtLayout.MapImageSize = { 1024, 231 } -- its pixels, as rendered and uploaded
 -- where the tour comes aboard: forward on the sun deck, by the saloon's doors (its middle is the pool)
 YachtLayout.Arrive = Vector2.new(72, 65)
-YachtLayout.TourRooms = { "Saloon", "Dining", "Bar", "Library", "Galley", "Suite", "Bridge", "Bow" }
 
 -- THE SEA (services/Yacht): Roblox terrain water round the ship out past the fog, its top the
 -- waterline. Tinted and waved for the night (controllers/YachtSail sets the terrain's water look

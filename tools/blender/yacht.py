@@ -436,20 +436,16 @@ class Room:
         return finish_all(out, coll, mat)
 
 
-OPEN_DECKS = ("SunDeck", "Bow")
-
-
-def openings_on(room, axis, line, other=False):
-    """Doors on a wall line of a room: [(u0, u1)] along the wall (with the room beyond: other=True)."""
+def openings_on(room, axis, line):
+    """Doors on a wall line of a room: [(u0, u1)] along the wall."""
     out = []
     for a, b, x, y, ax in DOORS:
         if room not in (a, b) or ax != axis:
             continue
-        beyond = b if room == a else a
         if axis == "x" and abs(x - line) < 0.01:
-            out.append((y - 6, y + 6, beyond) if other else (y - 6, y + 6))
+            out.append((y - 6, y + 6))
         if axis == "y" and abs(y - line) < 0.01:
-            out.append((x - 6, x + 6, beyond) if other else (x - 6, x + 6))
+            out.append((x - 6, x + 6))
     return out
 
 
@@ -640,45 +636,82 @@ def porthole(R, wall, u, z, r=2.0):
     return (u - r, u + r, z - r, z + r)
 
 
-def door(R, wall, u, double=True, glazed=False, colour="Mahogany"):
-    """A shut panelled door: a moulded architrave, two leaves (or one), brass push plates and
-    lever handles, kick plates, a small round light in each leaf."""
-    s, p, g = R.shell, R.props, R.glass
+DOOR_TOP = 19.5  # a doorway's clear height (services/Yacht, services/Doors use the same)
+
+
+def door(R, wall, u, colour="Mahogany"):
+    """One side of an OPEN doorway (the tour walks the whole ship since 2026-12-24): a moulded
+    architrave, the lining through this half of the wall, a brass-edged threshold. The leaves that
+    swing in it are their own meshes (door_leaves), hung by services/Doors."""
+    s = R.shell
     a, b = u - 5.5, u + 5.5
-    top = 19.5
-    # architrave and the head over it
-    wall.slab(s, a - 1.2, a, 0, top + 1.2, 0.25, 0.95, "MahoganyLight", 0.12)
-    wall.slab(s, b, b + 1.2, 0, top + 1.2, 0.25, 0.95, "MahoganyLight", 0.12)
-    wall.slab(s, a - 1.6, b + 1.6, top + 1.2, top + 2.0, 0.25, 1.2, "MahoganyLight", 0.15)
+    top = DOOR_TOP
+    light, dark = ("Teak", "TeakDark") if colour == "Teak" else ("MahoganyLight", "MahoganyDark")
+    wall.slab(s, a - 1.2, a, 0, top + 1.2, 0.25, 0.95, light, 0.12)
+    wall.slab(s, b, b + 1.2, 0, top + 1.2, 0.25, 0.95, light, 0.12)
+    wall.slab(s, a, b, top, top + 1.2, 0.25, 0.95, light, 0.12)
+    wall.slab(s, a - 1.6, b + 1.6, top + 1.2, top + 2.0, 0.25, 1.2, light, 0.15)
     wall.slab(s, a - 1.0, b + 1.0, top + 2.0, top + 2.3, 0.25, 0.9, "Brass")
-    wall.slab(s, a, b, top, top + 1.2, 0.25, 0.45, "MahoganyDark")
-    wall.slab(s, a, b, 0, top, -0.4, 0.25, "MahoganyDark")  # the stop behind the leaves
-    leaves = [(a, u), (u, b)] if double else [(a, b)]
-    for la, lb in leaves:
-        la, lb = la + 0.08, lb - 0.08
-        wall.slab(p, la, lb, 0, top, 0.25, 0.65, colour)
-        mid = (la + lb) / 2
-        # raised panels
-        for z0, z1 in ((1.6, 7.6), (8.6, 17.8)):
-            if glazed and z0 > 8:
-                wall.slab(g, la + 0.9, lb - 0.9, z0, z1, 0.4, 0.5, "Glass")
-                wall.slab(p, mid - 0.1, mid + 0.1, z0, z1, 0.45, 0.75, "Brass")
-                for zz in (z0 + (z1 - z0) / 3, z0 + 2 * (z1 - z0) / 3):
-                    wall.slab(p, la + 0.9, lb - 0.9, zz - 0.1, zz + 0.1, 0.45, 0.75, "Brass")
-                continue
-            wall.slab(p, la + 0.9, lb - 0.9, z0, z1, 0.65, 0.85, "MahoganyLight", 0.15)
-            wall.slab(p, la + 1.4, lb - 1.4, z0 + 0.5, z1 - 0.5, 0.85, 0.95, colour, 0.1)
-        if not glazed:
-            M = wall.frame(mid, 13.2, 0.95)
-            p.torus((0, 0, 0), 1.15, 0.22, "Brass", axis="Y", M=M, seg=18, ring=5)
-            g.cyl((0, -0.2, 0), 1.0, 0.1, "Glass", seg=18, axis="Y", M=M)
-        wall.slab(p, la + 0.4, lb - 0.4, 0.2, 1.2, 0.65, 0.75, "Brass")  # kick plate
-    # handles near the meeting edge(s)
-    for hu in ([u - 0.8, u + 0.8] if double else [b - 1.4]):
-        wall.slab(p, hu - 0.35, hu + 0.35, 7.2, 10.2, 0.65, 0.75, "Brass")
-        wall.slab(p, hu - 0.12, hu + 0.12, 8.0, 8.3, 0.75, 1.55, "Brass")
-        lever_dir = -1 if hu < u else 1
-        wall.slab(p, hu + (0 if lever_dir > 0 else -1.4), hu + (1.4 if lever_dir > 0 else 0), 8.0, 8.3, 1.35, 1.6, "Brass")
+    # the lining, from the wall's middle out to the architrave
+    wall.slab(s, a - 0.5, a, 0, top, -IN, 0.3, dark)
+    wall.slab(s, b, b + 0.5, 0, top, -IN, 0.3, dark)
+    wall.slab(s, a - 0.5, b + 0.5, top, 21.0, -IN, 0.3, dark)
+    wall.slab(s, a, b, -0.3, 0.14, -IN, 0.3, dark)
+    wall.slab(s, a, b, 0.1, 0.2, 0.05, 0.3, "Brass")
+
+
+def door_leaves(coll, mat):
+    """The swing doors' two leaves, one mesh each and never seen where they are built (services/Yacht
+    takes them out of the ship; services/Doors hangs copies): hinge edge at plan x LEAF_X, running
+    toward the bow, 5.45 wide, both faces the same. `Yacht_LeafInside`: mahogany, a brass round
+    light. `Yacht_LeafDeck`: glazed teak, for the doors onto the open decks (its panes are
+    `Yacht_LeafDeck_Glass`)."""
+    out = []
+    w, top = 5.45, DOOR_TOP - 0.15
+    for name, y, wood, trim, glazed in (("Yacht_LeafInside", -40.0, "Mahogany", "MahoganyLight", False),
+                                        ("Yacht_LeafDeck", -50.0, "Teak", "TeakDark", True)):
+        m = Mesh(name)
+        x0 = LEAF_X
+
+        def bar(a, b, z0, z1, t, colour, bevel=0.0):
+            m.span(x0 + a, y - t, z0, x0 + b, y + t, z1, colour, bevel)
+
+        bar(0.0, 0.95, 0.05, top, 0.25, wood)  # stiles and rails
+        bar(w - 0.95, w, 0.05, top, 0.25, wood)
+        bar(0.95, w - 0.95, 0.05, 1.7, 0.25, wood)
+        bar(0.95, w - 0.95, 7.4, 8.8, 0.25, wood)
+        bar(0.95, w - 0.95, top - 1.5, top, 0.25, wood)
+        bar(0.95, w - 0.95, 1.7, 7.4, 0.12, wood)  # the lower panel, raised
+        bar(1.35, w - 1.35, 2.1, 7.0, 0.22, trim, 0.1)
+        if glazed:
+            g = Mesh(name + "_Glass")
+            g.span(x0 + 0.95, y - 0.05, 8.8, x0 + w - 0.95, y + 0.05, top - 1.5, "Glass")
+            out.append(g)
+            bar(w / 2 - 0.09, w / 2 + 0.09, 8.8, top - 1.5, 0.16, "Brass")
+            for k in (1, 2):
+                z = 8.8 + (top - 10.3) * k / 3
+                bar(0.95, w - 0.95, z - 0.09, z + 0.09, 0.16, "Brass")
+        else:
+            bar(0.95, w - 0.95, 8.8, top - 1.5, 0.12, wood)
+            bar(1.35, w - 1.35, 9.2, top - 1.9, 0.2, trim, 0.1)
+            for sgn in (-1, 1):
+                m.torus((x0 + w / 2, y + sgn * 0.24, 13.4), 1.05, 0.2, "Brass", axis="Y", seg=18, ring=5)
+                m.cyl((x0 + w / 2, y + sgn * 0.2, 13.4), 0.98, 0.1, "Glass", seg=18, axis="Y")
+        for sgn in (-1, 1):
+            f = y + sgn * 0.25
+
+            def plate(a, b, z0, z1, d0, d1, colour):
+                m.span(x0 + a, f + sgn * d0, z0, x0 + b, f + sgn * d1, z1, colour)
+
+            plate(0.35, w - 0.35, 0.25, 1.35, 0.0, 0.06, "Brass")  # kick plate
+            plate(w - 0.75, w - 0.25, 7.0, 9.6, 0.0, 0.06, "Brass")  # push plate and its pull bar
+            plate(w - 0.6, w - 0.4, 7.4, 7.6, 0.06, 0.5, "Brass")
+            plate(w - 0.6, w - 0.4, 9.0, 9.2, 0.06, 0.5, "Brass")
+            plate(w - 0.62, w - 0.38, 7.3, 9.3, 0.42, 0.62, "Brass")
+        for z in (2.5, 9.8, 17.0):  # hinges
+            m.cyl((x0 + 0.02, y, z), 0.3, 1.1, "BrassDark", seg=8)
+        out.append(m)
+    return [m.finish(coll, mat) for m in out]
 
 
 def floor_carpet(R, x0, y0, x1, y1, field="Carpet", border="CarpetBorder"):
@@ -752,8 +785,18 @@ def chandelier(R, x, y, z=H - 2.4, r=4.0, tiers=3):
     p.lathe((x, y, z - 1.4 - tiers * 1.5), [(0, -1.4), (0.6, -0.8), (0.9, 0.0), (0.0, 0.1)], "Brass", seg=12)
 
 
+def clear_of_doors(wall, u, half, what):
+    """Stop the build if something hung on a wall is over a doorway or its architrave (a portrait hung
+    across the library's door and a lamp in mid-air in the bar's, 2026-12-24)."""
+    for a, b, x, y, ax in DOORS:
+        on, at = (x, y) if ax == "x" else (y, x)
+        if (wall.axis == "y") == (ax == "x") and abs(on - wall.line) < 0.01 and wall.u0 - 1 < at < wall.u1 + 1:
+            assert abs(u - at) >= half + 7.1, f"{what} at {u:.1f} is over the {a}-{b} door at {at}"
+
+
 def sconce(R, wall, u, z=15.0):
     """A deco wall light: a brass back plate and a fluted half-shade, glowing."""
+    clear_of_doors(wall, u, 0.95, "a wall light")
     M = wall.frame(u, z, 0.3)
     R.props.box((0, 0.1, 0), (0.9, 0.2, 2.6), "Brass", M=M, bevel=0.1)
     R.glow.box((0, 0.65, 0.3), (1.8, 0.9, 1.2), "Lamp", M=M, bevel=0.2)
@@ -779,6 +822,7 @@ def painting(R, wall, u, z, art, w=None, h=None, light=True):
     M = wall.frame(u, z, 0.3)
     p = R.props
     f = 0.8  # the frame's width
+    clear_of_doors(wall, u, w / 2 + f, "the painting " + art)
     for c, sz in (((0, 0.3, h / 2 + f / 2), (w + 2 * f, 0.5, f)), ((0, 0.3, -h / 2 - f / 2), (w + 2 * f, 0.5, f)),
                   ((-w / 2 - f / 2, 0.3, 0), (f, 0.5, h)), ((w / 2 + f / 2, 0.3, 0), (f, 0.5, h))):
         p.box(c, sz, "Gold", M=M, bevel=0.2)
@@ -998,8 +1042,8 @@ def interior(R, name, floor="carpet", upper=None, frieze="Cream", window_sides=(
                 else:
                     holes.append(window(R, wl, u))
         panelled_wall(R, wl, cuts, holes, upper=upper, frieze=frieze)
-        for a, b, beyond in openings_on(name, "x" if axis == "y" else "y", wl.line, other=True):
-            door(R, wl, (a + b) / 2, double=True, glazed=(beyond in OPEN_DECKS))
+        for a, b in cuts:
+            door(R, wl, (a + b) / 2)
     ceiling(R, x, y, x + w, y + h, beams, across=True, colour=ceiling_colour)
     return walls
 
@@ -1570,6 +1614,7 @@ BIG_WINDOWS = {
     ("Dining", "port"): (188.0, 244.0, 4),
     ("Suite", "port"): (332.0, 396.0, 4), ("Suite", "stbd"): (332.0, 396.0, 4),
 }
+LEAF_X = 100.0  # where the door leaves are built (plan y -40 and -50)
 BRIDGE_SIDE_U = [416, 434]
 BRIDGE_FWD_U = [24, 35, 46, 57, 68, 79, 90]
 PORTHOLE_ROOMS = {"Galley": True}
@@ -1622,7 +1667,7 @@ def build_sundeck(coll, mat):
     holes = []
     for u in (20.0, 40.0, 90.0, 110.0):
         holes.append((u - 5.4, u + 5.4, 5.1, 18.4))
-    for u0, u1 in pieces(6.0, 124.0, [(a, b) for a, b, z0, z1 in holes] + [(57.5, 72.5)]):
+    for u0, u1 in pieces(6.0, 124.0, [(a, b) for a, b, z0, z1 in holes] + [(59.0, 71.0)]):
         W.slab(s, u0, u1, 0, H + 0.6, 0.0, 0.5, "White")
     for a, b, z0, z1 in holes:
         W.slab(s, a, b, 0, z0, 0.0, 0.5, "White")
@@ -1633,10 +1678,10 @@ def build_sundeck(coll, mat):
         W.slab(s, b - 0.4, b + 0.5, z0, z1, 0.0, 0.8, "Teak", 0.1)
         W.slab(s, a - 0.5, b + 0.5, z1, z1 + 0.8, 0.0, 0.8, "Teak", 0.1)
         W.slab(s, u - 0.15, u + 0.15, z0, z1, -0.4, 0.3, "Teak")
-    W.slab(s, 57.5, 72.5, 21.0, H + 0.6, 0.0, 0.5, "White")
-    door(R, W, 65.0, double=True, glazed=True, colour="Teak")
+    W.slab(s, 59.0, 71.0, 21.0, H + 0.6, 0.0, 0.5, "White")
+    door(R, W, 65.0, colour="Teak")
     # panelled dado line and a wainscot of varnished teak along its foot
-    for u0, u1 in pieces(6.5, 123.5, [(a, b) for a, b, z0, z1 in holes] + [(57.5, 72.5)]):
+    for u0, u1 in pieces(6.5, 123.5, [(a, b) for a, b, z0, z1 in holes] + [(59.0, 71.0)]):
         W.slab(s, u0, u1, 0, 0.9, 0.5, 0.8, "Teak", 0.1)
     # deck lanterns either side of the doors
     for u in (53.0, 77.0):
@@ -2064,7 +2109,7 @@ def build_bar(coll, mat):
     p.lathe((gx + 1.0, gy - 1.0, 6.2), [(0.1, 0), (0.3, 1.2), (0.9, 2.6), (2.2, 4.0), (0, 4.0)], "Brass", seg=14,
             M=Matrix.Rotation(math.radians(-40), 4, "X"))
     block("Bar", gx - 2.0, gy - 2.0, gx + 2.0, gy + 2.0, 5.0)
-    for u in (x + 12.0, x + 36.0, x + 60.0):
+    for u in (x + 12.0, x + 60.0):  # (the dining room's door is between them)
         sconce(R, walls["port"], u, 15.0)
     painting(R, walls["aft"], y + 12.0, 14.5, "galilee", h=9.5)
     painting(R, walls["port"], x + 24.0, 14.5, "temeraire", w=8.0)
@@ -2145,7 +2190,7 @@ def build_library(coll, mat):
     # two wingbacks at the fire, a low table, a globe on its stand
     armchair(R, u - 6.0, y + h - 12.0, 200, "LeatherRed", wing=True)
     armchair(R, u + 6.0, y + h - 12.0, 160, "LeatherRed", wing=True)
-    gx, gy = x + 36.0, y + h - 12.0
+    gx, gy = x + 50.0, y + h - 9.0  # clear of the galley door
     p.lathe((gx, gy, 0), [(1.8, 0), (1.8, 0.3), (0.4, 0.8), (0.3, 3.2), (0.0, 3.3)], "Mahogany", seg=12)
     p.torus((gx, gy, 5.0), 2.2, 0.12, "Brass", axis="X", seg=24, ring=4)
     p.sphere((gx, gy, 5.0), 2.0, "Chart", seg=14)
@@ -2337,9 +2382,8 @@ def build_suite(coll, mat):
         p.lathe(tuple(M @ Vector((0, 0, 0))), [(0.4, 0), (0.45, 0.6), (0.15, 0.9), (0.25, 1.2), (0, 1.25)], ("Glass", "Amber", "Wine")[k % 3], seg=8)
     p.box(tuple(aw.frame(du, 0, 6.5) @ Vector((0, 0, 1.5))), (3.0, 2.4, 0.5), "Velvet", bevel=0.2)  # the stool
     block("Suite", x, du - 6.2, x + 3.7, du + 6.2, 4.8)
-    # wardrobes either side of the forward door, a writing desk with a wall safe over it
-    wu = y + 30.0
-    for u0, u1 in ((y + 1.0, wu - 7.0), (wu + 7.0, y + 52.0)):
+    # wardrobes either side of the forward door (its middle at plan 30), clear of its architrave
+    for u0, u1 in ((y + 1.0, 22.4), (37.6, y + 52.0)):
         fw.slab(p, u0, u1, 0, 19.0, 0.3, 4.0, "Mahogany", 0.15)
         mu = (u0 + u1) / 2
         fw.slab(p, u0 + 0.5, mu - 0.1, 1.0, 18.0, 4.0, 4.15, "MahoganyLight", 0.1)
@@ -2403,8 +2447,8 @@ def build_suite(coll, mat):
     chandelier(R, x + 40, bc, r=3.4, tiers=2)
     chandelier(R, gx, gy, r=3.0, tiers=2)
     painting(R, fw, bc, 18.6, "moonrise", h=7.2, light=False)  # the big one over the bed
-    painting(R, walls["aft"], y + 30, 14.0, "rembrandt", h=8.5)
-    painting(R, walls["aft"], y + 100, 14.0, "steamship_moon", w=8.0)
+    painting(R, walls["aft"], y + 12, 14.0, "rembrandt", h=8.5)
+    painting(R, walls["aft"], y + 104, 14.0, "steamship_moon", w=8.0)
     return R.finish(coll, mat)
 
 
@@ -2432,7 +2476,7 @@ def build_bridge(coll, mat):
                 holes.append(window(R, wl, u, z0=6.0, z1=18.0, w=9.0, curtains=None))
         panelled_wall(R, wl, cuts, holes, upper="Mahogany", frieze="Cream")
         for a, b in cuts:
-            door(R, wl, (a + b) / 2, double=False, glazed=(key == "fwd"))
+            door(R, wl, (a + b) / 2)
     ceiling(R, x, y, x + w, y + h, 12.0, across=False)
     # THE HELM: a mahogany and brass ship's wheel on its pedestal, the binnacle before it
     hx, hy = x + w - 14.0, mid
@@ -2521,7 +2565,8 @@ def build_bridge(coll, mat):
         p.lathe((x + w - 4.0, hy + sy, 7.0), [(0.4, 0), (0.9, 0.9), (0.9, 1.1), (0, 1.1)], "Brass", seg=12)
     # brass rail under the forward windows, a pair of binoculars on the sill
     fw = walls["fwd"]
-    fw.slab(p, y + 1, y + h - 1, 3.2, 3.5, 1.4, 1.8, "Brass")
+    for u0, u1 in ((y + 1, 93.0), (107.0, y + h - 1)):  # (not across the bow door)
+        fw.slab(p, u0, u1, 3.2, 3.5, 1.4, 1.8, "Brass")
     M = fw.frame(y + 46.0, 4.1, 0.9)
     for sx in (-0.45, 0.45):
         p.cyl((sx, 0, 0.35), 0.35, 1.6, "Black", seg=10, axis="X" if False else "Y", M=M)
@@ -2541,7 +2586,7 @@ def build_bow(coll, mat):
     holes = []
     for u in BRIDGE_FWD_U:
         holes.append((u - 5.2, u + 5.2, 4.1, 19.9))
-    for u0, u1 in pieces(16.0, 114.0, [(a, b) for a, b, z0, z1 in holes] + [(94.5, 105.5)]):
+    for u0, u1 in pieces(16.0, 114.0, [(a, b) for a, b, z0, z1 in holes] + [(94.0, 106.0)]):
         W.slab(s, u0, u1, 0, H + 0.6, 0.0, 0.5, "White")
     for a, b, z0, z1 in holes:
         W.slab(s, a, b, 0, z0, 0.0, 0.5, "White")
@@ -2550,14 +2595,14 @@ def build_bow(coll, mat):
         W.slab(s, a - 0.5, a + 0.3, z0, z1, 0.0, 0.8, "Teak", 0.1)
         W.slab(s, b - 0.3, b + 0.5, z0, z1, 0.0, 0.8, "Teak", 0.1)
         W.slab(s, a - 0.5, b + 0.5, z1, z1 + 0.8, 0.0, 0.8, "Teak", 0.1)
-    W.slab(s, 94.5, 105.5, 19.5, H + 0.6, 0.0, 0.5, "White")
-    door(R, W, 100.0, double=False, glazed=True, colour="Teak")
+    W.slab(s, 94.0, 106.0, 21.0, H + 0.6, 0.0, 0.5, "White")
+    door(R, W, 100.0, colour="Teak")
     # a sun visor over the windows and the nameboard on it
     W.slab(s, 17.0, 113.0, 20.4, 21.0, 0.0, 3.4, "White", 0.1)
     W.slab(s, 40.0, 90.0, 21.6, 24.4, 0.4, 0.8, "Navy", 0.15)
     W.slab(s, 39.4, 90.6, 21.3, 24.7, 0.3, 0.6, "Gold", 0.1)
     lettering(p, "NOCTURNE", W.frame(65.0, 23.0, 0.8), 2.2, "Gold")
-    for u0, u1 in pieces(16.5, 113.5, [(94.5, 105.5)]):
+    for u0, u1 in pieces(16.5, 113.5, [(94.0, 106.0)]):
         W.slab(s, u0, u1, 0, 1.0, 0.5, 0.8, "Teak", 0.1)
     # THE ANCHOR GEAR: a windlass on the centreline, the cables running forward to the hawse pipes,
     # the anchors' crowns showing at the hawses; bitts and fairleads; coiled warps
@@ -2943,6 +2988,9 @@ SHOTS = {
     "Suite": [((330, 12, 9), (400, 90, 6), 16), ((398, 112, 10), (330, 40, 6), 16), ((356, 78, 9), (404, 78, 15), 20),
               ((364, 40, 8), (364, 130, 9), 16)],
     "Bridge": [((408, 90, 9), (452, 40, 8), 16)],
+    "Doors": [((112, 80, 7), (88, 62, 9), 18), ((150, 40, 8), (190, 34, 9), 18), ((380, 34, 8), (420, 28, 9), 18),
+              ((60, 80, 7), (95, 62, 9), 18), ((430, 92, 7), (460, 101, 9), 18), ((103, -32, 9), (103, -45, 9), 16),
+              ((103, -60, 9), (103, -45, 9), 16), ((288, 40, 8), (288, 75, 9), 18), ((236, 108, 8), (260, 113, 9), 18)],
     "Bow": [((520, 65, 9), (452, 65, 12), 18), ((458, 30, 9), (530, 65, 4), 18)],
 }
 
@@ -2964,6 +3012,7 @@ def main(which):
     objs += build_exterior(coll, mat)
     for name, fn in BUILDERS.items():
         objs += fn(coll, mat)
+    objs += door_leaves(coll, mat)
     objs.append(build_paintings(coll))
     tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs}
     print("BUILT objects", len(objs), "tris", sum(tris.values()))

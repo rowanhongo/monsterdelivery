@@ -31,9 +31,10 @@ local State = {}
 
 State.on = false
 State.phase = "Idle" :: "Idle" | "Night" | "Over"
-State.stage = "" -- "welcome", "roles", "mingle", "travel", "settle", "flicker", "blackout", "body",
--- "ring", "vote", "shot", "verdict"
-State.room = "" -- the room the tour is in
+State.stage = "" -- "welcome", "roles", "roam", "flicker", "blackout", "body", "called", "ring", "talk",
+-- "vote", "shot", "verdict"
+State.room = "" -- the first room, where the meetings are
+State.quiet = 0 -- blackouts in a row without a kill
 State.participants = {} :: { [string]: Participant }
 State.order = {} :: { string } -- ids in join order
 State.murdererId = nil :: string?

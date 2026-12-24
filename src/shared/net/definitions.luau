@@ -153,7 +153,7 @@ local remotes: { [string]: Kind } = {
 
 	-- THE NIGHT, the murder tour (services/Night <-> controllers/Night). Roles are secret, so a
 	-- player's own role goes to that player only; public state is on workspace attributes
-	-- (NightPhase, NightStage, NightRoom, NightStageEndsAt).
+	-- (NightPhase, NightStage, NightStageEndsAt).
 	-- server -> player `NightRole(info: {role, colour})` at the start
 	NightRole = "Event",
 	-- client -> server `NightStab(target: Model?)`: a swing of your knife (only the murderer's
@@ -161,7 +161,13 @@ local remotes: { [string]: Kind } = {
 	NightStab = "Event",
 	-- client -> server `NightAim(target: Model?)`: who your revolver points at in the vote
 	NightAim = "Event",
-	-- client -> server `NightBet(kind: "victim" | "murderer", who: string)`: a ghost's guess
+	-- client -> server `NightAccuse(target: Model)`: the meeting's caller says who they think it is
+	NightAccuse = "Event",
+	-- client -> server `NightMeeting()`: EMERGENCY MEETING pressed
+	NightMeeting = "Event",
+	-- client -> server `NightTask(what: "done" | "stop")`: the task I started at a station (its E)
+	NightTask = "Event",
+	-- client -> server `NightBet(who: Model)`: a ghost's guess at who dies next
 	NightBet = "Event",
 	-- client -> server `NightCoin(index: number)`: you walked into one of your own floating coins
 	-- (services/Night/coins checks you're near it and pays one doubloon)

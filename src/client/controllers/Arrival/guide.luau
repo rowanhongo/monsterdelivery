@@ -58,7 +58,7 @@ local LESSONS: { [string]: Lesson } = {
 	on = {
 		target = "Watch",
 		title = "A TOUR IS ON",
-		line = "A tour's already on! Watch it as a ghost and guess who the murderer is.",
+		line = "A tour's already on! Watch it as a ghost and guess who dies next.",
 	},
 	-- THE NEXT DECISION, once you're a ghost (the user, 2026-12-10: "they can tell me you can watch
 	-- as well and try and predict who the murderer is, so that I understand like what I can be
@@ -79,14 +79,15 @@ local LESSONS: { [string]: Lesson } = {
 }
 
 -- which lesson the tour's state calls for, or nil
--- (never over the tour's big beats: the map between rooms, the dark, the vote and what follows it;
+-- (never over the tour's big beats: the dark, a meeting, the vote and what follows it;
 -- the user, 2026-12-10, of PREDICT coming up at night: "It's just weird")
 local BUSY = {
 	flicker = true,
 	blackout = true,
-	travel = true,
+	called = true,
 	body = true,
 	ring = true,
+	talk = true,
 	vote = true,
 	shot = true,
 	verdict = true,

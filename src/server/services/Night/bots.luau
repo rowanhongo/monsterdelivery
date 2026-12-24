@@ -10,15 +10,14 @@
 --     the leaderboards, the tree), stop and look a while, now and then hop. They go on the tour
 --     as it starts, gone from the lobby as players are (the user, 2026-12-18; they stayed till
 --     then), and come back with everyone after it.
---   * ON THE TOUR: they spread round the room as it opens and walk about it the way players hunt
---     their doubloons, mill about in the dark, and a bot murderer stabs the nearest guest in the
---     blackout (in Studio, bots first, so the tester gets to watch). Their votes are cast by
---     services/Night. Doors open for them ("DoorOpener"), and pathfinding passes door leaves.
+--   * ON THE TOUR: they roam the whole map as players do, do tasks, make for the safes, report the
+--     bodies they come on, and a bot murderer hunts the nearest guest in the dark. What they say and
+--     how they vote in a meeting is services/Night's. Doors open for them ("DoorOpener"), and
+--     pathfinding passes door leaves.
 --   They're set down standing (not dropped from above, which knocked them flat a moment as you
 --   arrived: the user, 2026-12-10, "they're lying on the floor and then they jump up").
 
 local CollectionService = game:GetService("CollectionService")
-local RunService = game:GetService("RunService")
 local PathfindingService = game:GetService("PathfindingService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,6 +25,8 @@ local Areas = require(ReplicatedStorage.Shared.util.MuseumAreas)
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local State = require(script.Parent.state)
+local Safes = require(script.Parent.safes)
+local Tasks = require(script.Parent.tasks)
 
 local log = Logger.new("NightBots")
 
@@ -455,12 +456,16 @@ export type Bot = {
 	tracks: { [string]: AnimationTrack }?,
 	darkStop: number?, -- the stop its last blackout choice was for
 	darkStill: boolean?, -- and whether it stands still through that blackout
+	roamStamp: number?, -- the lights-on its plans below are for
+	taskAt: number?, -- when it goes to do a task (never: math.huge)
+	hides: boolean?, -- whether it makes for a safe
+	tries: number?, -- the walks to a task that failed, this lights-on
+	lookFrom: number?, -- when it starts seeing bodies (the players get the first look)
+	passed: { [Model]: boolean }?, -- bodies it has walked past (the murderer)
 }
 
--- IN THE DARK SOME WANDER, SOME STAND STILL (2026-12-21: the clue wheel's THESE MOVED IN THE DARK,
--- config/Night.Clue, the user: "bots can wander in the dark sometimes"; till then every bot milled
--- about in every blackout, so the clue would have named them all). Rolled per bot, per blackout.
-local DARK_WANDER = 0.4
+-- IN THE DARK SOME RUN, SOME STAND STILL (rolled per bot, per blackout; the ones not after a safe)
+local DARK_WANDER = 0.7
 
 local spots: { Vector3 } = {}
 local folder: Folder? = nil
@@ -648,6 +653,7 @@ local function walkTo(b: Bot, goal: Vector3, stop: (() -> boolean)?): boolean
 		AgentHeight = 6,
 		AgentCanJump = true,
 		WaypointSpacing = 6,
+		Costs = { Pool = math.huge }, -- (the yacht's)
 	})
 	local ok = pcall(function()
 		path:ComputeAsync(root.Position, goal)
@@ -691,22 +697,16 @@ local function spotIn(room: string): Vector3?
 	return if #list > 0 then list[rng:NextInteger(1, #list)] else nil
 end
 
--- the nearest living other person to a bot murderer (in Studio bots first: the tester gets to watch)
+-- the nearest living other person a bot murderer can get at (not in a safe), or nil
 local function prey(me: State.Participant): State.Participant?
 	local root = State.root(me)
 	if root == nil then
 		return nil
 	end
-	local anyBot = false
-	for _, p in State.living() do
-		if p ~= me and p.bot and RunService:IsStudio() then
-			anyBot = true
-		end
-	end
 	local best, bestD = nil, math.huge
 	for _, p in State.living() do
 		local r = State.root(p)
-		if p ~= me and r and (p.bot ~= nil or not anyBot) then
+		if p ~= me and r and not Safes.holds(p) then
 			local d = (r.Position - root.Position).Magnitude
 			if d < bestD then
 				best, bestD = p, d
@@ -726,61 +726,250 @@ local function stillInDark(b: Bot): boolean
 	return b.darkStill == true
 end
 
--- the bot's mind for the tour: `stab` swings its knife at someone (services/Night)
-function Bots.run(
-	b: Bot,
-	me: State.Participant,
-	stab: (me: State.Participant, target: State.Participant?) -> ()
-)
+-- what the round gives the bots (services/Night)
+export type Hooks = {
+	stab: (me: State.Participant, target: State.Participant?) -> (),
+	report: (me: State.Participant, body: Model) -> boolean,
+	bodies: () -> { { model: Model, at: Vector3 } },
+}
+
+-- an open floor spot anywhere from `near` to `far` studs off
+local function spotAbout(from: Vector3, near: number, far: number): Vector3?
+	for _ = 1, 40 do
+		local s = spots[rng:NextInteger(1, #spots)]
+		local d = (s - from).Magnitude
+		if s.Y - from.Y < 6 and d >= near and d <= far then
+			return s
+		end
+	end
+	return nil
+end
+
+-- in front of a safe or a station
+local function before(base: CFrame, out: number): Vector3
+	return (base * CFrame.new(rng:NextNumber(-1.2, 1.2), 0, out)).Position
+end
+
+-- LIGHTS ON: about the whole map as players are. Some go and do a task, some make for a safe as
+-- the time runs down, whoever comes on a body reports it, and the murderer closes in on someone.
+-- (Half do a task, one each a lights-on, never two at the same one while another is free: on their
+-- own they mostly fall one or two short, so the players' own are what opens the safes.)
+local TASK_CHANCE, HIDE_CHANCE = 0.5, 0.65
+local claims: { [any]: number } = {} -- station -> the lights-on (its end) a bot took it in
+local function roam(b: Bot, me: State.Participant, hooks: Hooks)
+	local root = State.root(me)
+	local ends = workspace:GetAttribute("NightStageEndsAt")
+	if root == nil or type(ends) ~= "number" then
+		task.wait(0.3)
+		return
+	end
+	if b.roamStamp ~= ends then
+		b.roamStamp = ends
+		b.taskAt = if rng:NextNumber() < TASK_CHANCE
+			then os.clock() + rng:NextNumber(1, 9)
+			else math.huge
+		b.tries = 0
+		b.lookFrom = os.clock() + rng:NextNumber(4, 7)
+		b.hides = me.role ~= "Murderer" and rng:NextNumber() < HIDE_CHANCE
+	end
+	local passed = b.passed or {}
+	b.passed = passed
+	local function found(): Model?
+		if os.clock() < (b.lookFrom or 0) then
+			return nil
+		end
+		for _, x in hooks.bodies() do
+			if not passed[x.model] and (x.at - root.Position).Magnitude < 20 then
+				if Areas.at(x.at) == Areas.at(root.Position) then
+					return x.model
+				end
+			end
+		end
+		return nil
+	end
+	local function stop(): boolean
+		return State.stage ~= "roam" or found() ~= nil
+	end
+	local body = found()
+	if body then
+		-- (the murderer seldom reports their own work, now and then to look innocent)
+		if me.role == "Murderer" and rng:NextNumber() < 0.8 then
+			passed[body] = true
+			return
+		end
+		b.humanoid:MoveTo(root.Position)
+		task.wait(rng:NextNumber(0.6, 1.8))
+		hooks.report(me, body)
+		return
+	end
+	local left = ends - workspace:GetServerTimeNow()
+	local waiting = Tasks.waiting()
+	if os.clock() >= (b.taskAt or math.huge) and #waiting > 0 and left > 9 then
+		b.taskAt = math.huge
+		local free = {}
+		for _, w in waiting do
+			if claims[w.model] ~= ends then
+				table.insert(free, w)
+			end
+		end
+		local from = if #free > 0 then free else waiting
+		local s = from[rng:NextInteger(1, #from)]
+		claims[s.model] = ends
+		if walkTo(b, before(s.base, 4.6), stop) then
+			local to = s.base.Position
+			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(to.X, root.Position.Y, to.Z))
+			local t0, needs = os.clock(), rng:NextNumber(5, 8)
+			while State.stage == "roam" and s.broken and os.clock() - t0 < needs do
+				task.wait(0.25)
+			end
+			if os.clock() - t0 >= needs then
+				Tasks.finish(me, s)
+			end
+		elseif State.stage == "roam" and (b.tries or 0) < 2 then
+			-- (stuck on the way, or stopped by a body: have another go)
+			b.tries = (b.tries or 0) + 1
+			b.taskAt = os.clock() + 0.5
+			claims[s.model] = nil
+		end
+		return
+	end
+	if left < 9 and b.hides and workspace:GetAttribute("NightSafes") == "ready" then
+		local best, bestD = nil, 130
+		for _, c in Safes.all() do
+			local d = (c.base.Position - root.Position).Magnitude
+			if d < bestD then
+				best, bestD = c, d
+			end
+		end
+		if best and bestD > 12 then
+			walkTo(b, before(best.base, rng:NextNumber(5, 10)), stop)
+			return
+		end
+		task.wait(0.4)
+		return
+	elseif left < 9 and me.role == "Murderer" then
+		local target = prey(me)
+		local tr = State.root(target)
+		if tr and (tr.Position - root.Position).Magnitude > 14 then
+			local goal = tr.Position
+			walkTo(b, goal, function()
+				return stop() or (tr.Position - root.Position).Magnitude < 12
+			end)
+		end
+		task.wait(0.4)
+		return
+	end
+	local goal = spotAbout(root.Position, 15, 110)
+	if goal then
+		walkTo(b, goal, function()
+			return stop() or os.clock() >= (b.taskAt or math.huge)
+		end)
+	end
+	if State.stage == "roam" and os.clock() < (b.taskAt or math.huge) then
+		if rng:NextNumber() < 0.15 then
+			b.humanoid.Jump = true
+		end
+		task.wait(rng:NextNumber(0.2, 1.6))
+	end
+end
+
+-- THE FLICKER AND THE DARK, for a guest: into the nearest open safe, else run about or freeze
+local function hide(b: Bot, me: State.Participant)
+	local root = State.root(me)
+	if root == nil or Safes.holds(me) then
+		task.wait(0.3)
+		return
+	end
+	local stamp = State.stage
+	if b.hides then
+		local best, bestD = nil, 110
+		for _, c in Safes.all() do
+			local d = (c.base.Position - root.Position).Magnitude
+			if c.inside == nil and c.model:GetAttribute("State") == "open" and d < bestD then
+				best, bestD = c, d
+			end
+		end
+		if best then
+			local c = best
+			local there = walkTo(b, before(c.base, 4.4), function()
+				return c.inside ~= nil or c.model:GetAttribute("State") ~= "open"
+			end)
+			if there then
+				task.wait(rng:NextNumber(0.1, 0.5))
+				Safes.enter(me, c)
+			end
+			task.wait(0.1)
+			return
+		end
+	end
+	if stamp == "blackout" and stillInDark(b) then
+		b.humanoid:MoveTo(root.Position)
+		task.wait(0.4)
+		return
+	end
+	local goal = spotAbout(root.Position, 15, 60)
+	if goal then
+		walkTo(b, goal, function()
+			return State.stage ~= stamp
+		end)
+	end
+	task.wait(rng:NextNumber(0.1, 0.8))
+end
+
+-- the murderer in the dark: after the nearest guest who isn't in a safe
+local function hunt(b: Bot, me: State.Participant, hooks: Hooks)
+	local target = prey(me)
+	local tr, mr = State.root(target), State.root(me)
+	if target == nil or tr == nil or mr == nil then
+		task.wait(0.4)
+		return
+	end
+	local d = (tr.Position - mr.Position).Magnitude
+	if d <= Config.KillRange then
+		hooks.stab(me, target)
+		task.wait(1)
+	elseif d < 12 then
+		b.humanoid:MoveTo(tr.Position)
+		task.wait(0.15)
+	else
+		local goal = tr.Position
+		local went = walkTo(b, goal, function()
+			return State.stage ~= "blackout"
+				or (tr.Position - goal).Magnitude > 12
+				or (tr.Position - mr.Position).Magnitude < 11
+		end)
+		if not went then
+			task.wait(0.1)
+		end
+	end
+end
+
+-- the bot's mind for the round
+function Bots.run(b: Bot, me: State.Participant, hooks: Hooks)
 	task.spawn(function()
 		while b.running and b.model.Parent and me.alive do
-			local stage, room = State.stage, State.room
+			local stage = State.stage
 			if State.phase ~= "Night" then
 				task.wait(0.5)
+			elseif stage == "roam" then
+				roam(b, me, hooks)
+				task.wait()
 			elseif stage == "blackout" and me.role == "Murderer" then
-				local target = prey(me)
-				local tr, mr = State.root(target), State.root(me)
-				if target and tr and mr then
-					if (tr.Position - mr.Position).Magnitude <= Config.KillRange then
-						stab(me, target)
-						task.wait(1)
-					else
-						b.humanoid:MoveTo(tr.Position)
-						task.wait(0.25)
-					end
-				else
-					task.wait(0.5)
-				end
-			elseif stage == "welcome" or stage == "mingle" then
-				-- the room's open: about it the way players hunt their doubloons, a look here
-				-- and there, now and then a hop
-				local goal = spotIn(room)
+				hunt(b, me, hooks)
+			elseif stage == "flicker" or stage == "blackout" then
+				hide(b, me)
+			elseif stage == "welcome" then
+				-- the first room's open: about it the way players walk, now and then a hop
+				local goal = spotIn(State.room)
 				if goal then
-					local stamp = stage
 					walkTo(b, goal, function()
-						return State.stage ~= stamp
+						return State.stage ~= "welcome"
 					end)
 				end
 				if rng:NextNumber() < 0.15 then
 					b.humanoid.Jump = true
 				end
-				task.wait(rng:NextNumber(0.3, if stage == "welcome" then 3 else 1.5))
-			elseif stage == "blackout" and stillInDark(b) then
-				local r = State.root(me)
-				if r then
-					b.humanoid:MoveTo(r.Position)
-				end
-				task.wait(0.4)
-			elseif stage == "settle" or stage == "flicker" or stage == "blackout" then
-				-- milling about the room
-				local goal = spotIn(room)
-				if goal then
-					local stamp = stage
-					walkTo(b, goal, function()
-						return State.stage ~= stamp
-					end)
-				end
-				task.wait(rng:NextNumber(0.5, 2.5))
+				task.wait(rng:NextNumber(0.3, 3))
 			else
 				local r = State.root(me)
 				if r then

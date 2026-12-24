@@ -1,38 +1,36 @@
 --!strict
 -- Night  (server service)  Skullduggery
 --
--- OWNS: THE MURDER TOUR, once services/Rounds has brought everyone to the museum (the agreed
---   design: docs/skeleton/murder-tour.md; every number: config/Night).
---   One murderer is drawn. The tour starts in the Foyer, then follows a random path of rooms. At
---   each stop:
---     (the first stop, the Foyer, opens with: welcome, every role card at once, a mingle)
---     travel    the museum's map on every screen, everyone's icon following the Curator's to the
---               next room; while the screen is black everyone is moved in by its door, the
---               Curator (a stork: Night/curator) in front of them
---     settle    lights on, mingling
---     flicker   the lights stutter: the warning
---     blackout  lights out (20 s at most): the murderer may stab someone up close; the moment they
---               do, the clock drops to 2.5 s. No kill: the stop is skipped (and two quiet stops in a
---               row and the survivors win)
---     body      lights on, everyone frozen, every camera on the bones: "<NAME> IS DEAD"
---     ring      a blink, and everyone stands in a ring, facing in
---     vote      17 s: everyone points their revolver (the last 3, locked: the close-ups); the most pointed-at is shot (a coin flip
---               settles a tie; nobody pointed at, nobody shot)
---     shot      the firing squad: every revolver that pointed fires in turn; the bones burst
---     verdict   who they were
---   The murderer shot: the innocents win. The murderer and one innocent left: the murderer wins,
---   and that innocent is the survivor. The dead float on as ghosts (Night/ghosts).
---   Its parts: state, hands (the knife and revolver), ghosts, bots (Studio test skeletons).
+-- OWNS: THE MURDER ROUND, once services/Rounds has brought everyone to the map (the agreed design:
+--   the end of docs/skeleton/murder-tour.md; every number: config/Night). One murderer is drawn.
+--   The first room: the welcome, every role card at once. Then, over and over:
+--     roam      lights on: everyone free to walk the whole map. Tasks to do (Night/tasks), safes to
+--               find (Night/safes), bodies to report
+--     flicker   the lights stutter: the safes open, if the tasks were done
+--     blackout  lights out: the murderer may stab one person up close; the moment they do, the clock
+--               drops to 3 s. Three blackouts in a row without a kill: the guests win
+--   A body reported (E on it) or EMERGENCY MEETING pressed, a MEETING:
+--     body / called   whose body (every camera on it), or who pressed the button
+--     ring      a blink, and everyone stands in a ring in the first room, facing in
+--     talk      15 s: the caller may ACCUSE one person
+--     vote      everyone points their revolver (the last 3 s, locked: the close-ups); the most
+--               pointed-at is shot (a tie, a coin flip; most of them pointing at nobody, nobody)
+--     shot      the firing squad; the bones burst
+--     verdict   who they were; then the lights are on again
+--   The murderer shot: the guests win. One guest left: the murderer wins, and that guest is the
+--   survivor. The dead float on as ghosts (Night/ghosts), and know who the murderer is.
+--   Its parts: state, hands (the knife and revolver), safes, tasks, ghosts, bots, coins.
 -- PUBLIC STATE on workspace attributes, for every screen: NightPhase ("Night", "Over"),
---   NightStage, NightRoom, NightStageEndsAt (server time), NightStop (the stop's number),
---   NightLiving, Blackout (true while the lights are out), Flicker (true while they stutter).
+--   NightStage, NightStageEndsAt (server time), NightStop (the blackout coming, 1 and on), NightLiving,
+--   NightQuiet (blackouts in a row without a kill), NightMeetings (emergency meetings left),
+--   NightSafes, NightTasks, NightTasksLeft, Blackout (true while the lights are out), Flicker (true
+--   while they stutter).
 --   Roles are secret: each player hears only their own (NightRole).
 --   Each player's "Watched" (0..1): how near the murderer is in the dark (controllers/Night/
 --   watched), never who or where.
 -- STUDIO TESTS: player:SetAttribute("DevRole", "Murderer" | "Innocent"); workspace "NightBots".
 
 local CollectionService = game:GetService("CollectionService")
-local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
@@ -54,6 +52,9 @@ local Boost = require(script.boost)
 local Bots = require(script.bots)
 local Stork = require(script.curator)
 local Coins = require(script.coins)
+local Safes = require(script.safes)
+local Tasks = require(script.tasks)
+local Parts = require(script.parts)
 
 local Data = require(script.Parent.Data) :: any
 local AntiCheat = require(script.Parent.AntiCheat)
@@ -72,22 +73,15 @@ local ST = Config.Stage
 local bodies: Folder? = nil
 local rng = Random.new()
 
--- this stop's kill (nil until there is one), and the votes in the vote
+-- this blackout's kill (nil until there is one), and the votes in the vote
 local killedThisStop: Participant? = nil
 local votes: { [string]: string } = {} -- voter id -> who they point at
--- THIS ROOM'S DARK (config/Night.Clue): where the murderer and everyone stood the moment its
--- lights went out; the clue wheel's clues are worked out from it, and the bots reason from them
-type Dark = { at: Vector3, room: string, seen: { [string]: Vector3 } }
-local dark: Dark? = nil
--- what a clue told, for the bots (botVote): its kind, and what it said
-type BotClue = {
-	kind: string,
-	at: Vector3?,
-	seen: { [string]: Vector3 },
-	moved: { [string]: boolean },
-	near: { [string]: boolean },
-}
-local votesHeld = 0 -- this tour's votes so far (config/Night.BotRead)
+-- where everyone was when the lights came back on after the last kill (the bots' suspicions)
+local seenAt: { [string]: Vector3 } = {}
+-- the E on a body (`report`, further down)
+local onReport: (Participant?, Model) -> boolean
+
+local votesHeld = 0 -- this tour's votes so far, the one being pointed too (config/Night.BotRead)
 
 local lastSwing: { [string]: number } = {}
 local knivesOut = false -- the knives are in hand (a beat after the lights go)
@@ -107,7 +101,6 @@ end
 local function publish()
 	workspace:SetAttribute("NightPhase", State.phase)
 	workspace:SetAttribute("NightStage", if State.phase == "Night" then State.stage else nil)
-	workspace:SetAttribute("NightRoom", if State.phase == "Night" then State.room else nil)
 	workspace:SetAttribute("NightLiving", #State.living())
 end
 
@@ -134,11 +127,6 @@ local function tourSize(): number
 		n += 1
 	end
 	return n
-end
-
--- (whichever map it is on: config/Maps)
-local function roomLabel(name: string): string
-	return Maps.label(name)
 end
 
 -- tonight's map's ground floor
@@ -293,6 +281,10 @@ local function standable(p: Vector3, level: number?): Vector3?
 	local from = Vector3.new(p.X, floorY + 4, p.Z)
 	local down = workspace:Raycast(from, Vector3.new(0, -8, 0), standRays)
 	if down == nil or down.Normal.Y < 0.8 or math.abs(down.Position.Y - floorY) > 2.5 then
+		return nil
+	end
+	-- (not in the yacht's pool: a meeting stood in it, 2026-12-24)
+	if down.Material == Enum.Material.Water then
 		return nil
 	end
 	probe.CFrame = CFrame.new(down.Position + Vector3.new(0, 3.3, 0))
@@ -552,55 +544,6 @@ local function ringPlace(l: RingLayout)
 	log:info("ring", { room = State.room, guests = n })
 end
 
--- the guests' places on arrival: a loose group just inside the door they come in through (`entry`),
--- a few studs apart, and the middle of the group
-local function arrivalPlaces(room: string, entry: Vector3, n: number): ({ Vector3 }, Vector3)
-	local done = lookThrough()
-	local mid = Areas.centre(room) or entry
-	local inward = flat(mid - entry)
-	inward = if inward.Magnitude > 1 then inward.Unit else Vector3.new(0, 0, 1)
-	local gatherAt = entry + inward * 9
-	local tries: { Vector3 } = {}
-	for dx = -15, 15, 3 do
-		for dz = -15, 15, 3 do
-			table.insert(tries, gatherAt + Vector3.new(dx, 0, dz))
-		end
-	end
-	table.sort(tries, function(a, b)
-		return flat(a - gatherAt).Magnitude < flat(b - gatherAt).Magnitude
-	end)
-	local out: { Vector3 } = {}
-	for _, t in tries do
-		if #out >= n then
-			break
-		end
-		local at = if inRoom(t, room) and flat(t - entry).Magnitude >= 4 then standable(t) else nil
-		if at and clearBetween(gatherAt, at) then
-			local apart = true
-			for _, o in out do
-				if flat(o - at).Magnitude < 3.2 then
-					apart = false
-					break
-				end
-			end
-			if apart then
-				table.insert(out, at)
-			end
-		end
-	end
-	done()
-	-- a cramped doorway: the rest on the room's open floor
-	local spare = spotsIn(room)
-	while #out < n and #spare > 0 do
-		table.insert(out, table.remove(spare, rng:NextInteger(1, #spare)) :: Vector3)
-	end
-	local sum = Vector3.zero
-	for _, o in out do
-		sum += o
-	end
-	return out, if #out > 0 then sum / #out else gatherAt
-end
-
 ---------------------------------------------------------------------------- bodies
 
 -- a copy of `p`'s bones, the joints broken; `burst` throws them apart (the shot), else they slump
@@ -652,6 +595,18 @@ local function bones(p: Participant, burst: Vector3?)
 	copy.Name = "Bones"
 	copy:SetAttribute("Who", p.name)
 	copy.Parent = bodies
+	-- MURDERED, not shot: it lies there till somebody presses E on it
+	local at = State.root(p)
+	local handle = copy:FindFirstChild("UpperTorso") or copy:FindFirstChild("Head")
+	if burst == nil and at and handle and handle:IsA("BasePart") then
+		copy:SetAttribute("Id", p.id)
+		copy:SetAttribute("At", at.Position)
+		copy:SetAttribute("Colour", p.colour)
+		local q = Parts.prompt(handle, "Body", "REPORT THE BODY", 12)
+		q.Triggered:Connect(function(player: Player)
+			onReport(State.ofPlayer(player), copy)
+		end)
+	end
 	if burst then
 		-- SLAPSTICK (the user: "getting shot is slapstick"): every bone flies, the skull highest
 		for _, b in parts do
@@ -731,12 +686,13 @@ local function finish(winner: string, reason: string)
 	State.reason = reason
 	State.phase = "Over"
 	Coins.clear()
+	Tasks.shut()
+	Safes.release()
 	publish()
 	workspace:SetAttribute("Blackout", nil)
 	workspace:SetAttribute("Flicker", nil)
 	local k = State.murderer()
 	local survivor: Participant? = nil
-	Ghosts.murdererKnown()
 	if winner == "Murderer" then
 		for _, p in State.living() do
 			if p ~= k then
@@ -781,10 +737,6 @@ local function finish(winner: string, reason: string)
 			if calls == 1 then "Right guess" else string.format("%d right guesses", calls),
 			calls * P.betVictim
 		)
-		if Ghosts.namedMurderer(p.id) then
-			n += P.betMurderer
-			line("Caught them", P.betMurderer)
-		end
 		-- the Crew bonus (Night/crew): a friend brought, the tour's pay doubled
 		local boost = Crew.boost(p.player, "doubloons")
 		if boost > 1 and n > 0 and not p.spectator then
@@ -869,9 +821,6 @@ local function finish(winner: string, reason: string)
 			Records.add(p.player, "LastGuest", 1)
 		end
 		Records.add(p.player, "Calls", calls)
-		if Ghosts.namedMurderer(p.id) then
-			Records.add(p.player, "Named", 1)
-		end
 	end
 	-- THE CREDITS, rolled up after the banner (the user, 2026-12-07: "flash quickly a list, like
 	-- the credits that roll up... whoever pointed at the Red murderer... to make those people feel
@@ -895,9 +844,6 @@ local function finish(winner: string, reason: string)
 		local p = State.get(id)
 		if p and p ~= k then
 			local did = {}
-			if Ghosts.namedMurderer(p.id) then
-				table.insert(did, string.format("named %s from beyond the grave", kc))
-			end
 			local n = pointedRight[p.id] or 0
 			if n > 0 then
 				table.insert(
@@ -1007,6 +953,48 @@ local function out(p: Participant, why: string)
 	publish()
 end
 
+---------------------------------------------------------------------------- nobody falls out
+
+-- NOBODY FALLS OUT OF THE MAP (2026-12-24, the playtest: "it's supposed to be 7 guests left, but only
+-- 4 are here in the meeting"): bodies had dropped through the floor and been deleted by Roblox, and
+-- they were still counted as alive. Anyone living who drops FALL studs under the last floor they
+-- stood on is put back on it; a body that's gone altogether is out, so the count is always the truth.
+local FALL = 20
+local function keepIn()
+	local stood: { [Participant]: CFrame } = {}
+	while State.phase == "Night" do
+		local lost = false
+		for _, p in State.living() do
+			local r = State.root(p)
+			local h = p.model and p.model:FindFirstChildOfClass("Humanoid")
+			if r and h then
+				local safe = stood[p]
+				if safe and r.Position.Y < safe.Position.Y - FALL then
+					log:warn("fell out of the map, put back", {
+						who = p.id,
+						from = tostring(r.Position),
+						stage = State.stage,
+					})
+					place(p, safe)
+					if p.bot then
+						pcall(r.SetNetworkOwner, r, nil)
+					end
+				elseif h.FloorMaterial ~= Enum.Material.Air and not r.Anchored then
+					stood[p] = CFrame.new(r.Position + Vector3.new(0, 0.5, 0)) * r.CFrame.Rotation
+				end
+			elseif p.bot then
+				log:warn("a body is gone", { who = p.id, stage = State.stage })
+				out(p, "left")
+				lost = true
+			end
+		end
+		if lost then
+			checkWin()
+		end
+		task.wait(0.25)
+	end
+end
+
 ---------------------------------------------------------------------------- the knife
 
 local function stab(p: Participant, target: Participant?)
@@ -1019,6 +1007,8 @@ local function stab(p: Participant, target: Participant?)
 		or p.model == nil
 		or State.stage ~= "blackout"
 		or not knivesOut
+		-- (shut in a safe: the knife reaches neither in nor out)
+		or Safes.holds(p)
 		-- (just put back by services/AntiCheat: no teleport-stab)
 		or AntiCheat.movedBack(p.player)
 	then
@@ -1032,7 +1022,7 @@ local function stab(p: Participant, target: Participant?)
 	end
 	lastSwing[p.id] = now
 	Hands.stab(p.model)
-	-- only the murderer's knife kills, only in the dark, once a stop
+	-- only the murderer's knife kills, only in the dark, once a blackout
 	if p.role ~= "Murderer" or State.stage ~= "blackout" or killedThisStop then
 		return
 	end
@@ -1042,7 +1032,7 @@ local function stab(p: Participant, target: Participant?)
 	end
 	local reach = Config.KillRange + (if p.player then Config.KillLeeway else 0)
 	local victim: Participant? = nil
-	if target and target ~= p and target.alive then
+	if target and target ~= p and target.alive and not Safes.holds(target) then
 		local r = State.root(target)
 		if r and (r.Position - kr.Position).Magnitude <= reach then
 			victim = target
@@ -1052,7 +1042,7 @@ local function stab(p: Participant, target: Participant?)
 		local best = reach
 		for _, q in State.living() do
 			local r = State.root(q)
-			if q ~= p and r then
+			if q ~= p and r and not Safes.holds(q) then
 				local d = (r.Position - kr.Position).Magnitude
 				if d <= best then
 					victim, best = q, d
@@ -1076,7 +1066,7 @@ local function stab(p: Participant, target: Participant?)
 	if type(ends) ~= "number" or soon < ends then
 		workspace:SetAttribute("NightStageEndsAt", soon)
 	end
-	log:info("kill", { murderer = p.id, victim = victim.id, room = State.room })
+	log:info("kill", { murderer = p.id, victim = victim.id, room = Areas.at(kr.Position) })
 	bones(victim)
 	State.tell(victim, "NightEvent", "killed", {})
 	Net.fireAllClients("NightEvent", "scream", { at = (State.root(victim) :: BasePart).Position })
@@ -1093,12 +1083,12 @@ end
 -- itself (unless it sees through the murderer, it leaves them out), then picks at random weighted
 -- by where everyone stood when the lights came on (`seen`): the nearest the bones by far the
 -- likeliest ("the highest weight being next to the body"), the next two less, anyone a little
--- (some variety), and whoever the clue wheel's clue points at more (`clue`).
+-- (some variety), and whoever the meeting's caller accused more (`accused`, their id).
 -- NEVER A FIRST-TIMER EARLY ("bots... know not [to pick] a first time player in room one or even
 -- room two"): a player on their first tour is left out of the bots' picks at stops 1 and 2.
--- Returns the pick and why ("body"; the clue's kind, "stood", "moved" or "near"; "hunch"), for the odd bot that says so (botSays).
+-- Returns the pick and why ("body", "accused" or "hunch"), for the bot that says so (botSays).
 local BODY_WEIGHTS = { 8, 4, 2 } -- the nearest the bones, the next, the next
-local CLUE_WEIGHT = 5
+local ACCUSED_WEIGHT = 5
 local function firstTour(p: Participant): boolean
 	if p.bot or p.player == nil then
 		return false
@@ -1111,9 +1101,9 @@ local function botVote(
 	near: Vector3?,
 	seen: { [string]: Vector3 },
 	stopNo: number,
-	clue: BotClue?
+	accused: string?
 ): (Participant?, string?)
-	local see = rng:NextNumber() < Config.BotRead[math.min(votesHeld, #Config.BotRead)]
+	local see = rng:NextNumber() < Config.BotRead[math.clamp(votesHeld, 1, #Config.BotRead)]
 	local list = {}
 	for _, p in State.living() do
 		if p ~= me and (see or p.id ~= State.murdererId) and not (stopNo <= 2 and firstTour(p)) then
@@ -1146,32 +1136,10 @@ local function botVote(
 			end
 		end
 	end
-	-- the clue, if the wheel gave one
-	if clue and clue.kind == "stood" and clue.at then
-		local p = ranked(clue.at, clue.seen)[1]
-		if p and clue.seen[p.id] then
-			weight[p] += CLUE_WEIGHT
-			why[p] = "stood"
-		end
-	elseif clue and clue.kind == "moved" then
-		for _, p in list do
-			if clue.moved[p.id] then
-				weight[p] += CLUE_WEIGHT / 2
-				why[p] = "moved"
-			end
-		end
-	elseif clue and clue.kind == "near" and me.role ~= "Murderer" then
-		-- its own hint: near me, the ones who stood near me then are likelier; not near, less
-		local mine = clue.seen[me.id]
-		for _, p in list do
-			local at = clue.seen[p.id]
-			local close = mine ~= nil and at ~= nil and (at - mine).Magnitude <= Config.Clue.near
-			if clue.near[me.id] and close then
-				weight[p] += CLUE_WEIGHT / 2
-				why[p] = "near"
-			elseif not clue.near[me.id] and close then
-				weight[p] *= 0.3
-			end
+	for _, p in list do
+		if p.id == accused then
+			weight[p] += ACCUSED_WEIGHT
+			why[p] = "accused"
 		end
 	end
 	local total = 0
@@ -1188,20 +1156,16 @@ local function botVote(
 	return list[#list], why[list[#list]]
 end
 
--- NOW AND THEN A BOT SAYS WHY (the user, 2026-12-21: "They can say the reasons in the chat... but
--- it should be rare. It doesn't have to happen all the time"): at most one bot a vote, `BOT_SAYS`
--- of votes; a bubble over its head and its line in the chat (controllers/Night "botSay")
-local BOT_SAYS = 0.25
+-- A BOT SAYS WHY (the user, 2026-12-21: "They can say the reasons in the chat... but it should be
+-- rare"): at most one bot a meeting, in the talk, `BOT_SAYS` of the time; a bubble over its head and
+-- its line in the chat (controllers/Night "botSay")
+local BOT_SAYS = 0.6
 local SAYINGS = {
 	body = {
 		"%s was right by the body!",
 		"I saw %s standing over the bones...",
 		"%s. Too close to the body.",
 	},
-	-- (one set a clue: what a bot says matches the clue it read)
-	stood = { "%s was right where the clue said!", "The clue points at %s!" },
-	moved = { "%s was creeping about in the dark!", "Why was %s moving in the dark?" },
-	near = { "%s was right next to me in the dark...", "My hint says it's %s!" },
 	hunch = { "Something's off about %s...", "I don't trust %s.", "%s is acting weird." },
 }
 local function botSays(said: { { who: Participant, pick: Participant, why: string } })
@@ -1218,121 +1182,6 @@ local function botSays(said: { { who: Participant, pick: Participant, why: strin
 			{ model = s.who.model, name = s.who.name, text = text }
 		)
 	end
-end
-
--- THE CLUE WHEEL (config/Night.Clue): spun at the start of every vote, on every screen
--- (controllers/Night/clue). CLUE or NO CLUE; on CLUE a random one of the clues this room can give,
--- out once the wheel stops. Returns what it told, for the bots (nil: nothing).
-local CLUE_LINES = {
-	stood = "Before the lights went out, the murderer stood... right there!",
-	moved = "These guests moved in the dark...",
-	near = "Psst! Each of you gets your own little hint...",
-}
--- someone on their first tour (no tour finished yet: services/Analytics' count of Records.Tours)
-local function firstTimerHere(): boolean
-	-- (Studio: the workspace attribute DevFirstTimer pretends there is one, to try it)
-	if RunService:IsStudio() and workspace:GetAttribute("DevFirstTimer") == true then
-		return true
-	end
-	for _, p in State.participants do
-		if p.player and p.player.Parent and not p.spectator and Analytics.tours(p.player) == 0 then
-			return true
-		end
-	end
-	return false
-end
-
-local function spinWheel(room: string, lit: { [string]: Vector3 }): BotClue?
-	local C = Config.Clue
-	local d = dark
-	local k = State.murderer()
-	local options: { string } = {}
-	local moved: { [string]: boolean } = {}
-	local near: { [string]: boolean } = {}
-	if d and k and k.alive then
-		table.insert(options, "stood")
-		table.insert(options, "near")
-		local count = 0
-		for _, p in State.living() do
-			local a, b = d.seen[p.id], lit[p.id]
-			if a and b and ((a - b) * Vector3.new(1, 0, 1)).Magnitude >= C.moved then
-				moved[p.id] = true
-				count += 1
-			end
-			local at = d.seen[p.id]
-			near[p.id] = if p == k
-				then rng:NextNumber() < 0.5 -- (the murderer's own is made up)
-				else at ~= nil and ((at - d.at) * Vector3.new(1, 0, 1)).Magnitude <= C.near
-		end
-		if count >= C.minMoved then
-			table.insert(options, "moved")
-		end
-	end
-	-- a first-timer's first vote always gets one, and not the one that gives the most
-	local newcomer = votesHeld == 0 and firstTimerHere()
-	local land = #options > 0 and (newcomer or rng:NextNumber() < C.chance)
-	local kind: string? = nil
-	if land then
-		local pool = options
-		if newcomer then
-			pool = {}
-			for _, o in options do
-				if o ~= "stood" then
-					table.insert(pool, o)
-				end
-			end
-		end
-		kind = pool[rng:NextInteger(1, #pool)]
-	end
-	log:info("clue wheel", { land = land, kind = kind, newcomer = newcomer })
-	Net.fireAllClients("NightEvent", "clueWheel", {
-		land = land,
-		spin = C.spin,
-		startAt = serverNow(),
-	})
-	if kind == nil or d == nil then
-		return nil
-	end
-	local told: BotClue = { kind = kind, at = d.at, seen = d.seen, moved = moved, near = near }
-	-- (the card a beat after it lands, still in the standoff; the Curator says it as the vote opens)
-	task.delay(C.spin + C.reveal, function()
-		if State.phase ~= "Night" or (State.stage ~= "ring" and State.stage ~= "vote") then
-			return
-		end
-		if kind == "stood" then
-			Net.fireAllClients("NightEvent", "clue", {
-				kind = "stood",
-				at = d.at,
-				radius = C.radius,
-				room = roomLabel(room),
-				name = room, -- (the map's crop: config/Maps)
-			})
-		elseif kind == "moved" then
-			local who = {}
-			for _, p in State.living() do
-				if moved[p.id] then
-					table.insert(who, { name = p.name, colour = p.colour })
-				end
-			end
-			-- (shuffled: the order gives nothing away)
-			for i = #who, 2, -1 do
-				local j = rng:NextInteger(1, i)
-				who[i], who[j] = who[j], who[i]
-			end
-			Net.fireAllClients("NightEvent", "clue", { kind = "moved", who = who })
-		else
-			for _, p in State.participants do
-				if p.player then
-					State.tell(p, "NightEvent", "clue", {
-						kind = "near",
-						near = if p.alive then near[p.id] == true else nil,
-						ghost = not p.alive,
-					})
-				end
-			end
-		end
-	end)
-	return told
 end
 
 local function onAim(player: Player, target: any)
@@ -1371,7 +1220,14 @@ local function count(): (Participant?, { [string]: number }, { string })
 			table.insert(tied, who)
 		end
 	end
-	if top == 0 then
+	-- MOST HOLD THEIR FIRE: nobody is shot (the user agreed, 2026-12-24)
+	local living, pointing = State.living(), 0
+	for _, p in living do
+		if votes[p.id] then
+			pointing += 1
+		end
+	end
+	if top == 0 or pointing * 2 < #living then
 		return nil, tally, {}
 	end
 	table.sort(tied)
@@ -1380,7 +1236,7 @@ local function count(): (Participant?, { [string]: number }, { string })
 	return State.get(tied[rng:NextInteger(1, #tied)]), tally, tied
 end
 
----------------------------------------------------------------------------- one stop
+---------------------------------------------------------------------------- the round's stages
 
 local function pause(seconds: number, until_: (() -> boolean)?)
 	local t0 = os.clock()
@@ -1392,21 +1248,6 @@ local function pause(seconds: number, until_: (() -> boolean)?)
 	end
 end
 
--- keep everyone in the room (whoever leaves it is put back)
-local function keepIn()
-	local room = State.room
-	local list = spotsIn(room)
-	if #list == 0 then
-		return
-	end
-	for _, p in State.living() do
-		local r = State.root(p)
-		if r and not inRoom(r.Position, room) then
-			place(p, CFrame.new(list[rng:NextInteger(1, #list)] + Vector3.new(0, 4, 0)))
-		end
-	end
-end
-
 -- how near the murderer is to each innocent in the dark (0..1), on their player
 local function watchedNow(on: boolean)
 	local k = State.murderer()
@@ -1415,7 +1256,8 @@ local function watchedNow(on: boolean)
 		if p.player and p ~= k then
 			local w = 0
 			local r = State.root(p)
-			if on and kr and r then
+			-- (nothing to watch for, shut in a safe)
+			if on and kr and r and not Safes.holds(p) then
 				w = math.clamp(1 - (r.Position - kr.Position).Magnitude / Config.WatchRange, 0, 1)
 			end
 			w = math.floor(w * 20 + 0.5) / 20
@@ -1426,15 +1268,6 @@ local function watchedNow(on: boolean)
 	end
 end
 
--- the Curator's lines (short: about 15 characters a second is the children's subtitle rate, the
--- Netflix English style guide; docs/skeleton/murder-tour.md)
-local SETTLE_LINES = {
-	"Do mingle. Nothing to worry about.",
-	"Stay close, guests. The wiring here is... old.",
-	"Admire the exhibits. And each other.",
-	"Lovely room, isn't it? Mind the dark.",
-}
-
 -- the Curator drawing out the verdict
 local SUSPENSE_LINES = {
 	"And they were... let's see...",
@@ -1443,10 +1276,10 @@ local SUSPENSE_LINES = {
 	"Hmm... drumroll, please...",
 }
 
--- everyone's hands: "None" (worn on the belt), "Knife" or "Revolver"
 -- after the volley, this long till every arm comes down (seconds)
 local ARMS_DOWN = 0.7
 
+-- everyone's hands: "None" (worn on the belt), "Knife" or "Revolver"
 local function holdAll(what: string)
 	for _, p in State.living() do
 		if p.model then
@@ -1463,8 +1296,8 @@ local function drawAll(what: string)
 	end
 end
 
--- THE OPENING in the Foyer: the welcome, every role card at once, then a mingle before the first
--- blackout (the user, 2026-12-06; why each part and its length: docs/skeleton/murder-tour.md)
+-- THE OPENING in the first room: the welcome, then every role card at once (the user, 2026-12-06;
+-- why each part and its length: docs/skeleton/murder-tour.md). Then the round begins.
 local function opening(room: string)
 	local O = Config.Opening
 	greet(room)
@@ -1527,171 +1360,148 @@ local function opening(room: string)
 		end
 	end)
 	pause(O.roles)
-	if State.phase ~= "Night" then
-		return
+	if State.phase == "Night" then
+		eachPlayer(function(pl, _, t)
+			Analytics.step(pl, "Tour", "Lights on")
+			if t == 0 then
+				Analytics.onboard(pl, "Lights on")
+			end
+		end)
 	end
-	setStage("mingle", O.mingle)
-	eachPlayer(function(pl, _, t)
-		Analytics.step(pl, "Tour", "Mingle")
-		if t == 0 then
-			Analytics.onboard(pl, "Mingle")
-		end
-	end)
-	Coins.deal(spotsIn(room))
-	curator("Please, mingle! Remember who stands where.")
-	pause(O.mingle)
 end
 
--- THE WAY ON THE MAP FOLLOWS THE FLOOR (2026-12-06: "the dots that show us moving are going
--- through the space instead of following an actual route of the map"): a straight line from door
--- to door cut across a corridor's corner (the Long Gallery). Each leg, door to door inside one room,
--- is walked by Roblox's pathfinding, starting and ending a few studs inside the room (the doorways
--- themselves are shut by the tour's stops); a leg it can't walk stays straight. Remembered per leg.
-local legs: { [string]: { Vector3 } } = {}
-local function walkway(points: { Vector3 }): { Vector3 }
-	local line = { points[1] }
-	for i = 2, #points do
-		local a, b = points[i - 1], points[i]
-		local d = b - a
-		if d.Magnitude < 8 then
-			table.insert(line, b)
-			continue
-		end
-		local u = d.Unit
-		-- (the first point is where the guests stand, the last where they'll stand: the rest are
-		-- doorways, stepped into the room from)
-		local from = if i > 2 then a + u * 4 else a
-		local to = if i < #points then b - u * 4 else b
-		local key = string.format("%d,%d>%d,%d", a.X // 2, a.Z // 2, b.X // 2, b.Z // 2)
-		local leg = legs[key]
-		if leg == nil then
-			leg = {}
-			local path = PathfindingService:CreatePath({
-				AgentRadius = 1.5,
-				AgentHeight = 6,
-				AgentCanJump = true,
-				WaypointSpacing = 4,
-			})
-			local up = Vector3.new(0, 2, 0)
-			local ok = pcall(function()
-				path:ComputeAsync(from + up, to + up)
-			end)
-			if ok and path.Status == Enum.PathStatus.Success then
-				for _, wp in path:GetWaypoints() do
-					table.insert(leg, wp.Position)
-				end
-			end
-			legs[key] = leg
-		end
-		-- the leg's bends only (a waypoint in a straight run adds nothing to the line)
-		for k = 2, #leg - 1 do
-			local p0 = line[#line]
-			local v1 = leg[k] - p0
-			local v2 = leg[k + 1] - leg[k]
-			if v1.Magnitude > 0.5 and v2.Magnitude > 0.5 and v1.Unit:Dot(v2.Unit) < 0.985 then
-				table.insert(line, leg[k])
+---------------------------------------------------------------------------- lights on
+
+-- A MEETING HAS BEEN CALLED (while the lights are on): by whom, and over whose body (nil: the
+-- button)
+type Call = { by: Participant, body: Participant?, at: Vector3? }
+local called: Call? = nil
+local meetingsLeft = 0
+local rang: { [string]: boolean } = {} -- who has used their one emergency meeting
+
+-- the E on every body, while a meeting can be called
+local function calls(on: boolean)
+	if bodies then
+		for _, q in bodies:GetDescendants() do
+			if q:IsA("ProximityPrompt") then
+				q.Enabled = on
 			end
 		end
-		table.insert(line, b)
 	end
-	return line
 end
 
--- TO THE NEXT ROOM, BY MAP (the user, 2026-12-06: "show the minimap and people's icons moving,
--- then you're in the next room"): every screen shows the museum's map, the way through the
--- doorways, and everyone's icon following the Curator's (controllers/Night/travel). While the
--- screens are black, the guests are moved in just inside the door they'd come through, the ghosts
--- with them, and the Curator in front of them.
-local function travel(from: string, to: string)
-	local T = Config.Travel
-	local living = State.living()
-	local here = centroid(living) or Areas.centre(from) or Vector3.zero
-	local doors = Stork.route(from, to, groundY())
-	local entry = if #doors > 0 then doors[#doors] else (Areas.centre(to) or here)
-	local places, group = arrivalPlaces(to, entry, #living)
-	local points = { here }
-	for _, d in doors do
-		table.insert(points, d)
+local function report(p: Participant?, copy: Model): boolean
+	if p == nil or not p.alive or State.stage ~= "roam" or called ~= nil then
+		return false
 	end
-	table.insert(points, group)
-	points = walkway(points)
-	local guests = {}
-	for _, p in living do
-		table.insert(guests, { who = p.model, user = p.userId, colour = p.colour, name = p.name })
+	local dead = State.get(copy:GetAttribute("Id") :: any)
+	if dead == nil then
+		return false
 	end
-	Coins.clear()
-	local lead = 0.15
-	setStage("travel", lead + T.open + T.move + T.arrive + T.fadeOut + T.black + T.fadeIn)
-	-- (no "the": the rooms' short names read as places, "Next stop: SPACE!"; the user, 2026-12-21,
-	-- of "Next stop: the EGYPT")
-	curator(string.format("Next stop: %s! Stay together, guests.", roomLabel(to)), "walk")
-	Net.fireAllClients("NightEvent", "travel", {
-		to = to,
-		label = roomLabel(to),
-		points = points,
-		guests = guests,
-		startAt = serverNow() + lead,
-	})
-	pause(lead + T.open + T.move + T.arrive + T.fadeOut + 0.05)
-	if State.phase ~= "Night" then
+	called = { by = p, body = dead, at = copy:GetAttribute("At") :: any }
+	log:info("reported", { by = p.id, body = dead.id })
+	return true
+end
+onReport = report
+
+local function ring(p: Participant?)
+	if p == nil or not p.alive or State.stage ~= "roam" or called ~= nil or meetingsLeft <= 0 then
 		return
 	end
-	local mid = Areas.centre(to) or group
-	for i, p in living do
-		local at = places[i]
-		if at then
-			local up = Vector3.new(0, 4, 0)
-			place(p, CFrame.lookAt(at + up, Vector3.new(mid.X, at.Y, mid.Z) + up))
-		end
+	if rang[p.id] then
+		return -- (one each)
 	end
-	-- the ghosts with them, floating at their height over the guests (controllers/Night/ghost)
-	for _, p in State.participants do
-		if not p.alive and p.player and p.model and p.model.Parent then
-			place(p, CFrame.new(group + Vector3.new(0, Config.Ghost.hover, 0)))
-		end
+	rang[p.id] = true
+	if p.player then
+		p.player:SetAttribute("MeetingUsed", true)
 	end
-	greet(to)
-	Stork.show(true)
-	pause(T.black + T.fadeIn - 0.05)
+	meetingsLeft -= 1
+	workspace:SetAttribute("NightMeetings", meetingsLeft)
+	called = { by = p }
+	log:info("emergency meeting", { by = p.id, left = meetingsLeft })
 end
 
--- one stop of the tour in `room` (`prev`: the room before); returns whether someone was killed
+-- the bodies lying about: where they are and who, for the bots that walk past one
+local function bodiesNow(): { { model: Model, at: Vector3 } }
+	local out = {}
+	for _, c in (if bodies then bodies:GetChildren() else {}) :: { Instance } do
+		local at = c:GetAttribute("At")
+		if c:IsA("Model") and typeof(at) == "Vector3" and c:GetAttribute("Id") ~= nil then
+			table.insert(out, { model = c, at = at })
+		end
+	end
+	return out
+end
 
-local function stop(room: string, n: number, first: boolean, prev: string?): boolean
-	State.room = room
+-- the Curator's line as the lights come on (short: about 15 characters a second is the children's
+-- subtitle rate, the Netflix English style guide)
+local function lightsLine(n: number, safes: number, lost: boolean): (string, string?)
+	if lost then
+		return "Someone was murdered!", "wrong"
+	elseif safes == 0 then
+		return "No safes left to hide in. Find the murderer!", nil
+	elseif n == 1 then
+		return "Do the tasks before the lights go out, or the safes stay locked!", nil
+	elseif State.quiet > 0 then
+		return string.format(
+			"Nobody died! %d more and the murderer loses.",
+			Config.QuietBlackouts - State.quiet
+		),
+			"caught"
+	end
+	return "Safes have moved. Do the tasks to unlock them!", nil
+end
+
+-- LIGHTS ON: everyone free to walk the whole map, till the time's up or a meeting is called
+local function lightsOn(n: number, lost: boolean)
+	called = nil
 	killedThisStop = nil
 	table.clear(votes)
 	Ghosts.newRoom()
 	workspace:SetAttribute("NightStop", n)
-	dark = nil
-	if first then
-		opening(room)
-	else
-		travel(prev or Maps.current().first, room)
-		if State.phase ~= "Night" then
-			return false
-		end
-		Ghosts.bringAlong()
-		-- SETTLE: this room's coins, one lot each
-		Coins.deal(spotsIn(room))
-		setStage("settle", ST.settle)
-		curator(SETTLE_LINES[rng:NextInteger(1, #SETTLE_LINES)])
-		pause(ST.settle)
-	end
-	if State.phase ~= "Night" then
-		return false
-	end
-	-- the lights stutter, and the Curator flaps up into the rafters (controllers/Night/curator; the
-	-- user, 2026-12-06: "he just flew up... then he flies back down after a death")
+	local left = #State.living()
+	local safes = Config.safesFor(left)
+	Safes.deal(safes)
+	Coins.deal(floor)
+	setStage("roam", ST.roam)
+	Tasks.deal(Config.tasksFor(left), function()
+		Safes.ready()
+		curator("The safes are unlocked! They open when the lights flicker.", "caught")
+	end)
+	calls(true)
+	local line, kind = lightsLine(n, safes, lost)
+	curator(line, kind)
+	pause(ST.roam, function()
+		return called ~= nil
+	end)
+	calls(false)
+end
+
+---------------------------------------------------------------------------- lights out
+
+-- LIGHTS OUT number `n`; true if someone was killed
+local function lightsOut(n: number): boolean
+	local ready = workspace:GetAttribute("NightSafes") == "ready"
+	Tasks.shut()
 	Stork.show(false)
 	setStage("flicker", ST.flicker)
 	workspace:SetAttribute("Flicker", true)
+	-- the safes open with the warning: now it's a race
+	if ready then
+		Safes.open()
+		curator("Lights! Get in a safe!", "wrong")
+	elseif Config.safesFor(#State.living()) > 0 then
+		curator("Tasks not done! The safes stay locked. Run!", "wrong")
+	end
 	pause(ST.flicker)
 	workspace:SetAttribute("Flicker", nil)
-	-- BLACKOUT: the lights go, THEN every knife comes out (the same on everyone). Never a moment
-	-- before the dark (the user, 2026-12-07: "I hope it doesn't happen even a bit before the lights
-	-- go off, because other people would see... it should be smooth"): the dark first, a beat for
-	-- every screen to have it, then each skeleton reaches back for its knife
+	if State.phase ~= "Night" then
+		return false
+	end
+	-- the lights go, THEN every knife comes out (the same on everyone). Never a moment before the
+	-- dark (the user, 2026-12-07: "I hope it doesn't happen even a bit before the lights go off,
+	-- because other people would see... it should be smooth"): the dark first, a beat for every
+	-- screen to have it, then each skeleton reaches back for its knife
 	setStage("blackout", ST.blackout)
 	eachPlayer(function(pl, _, t)
 		Analytics.tourStop(pl, n)
@@ -1700,20 +1510,6 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 		end
 	end)
 	workspace:SetAttribute("Blackout", true)
-	-- THIS ROOM'S DARK (config/Night.Clue): where everyone stood as the lights went out
-	do
-		local m = State.root(State.murderer())
-		if m then
-			local seenNow: { [string]: Vector3 } = {}
-			for _, p in State.living() do
-				local r = State.root(p)
-				if r then
-					seenNow[p.id] = r.Position
-				end
-			end
-			dark = { at = m.Position, room = room, seen = seenNow }
-		end
-	end
 	knivesOut = false
 	task.delay(Config.KnifeDelay, function()
 		if State.stage == "blackout" and State.phase == "Night" then
@@ -1727,122 +1523,173 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 			killAt = os.clock()
 		end
 		watchedNow(true)
-		keepIn()
 		return killAt ~= nil and os.clock() - killAt >= ST.afterKill
 	end)
 	watchedNow(false)
-	-- the knives go back on the belt while it is still dark, then the lights come on
+	-- the knives go back on the belt while it is still dark, everyone's let out of the safes,
+	-- then the lights come on
 	knivesOut = false
 	holdAll("None")
+	Safes.release()
 	task.wait(Config.KnifeDelay)
 	workspace:SetAttribute("Blackout", nil)
 	Stork.show(true)
-	if State.phase ~= "Night" then
-		return false
-	end
-	local victim = killedThisStop
-	if victim == nil then
-		curator("Lights on... everyone's still here? How dull. Moving on!", "quiet")
-		pause(3)
-		return false
-	end
-	if checkWin() then
-		return true
-	end
-	-- THE BODY: everyone frozen where they stand (who stood by the bones is the clue), every camera
-	-- on the bones and pulling back over the room, "<NAME> IS DEAD" (the user, 2026-12-06: "when
-	-- lights are back have the camera show who is dead and say their name is dead")
-	setStage("body", ST.body)
-	hold(true)
-	local body: Vector3? = nil
-	if bodies then
-		for _, c in bodies:GetChildren() do
-			if c:GetAttribute("Who") == victim.name and c:IsA("Model") then
-				body = c:GetPivot().Position
+	-- (where everyone was, for the bots' suspicions: who stood near the bones as the lights came on)
+	if killedThisStop then
+		table.clear(seenAt)
+		for _, p in State.living() do
+			local r = State.root(p)
+			if r then
+				seenAt[p.id] = r.Position
 			end
 		end
 	end
-	local seen: { [string]: Vector3 } = {}
-	for _, p in State.living() do
-		local r = State.root(p)
-		if r then
-			seen[p.id] = r.Position
-		end
+	return killedThisStop ~= nil
+end
+
+---------------------------------------------------------------------------- a meeting
+
+-- who the caller has accused (nil: nobody), and by whom
+local accusing: { by: Participant, who: Participant? }? = nil
+
+local function accuse(p: Participant?, target: Participant?)
+	local a = accusing
+	if
+		a == nil
+		or p == nil
+		or target == nil
+		or p ~= a.by
+		or a.who ~= nil
+		or State.stage ~= "talk"
+		or not target.alive
+		or target == p
+	then
+		return
 	end
-	curator("Oh dear. Who did this?! Remember who stood where...", "body")
-	Net.fireAllClients("NightEvent", "body", {
-		at = body,
-		name = victim.name,
-		colour = victim.colour,
-		room = room,
-		seconds = ST.body,
+	a.who = target
+	log:info("accused", { by = p.id, who = target.id })
+	Net.fireAllClients("NightEvent", "accused", {
+		by = p.name,
+		byColour = p.colour,
+		who = target.model,
+		name = target.name,
+		colour = target.colour,
 	})
+end
+
+-- THE MEETING: who called it (over a body, every camera on the bones), a blink and everyone's in a
+-- ring in the first room, 15 s to talk (the caller may accuse someone), then the revolvers
+local function meeting(c: Call, n: number)
+	Tasks.shut()
+	Safes.clear()
+	Coins.clear()
+	hold(true)
+	local body = c.at
+	local shown = if c.body then ST.body else ST.called
+	if c.body then
+		setStage("body", ST.body)
+		curator(string.format("%s found a body!", string.upper(c.by.name)), "body")
+		Net.fireAllClients("NightEvent", "body", {
+			at = body,
+			name = c.body.name,
+			colour = c.body.colour,
+			seconds = ST.body,
+		})
+	else
+		setStage("called", ST.called)
+		curator("Order! Order! Who did this?", "body")
+		Net.fireAllClients("NightEvent", "called", { name = c.by.name, colour = c.by.colour })
+	end
 	-- the ring is worked out meanwhile (it takes up to about 0.4 s in a crowded room)
+	local room = State.room
 	local t0 = os.clock()
 	local layout = ringLayout(room, #State.living())
 	if layout == nil then
 		log:warn("no ring fits: the vote is where they stand", { room = room })
 	end
-	pause(math.max(ST.body - (os.clock() - t0), 0))
+	pause(math.max(shown - (os.clock() - t0), 0))
 	if State.phase ~= "Night" then
-		return true
+		return
 	end
-	-- THE RING: a blink, and everyone stands in a ring facing in, revolvers out; then THE CLUE
-	-- CYLINDER spins, so the vote opens with CLUE or NO CLUE already known (the user, 2026-12-21:
-	-- "the no clue or clue should be there before now voting opens. So people start voting with a
-	-- clue or without it")
-	local CC = Config.Clue
-	setStage("ring", ST.ring + CC.spin + CC.show)
+	setStage("ring", ST.ring)
 	Net.fireAllClients("NightEvent", "blink", { seconds = ST.ring })
 	pause(ST.ring * 0.45)
 	if layout then
 		ringPlace(layout)
 	end
+	Ghosts.bringAlong()
+	-- (every body has been found out about: the floor's clear when the round goes on)
+	if bodies then
+		bodies:ClearAllChildren()
+	end
+	pause(ST.ring * 0.55)
+	if State.phase ~= "Night" then
+		return
+	end
+	-- TALK
+	accusing = { by = c.by, who = nil }
+	setStage("talk", ST.talk)
+	Net.fireAllClients(
+		"NightEvent",
+		"talk",
+		{ by = c.by.model, name = c.by.name, colour = c.by.colour }
+	)
+	curator(string.format("Talk it out! %s may accuse someone.", string.upper(c.by.name)), nil)
+	local suspects: { [string]: Vector3 } = if c.body then seenAt else {}
+	-- (a bot that called it makes up its mind as a player would; another may speak up)
+	task.delay(rng:NextNumber(3, 6), function()
+		if State.phase ~= "Night" or State.stage ~= "talk" then
+			return
+		end
+		local said = {}
+		for _, p in State.living() do
+			if p.bot then
+				local pick, why = botVote(p, body, suspects, n, nil)
+				if pick and why then
+					if p == c.by then
+						accuse(p, pick)
+					end
+					table.insert(said, { who = p, pick = pick, why = why })
+				end
+			end
+		end
+		botSays(said)
+	end)
+	pause(ST.talk)
+	if State.phase ~= "Night" then
+		return
+	end
+	-- VOTE
+	local accused = accusing and accusing.who
+	accusing = nil
 	holdAll("Revolver")
 	for _, p in State.living() do
 		if p.model then
 			Hands.aim(p.model, nil)
 		end
 	end
-	pause(ST.ring * 0.55)
-	local clue = spinWheel(room, seen)
-	pause(CC.spin + CC.show)
-	if State.phase ~= "Night" then
-		return true
-	end
-	-- VOTE
 	setStage("vote", ST.vote)
 	eachPlayer(function(pl, p, t)
 		if t == 0 then
 			Analytics.onboard(pl, "First vote", { if p.alive then "alive" else "ghost" })
 		end
 	end)
-	curator(
-		if clue
-			then CLUE_LINES[clue.kind] .. " Revolvers out!"
-			else "Revolvers out! Point at the murderer!",
-		"vote"
-	)
+	curator("Revolvers out! Point at the murderer!", "vote")
 	table.clear(votes)
 	local botsVoted = false
 	votesHeld += 1
 	log:info("vote", { n = votesHeld, stop = n })
 	local voteEnds = os.clock() + ST.vote
 	while os.clock() < voteEnds and State.phase == "Night" do
-		-- the bots make up their minds a second into the vote (the clue's known by then)
+		-- the bots make up their minds a second into the vote
 		if not botsVoted and voteEnds - os.clock() < ST.vote - 1 then
 			botsVoted = true
-			local said = {}
 			for _, p in State.living() do
 				if p.bot then
-					local pick, why = botVote(p, body, seen, n, clue)
-					if pick and why then
-						votes[p.id] = pick.id
-						table.insert(said, { who = p, pick = pick, why = why })
-					end
+					local pick = botVote(p, body, suspects, n, if accused then accused.id else nil)
+					votes[p.id] = if pick then pick.id else nil :: any
 				end
 			end
-			botSays(said)
 		end
 		-- NOBODY POINTS YET: revolvers held down at the side and bots keep still till the reveal
 		-- (the user, 2026-12-10). Nor does any screen hear the count before then: the close-ups
@@ -1850,7 +1697,7 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 		task.wait(0.25)
 	end
 	if State.phase ~= "Night" then
-		return true
+		return
 	end
 	-- SHOT: THE FIRING SQUAD. Every revolver that pointed at them fires in turn, a bullet each
 	-- (the user, 2026-12-06: "you should see all the bullets of the people who pointed to him go
@@ -1882,10 +1729,10 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 			end
 		end
 	end
-	setStage("shot", ST.shot)
+	setStage("shot", if shot then ST.shot else 3)
 	if shot == nil then
-		curator("Nobody pointed at anybody? Cowards! On we go...", "quiet")
-		pause(ST.shot)
+		curator("Too few of you pointed. Nobody is shot!", "quiet")
+		pause(3)
 	else
 		local shooters = {}
 		for voter, who in votes do
@@ -2018,12 +1865,9 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 		})
 		pause(ST.suspense)
 		if State.phase ~= "Night" then
-			return true
+			return
 		end
 		local right = shot.role == "Murderer"
-		if right then
-			Ghosts.murdererKnown()
-		end
 		curator(
 			if right
 				then string.format(
@@ -2046,51 +1890,6 @@ local function stop(room: string, n: number, first: boolean, prev: string?): boo
 	hold(false)
 	holdAll("None")
 	checkWin()
-	return true
-end
-
--- THE TOUR GOES ROUND (the user, 2026-12-07: "we somehow went into the same rooms like twice in a
--- row. Don't reuse the same rooms... should we be going round instead of the curator taking us to
--- random rooms?"). From each room the Curator takes the guests to one of the two nearest rooms
--- (by the walk through the doorways) they haven't seen tonight: short walks, no doubling back, a
--- different loop every night. Only once every room has been seen does it start a new lap, and
--- never back into the room it just left.
-local function walkLength(from: string, to: string): number
-	local a, b = Areas.centre(from), Areas.centre(to)
-	if a == nil or b == nil then
-		return math.huge
-	end
-	local doors = Stork.route(from, to, a.Y)
-	local length, at = 0, a
-	for _, d in doors do
-		length += (d - at).Magnitude
-		at = d
-	end
-	return length + (b - at).Magnitude
-end
-
-local function nextRoom(from: string, seen: { [string]: boolean }): string
-	local left = {}
-	local stops = Maps.current().rooms
-	for _, r in stops do
-		if not seen[r] and r ~= from then
-			table.insert(left, r)
-		end
-	end
-	if #left == 0 then
-		-- a new lap: every room but this one (marked seen, or the lap could come back to it)
-		table.clear(seen)
-		seen[from] = true
-		for _, r in stops do
-			if r ~= from then
-				table.insert(left, r)
-			end
-		end
-	end
-	table.sort(left, function(x, y)
-		return walkLength(from, x) < walkLength(from, y)
-	end)
-	return left[rng:NextInteger(1, math.min(2, #left))]
 end
 
 ---------------------------------------------------------------------------- the tour
@@ -2161,6 +1960,11 @@ local function drawMurderer(list: { Participant }): Participant
 	return pool[rng:NextInteger(1, #pool)]
 end
 
+local function setQuiet(n: number)
+	State.quiet = n
+	workspace:SetAttribute("NightQuiet", n)
+end
+
 function Night.run(players: { Player })
 	State.reset()
 	table.clear(picked)
@@ -2211,9 +2015,10 @@ function Night.run(players: { Player })
 	local murderer = drawMurderer(list)
 	murderer.role = "Murderer"
 	-- the test panel's BE THE MURDERER / BE A GUEST is for ONE tour (left on, a tester was never
-	-- the murderer while the lobby said 100%: 2026-12-06)
+	-- the murderer while the lobby said 100%: 2026-12-06). RED MURDERER, EVERY TOUR stays on, for
+	-- filming take after take (2026-12-23), until either of the other two is pressed.
 	for _, p in list do
-		if p.player then
+		if p.player and p.player:GetAttribute("DevColour") == nil then
 			p.player:SetAttribute("DevRole", nil)
 		end
 	end
@@ -2243,7 +2048,7 @@ function Night.run(players: { Player })
 	bodies = b
 	for _, p in list do
 		if p.bot then
-			Bots.run(p.bot, p, stab)
+			Bots.run(p.bot, p, { stab = stab, report = report, bodies = bodiesNow })
 		end
 	end
 	-- anyone whose body goes some other way, or who leaves, is out
@@ -2272,39 +2077,51 @@ function Night.run(players: { Player })
 			end
 		end)
 	)
-	dark = nil
 	votesHeld = 0
+	table.clear(seenAt)
+	table.clear(rang)
+	called, accusing = nil, nil
+	meetingsLeft = Config.Meetings.total
+	workspace:SetAttribute("NightMeetings", meetingsLeft)
+	State.room = Maps.current().first
+	setQuiet(0)
+	Tasks.build()
+	for _, pl in Players:GetPlayers() do
+		pl:SetAttribute("MeetingUsed", nil)
+	end
 	State.phase = "Night"
 	publish()
 	log:info("tour started", { players = #list, murderer = State.murdererId })
-	-- the stops, until someone wins
-	local quiet = 0
-	local prev: string? = nil
-	local seen: { [string]: boolean } = {}
-	local room = Maps.current().first
-	for n = 1, 99 do
+	task.spawn(keepIn)
+	-- lights on, lights out, until someone wins; a meeting starts the lights-on again
+	opening(State.room)
+	local n = 1
+	local lost = false -- someone was murdered in the last dark
+	while State.phase == "Night" and n < 99 do
+		lightsOn(n, lost)
+		lost = false
 		if State.phase ~= "Night" then
 			break
 		end
-		if n > 1 then
-			room = nextRoom(prev :: string, seen)
+		if called then
+			meeting(called, n)
+			continue
 		end
-		seen[room] = true
-		local killed = stop(room, n, n == 1, prev)
-		prev = room
-		if State.phase ~= "Night" then
+		lost = lightsOut(n)
+		if State.phase ~= "Night" or checkWin() then
 			break
 		end
-		quiet = if killed then 0 else quiet + 1
-		if quiet >= Config.QuietRoomsToLose then
+		n += 1
+		setQuiet(if lost then 0 else State.quiet + 1)
+		if State.quiet >= Config.QuietBlackouts then
 			-- the Curator says it first, then the result (the user, 2026-12-06: "the curator should
 			-- speak, and then maybe it shows up quickly")
 			curator(
-				"Two rooms and nobody murdered? The murderer lost their nerve! Guests, you win!",
+				"Three blackouts and nobody murdered? The murderer lost their nerve! Guests, you win!",
 				"caught"
 			)
 			pause(Config.QuietWinPause)
-			finish("Innocents", "Two rooms passed without a murder.")
+			finish("Innocents", "Three blackouts passed without a murder.")
 			break
 		end
 	end
@@ -2328,6 +2145,8 @@ function Night.run(players: { Player })
 	workspace:SetAttribute("Flicker", nil)
 	workspace:SetAttribute("NightStop", nil)
 	workspace:SetAttribute("NightStageEndsAt", nil)
+	workspace:SetAttribute("NightQuiet", nil)
+	workspace:SetAttribute("NightMeetings", nil)
 	-- (the banner, the credits and the result card: controllers/Night/finale)
 	task.wait(Config.EndHold)
 	-- (back from their first tour, for the analytics)
@@ -2358,6 +2177,8 @@ function Night.run(players: { Player })
 		end
 	end
 	Ghosts.clear()
+	Tasks.clear()
+	Safes.clear()
 	-- (the tour's bots stay with the players till they're all moved: Night.backToLobby)
 	Stork.clear()
 	if bodies then
@@ -2421,7 +2242,7 @@ function Night.spectate(player: Player): boolean
 	State.tell(p, "NightRole", { role = "Innocent", colour = "", spectator = true })
 	Ghosts.make(p)
 	State.tell(p, "NightEvent", "curator", {
-		text = "Ah, a late guest! Float along as a ghost and guess who the murderer is. You're in the next tour.",
+		text = "Ah, a late guest! Float along as a ghost and guess who dies next. You're in the next round.",
 	})
 	log:info("spectating", { player = player.Name })
 	return true
@@ -2470,7 +2291,11 @@ local function onAdmin(player: Player, action: any, _arg: any)
 			end
 		end
 	elseif action == "beMurderer" or action == "beInnocent" then
+		player:SetAttribute("DevColour", nil)
 		player:SetAttribute("DevRole", if action == "beMurderer" then "Murderer" else "Innocent")
+	elseif action == "redMurderer" then
+		player:SetAttribute("DevColour", "Red")
+		player:SetAttribute("DevRole", "Murderer")
 	end
 	local me = State.ofPlayer(player)
 	Net.fireClient(
@@ -2495,6 +2320,16 @@ function Night.init()
 		end
 	end)
 	Net.listen("NightAim", onAim)
+	Net.listen("NightMeeting", function(player: Player)
+		ring(State.ofPlayer(player))
+	end)
+	Net.listen("NightAccuse", function(player: Player, target: any)
+		accuse(
+			State.ofPlayer(player),
+			if typeof(target) == "Instance" then State.ofModel(target) else nil
+		)
+	end)
+	Tasks.init()
 end
 
 function Night.start()

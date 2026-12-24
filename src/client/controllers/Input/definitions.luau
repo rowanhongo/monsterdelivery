@@ -69,13 +69,20 @@ Definitions.Actions = {
 		Type = Enum.InputActionType.Bool,
 		Keyboard = Enum.KeyCode.LeftAlt,
 	},
-	-- Open or close the full museum map (controllers/Minimap). A tap on the corner map does it
+	-- Open or close the full map (controllers/Night/map). A tap on the corner map does it
 	-- on a phone.
 	{
 		Name = "Map",
 		Type = Enum.InputActionType.Bool,
 		Keyboard = Enum.KeyCode.M,
 		Gamepad = Enum.KeyCode.DPadUp,
+	},
+	-- EMERGENCY MEETING (controllers/Night/map, the button under the minimap)
+	{
+		Name = "Meeting",
+		Type = Enum.InputActionType.Bool,
+		Keyboard = Enum.KeyCode.N,
+		Gamepad = Enum.KeyCode.ButtonSelect,
 	},
 	-- THE NIGHT (controllers/Night). Kill whoever is right next to you (the killer only; a tap
 	-- on the KILL button on a phone).

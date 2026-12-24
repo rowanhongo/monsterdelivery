@@ -106,6 +106,13 @@ function Bodies.deal(players: { Player })
 	for _, p in players do
 		Bodies.free(tostring(p.UserId))
 	end
+	-- (the Studio test panel's colour first: Night's onAdmin sets "DevColour")
+	for _, p in players do
+		local want = p:GetAttribute("DevColour")
+		if type(want) == "string" and hexOf(want) then
+			holder[want] = tostring(p.UserId)
+		end
+	end
 	for _, p in players do
 		p:SetAttribute("BoneColour", Bodies.take(tostring(p.UserId)))
 	end

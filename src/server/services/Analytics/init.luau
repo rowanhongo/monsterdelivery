@@ -59,7 +59,7 @@ local ONBOARD = {
 	"First tour started",
 	"Intro",
 	"Role card",
-	"Mingle",
+	"Lights on",
 	"First lights out",
 	"First vote",
 	"First tour finished",
@@ -74,7 +74,7 @@ local ONBOARD_TOURS = 3 -- onboarding is followed for players with fewer tours t
 
 -- THE OTHER FUNNELS' STEPS, in order (the Tour's stops come after its three: tourStop)
 local FUNNELS: { [string]: { string } } = {
-	Tour = { "Started", "Role card", "Mingle" },
+	Tour = { "Started", "Role card", "Lights on" },
 	Shop = { "Opened", "Item looked at", "Buy pressed", "Bought" },
 	RobuxOffer = { "Seen", "Prompt opened", "Bought" },
 	Invite = { "Window opened", "Invite prompt", "Invite sent", "Friend joined" },

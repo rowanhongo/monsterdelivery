@@ -6,10 +6,9 @@
 --   don't want the murderer to accidentally expose themselves... when the person is killed, they
 --   automatically go on... once it's revealed... People can also speak and be like, 'Oh no, no,
 --   no, don't pick me'". So:
---   * THE LOBBY, and a tour's talking stages (mingling in the light, the body, the bell, the vote,
---     the reveal and the shot, the verdict): everyone's heard, by distance.
---   * QUIET: your role card, the walk between rooms, the Curator's "watch your back" and the dark
---     (roles, travel, settle, flicker, blackout): a living guest isn't heard at all, so the
+--   * THE LOBBY, and a tour while the lights are on (walking about, the meeting, the vote, the
+--     reveal and the shot, the verdict): everyone's heard, by distance.
+--   * QUIET: your role card and the dark (roles, flicker, blackout): a living guest isn't heard at all, so the
 --     murderer can't give themselves away and nobody narrates the kill as it happens.
 --   * GHOSTS: heard by the other ghosts only (a ghost could just say who killed them); they still
 --     hear the living.
@@ -25,7 +24,7 @@ local Players = game:GetService("Players")
 
 local Voice = {}
 
-local QUIET = { roles = true, travel = true, settle = true, flicker = true, blackout = true }
+local QUIET = { roles = true, flicker = true, blackout = true }
 
 -- a private server somebody owns (a reserved server has no owner)
 local PRIVATE = game.PrivateServerId ~= "" and game.PrivateServerOwnerId ~= 0

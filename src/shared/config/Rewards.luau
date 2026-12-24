@@ -153,13 +153,13 @@ Rewards.Missions = {
 		},
 	},
 	{
-		stat = "Named",
-		title = "As a ghost, name the murderer",
+		stat = "Tasks",
+		title = "Do the tasks",
 		steps = {
-			{ at = 1, pay = 40 },
-			{ at = 5, pay = 120 },
-			{ at = 15, pay = 300 },
-			{ at = 40, pay = 700 },
+			{ at = 3, pay = 40 },
+			{ at = 20, pay = 120 },
+			{ at = 75, pay = 300 },
+			{ at = 250, pay = 700 },
 		},
 	},
 	{

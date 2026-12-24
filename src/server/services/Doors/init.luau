@@ -16,14 +16,10 @@
 -- The Storeroom's doorway has one wide leaf of the same wooden door instead of a pair
 --   (`single`; the user, 2026-11-25: "one door, not two swinging wide... i just wanted one
 --   panel instead of 2, can even look like the others").
+-- THE YACHT'S TOO (2026-12-24, free roam): the same swing and creak in every doorway on board, a
+--   pair of leaves each from its own model (services/Yacht.leaf).
 -- The leaves are modelled in Blender (the user, 2026-11-25: "use Blender for the doors too,
 --   because the door models... look pretty basic"); see template() below.
--- SHUT FOR THE MURDER TOUR (the user, 2026-12-06: "other doors to other rooms shouldn't be
---   opening... if you pass a door, it still opens"): while workspace "NightPhase" is "Night" no
---   door opens, and a see-through stop in each doorway is solid, so nobody walks out of the room
---   (the tour moves rooms by map: services/Night). After the tour they open as before.
---   The high openings between rooms (MuseumLayout.Openings, `tourField`: Dino Hall's balcony onto
---   Egypt's pyramid and the Space deck) get a force field across them then, seen and solid.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -32,6 +28,8 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
+local YachtLayout = require(ReplicatedStorage.Shared.config.YachtLayout)
+local Yacht = require(script.Parent.Yacht) :: any
 
 local log = Logger.new("Doors")
 
@@ -54,11 +52,6 @@ type Door = {
 
 local doors: { Door } = {}
 
--- the murder tour is on: every door shut, every doorway blocked
-local function touring(): boolean
-	return workspace:GetAttribute("NightPhase") == "Night"
-end
-
 -- the modelled leaves (tools/blender/museum_rooms.py build_doors, Doors.fbx), imported into
 -- ServerStorage.Skullduggery.Doors: "DoorLeaf_Pair" (the pairs in the 12-wide doorways),
 -- "DoorLeaf_Wide" (the pair in the Long Gallery's 20-wide doorway) and "DoorLeaf_Single" (the
@@ -70,6 +63,13 @@ local function template(kind: string): MeshPart?
 	local doors = store and store:FindFirstChild("Doors")
 	local t = doors and doors:FindFirstChild("DoorLeaf_" .. kind, true)
 	return if t and t:IsA("MeshPart") then t else nil
+end
+
+-- a leaf in its doorway: what controllers/Doors swings it by
+local function hang(m: Model, hinge: Vector3, extend: Vector3, parent: Instance)
+	m:SetAttribute("Hinge", hinge)
+	m:SetAttribute("Extend", extend)
+	m.Parent = parent
 end
 
 -- one leaf: hinged at `hinge` (on the floor), reaching `width` along `extend`
@@ -120,23 +120,43 @@ local function leaf(
 	)
 	p.Parent = m
 	m.WorldPivot = frame
-	m:SetAttribute("Hinge", hinge)
-	m:SetAttribute("Extend", extend)
-	m.Parent = parent
+	hang(m, hinge, extend, parent)
 end
 
-local function build(folder: Instance, spec: any, n: number)
-	local S = Layout.Scale
-	local o = Layout.Origin
+-- one of the yacht's
+local function yachtLeaf(
+	parent: Instance,
+	name: string,
+	hinge: Vector3,
+	extend: Vector3,
+	kind: string
+)
+	local from = Yacht.leaf(kind) :: Model?
+	if from == nil then
+		return
+	end
+	local m = from:Clone()
+	m.Name = name
+	m:PivotTo(CFrame.fromMatrix(hinge, extend, Vector3.yAxis))
+	hang(m, hinge, extend, parent)
+end
+
+local function build(folder: Instance, spec: any, n: number, map: any)
+	local S = map.Scale
+	local o = map.Origin
 	local centre = Vector3.new(o.X + spec.at.X * S, o.Y, o.Z + spec.at.Y * S)
 	-- through the doorway, and along its width
 	local normal = if spec.axis == "x" then Vector3.xAxis else Vector3.zAxis
 	local along = if spec.axis == "x" then Vector3.zAxis else Vector3.xAxis
-	local height = Layout.DoorHeight - 0.1
+	local height = map.DoorHeight - 0.1
 	local w = spec.width / 2 - GAP * 2
 	local model = Instance.new("Model")
 	model.Name = string.format("Door_%s_%s", spec.a, spec.b)
-	if spec.single then
+	if map == YachtLayout then
+		local kind = if spec.deck then "Deck" else "Inside"
+		yachtLeaf(model, "LeafA", centre - along * (spec.width / 2 - GAP), along, kind)
+		yachtLeaf(model, "LeafB", centre + along * (spec.width / 2 - GAP), -along, kind)
+	elseif spec.single then
 		-- one leaf, hung at that end, clear of the linings (0.1 into the doorway) at both
 		local s = spec.single :: number
 		local hinge = centre + along * s * (spec.width / 2 - 0.15)
@@ -148,18 +168,6 @@ local function build(folder: Instance, spec: any, n: number)
 		leaf(model, "LeafA", centre - along * (spec.width / 2 - GAP), along, w, height, kind)
 		leaf(model, "LeafB", centre + along * (spec.width / 2 - GAP), -along, w, height, kind)
 	end
-	-- the stop that blocks the doorway while the tour is on (solid only then: Doors.start)
-	local stop = Instance.new("Part")
-	stop.Name = "DoorStop"
-	stop.Anchored = true
-	stop.CanCollide = false
-	stop.CanQuery = false
-	stop.CanTouch = false
-	stop.Transparency = 1
-	stop.Size = Vector3.new(spec.width, Layout.DoorHeight, 1)
-	stop.CFrame =
-		CFrame.fromMatrix(centre + Vector3.new(0, Layout.DoorHeight / 2, 0), along, Vector3.yAxis)
-	stop.Parent = model
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- all leaves arrive together
 	model:SetAttribute("Normal", normal)
 	model:SetAttribute("Open", 0)
@@ -218,70 +226,27 @@ end
 function Doors.init() end
 
 function Doors.start()
-	local museum = workspace:WaitForChild("Museum", 60)
-	if museum == nil then
-		log:warn("no museum: no doors")
-		return
-	end
-	local folder = Instance.new("Folder")
-	folder.Name = "SwingDoors"
-	for n, spec in Layout.Doors do
-		if (spec :: any).swing then
-			build(folder, spec, n)
+	for name, map in { Museum = Layout, Yacht = YachtLayout } :: { [string]: any } do
+		local place = workspace:WaitForChild(name, 60)
+		if place == nil then
+			log:warn("no map: no doors", { map = name })
+			continue
 		end
-	end
-	-- the high openings' force fields (shown and solid on the tour only)
-	local fields: { BasePart } = {}
-	for n, o in Layout.Openings do
-		if o.tourField then
-			local S = Layout.Scale
-			local at = Layout.Origin + Vector3.new(o.at.X * S, (o.bottom + o.top) / 2, o.at.Y * S)
-			local field = Instance.new("Part")
-			field.Name = "TourField" .. n
-			field.Anchored = true
-			field.CanCollide = false
-			field.CanQuery = false -- (the camera sees through it)
-			field.CanTouch = false
-			field.CastShadow = false
-			field.Material = Enum.Material.ForceField
-			field.Color = Color3.fromHex("#8FD3FF")
-			field.Transparency = 1
-			local h = o.top - o.bottom
-			field.Size = if o.axis == "x"
-				then Vector3.new(0.4, h, o.width)
-				else Vector3.new(o.width, h, 0.4)
-			field.Position = at
-			field.Parent = folder
-			table.insert(fields, field)
-		end
-	end
-	folder.Parent = museum
-	-- the tour: every doorway blocked while it runs
-	local function block()
-		local on = touring()
-		for _, d in doors do
-			local stop = d.model:FindFirstChild("DoorStop") :: BasePart?
-			if stop then
-				stop.CanCollide = on
+		local folder = Instance.new("Folder")
+		folder.Name = "SwingDoors"
+		for n, spec in map.Doors do
+			if spec.swing or map == YachtLayout then
+				build(folder, spec, n, map)
 			end
 		end
-		for _, f in fields do
-			f.CanCollide = on
-			f.Transparency = if on then 0 else 1
-		end
+		folder.Parent = place
 	end
-	workspace:GetAttributeChangedSignal("NightPhase"):Connect(block)
-	block()
 	task.spawn(function()
 		while true do
 			task.wait(CHECK)
 			local now = os.clock()
-			local shut = touring()
 			for _, d in doors do
-				local who: Vector3?, arrive = nil, 0
-				if not shut then
-					who, arrive = nearest(d)
-				end
+				local who, arrive = nearest(d)
 				if who then
 					d.emptySince = nil
 					if d.open == 0 then

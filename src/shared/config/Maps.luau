@@ -4,8 +4,7 @@
 -- THE TOUR'S MAPS (the user, 2026-12-21: a second map and a vote for which one; the yacht, which
 -- replaced the night forest the same day: the forest "didn't feel like a murder mystery").
 -- Each map: its layout (config/MuseumLayout's shape: Scale, Origin, Rooms, Doors), the model its
--- builder makes in the workspace, where the tour starts and the stops it goes round, its name, and
--- its picture for the travel map and the clue card.
+-- builder makes in the workspace, where the tour starts, its name, and its picture for the minimap.
 -- TONIGHT'S MAP is the workspace attribute "TourMap" (services/Night sets it as a tour starts);
 -- the museum when it isn't set.
 -- Room names are unique across every map, so a room's name alone says which map it is on
@@ -22,9 +21,10 @@ export type Map = {
 	layout: any,
 	model: string, -- workspace.<model>
 	first: string,
-	rooms: { string },
+	-- built for walking all of it (2026-12-24): the vote only offers these
+	ready: boolean,
 	shown: { string }, -- the intro's rooms, in order
-	image: string?, -- the travel map's picture (nil: drawn from the plan, ui/TourMapArt)
+	image: string?, -- the minimap's picture
 	picture: string?, -- the vote's photo of it (controllers/MapVote; nil: its plan, drawn)
 	imageSize: { number }?,
 	pad: number, -- the picture's framing: the rooms' span times this
@@ -40,7 +40,7 @@ Maps.list = {
 		layout = MuseumLayout,
 		model = "Museum",
 		first = Night.FirstRoom,
-		rooms = Night.TourRooms,
+		ready = true,
 		shown = { "DinoHall", "Egypt", "Space", "OceanHall", "Viking", "Baths", "Cafe" },
 		image = MuseumLayout.MapImage,
 		picture = "rbxassetid://116476950986392", -- the dinosaur hall
@@ -54,7 +54,7 @@ Maps.list = {
 		layout = YachtLayout,
 		model = "Yacht",
 		first = YachtLayout.FirstRoom,
-		rooms = YachtLayout.TourRooms,
+		ready = true,
 		shown = { "Saloon", "Dining", "Bar", "Library", "Suite", "Bridge", "Bow" },
 		image = YachtLayout.MapImage,
 		picture = "rbxassetid://114938208537880", -- the Nocturne at night, under the moon
@@ -62,6 +62,17 @@ Maps.list = {
 		pad = 1.06,
 	},
 } :: { Map }
+
+-- the maps a tour can be on now
+function Maps.open(): { Map }
+	local out = {}
+	for _, m in Maps.list do
+		if m.ready then
+			table.insert(out, m)
+		end
+	end
+	return out
+end
 
 function Maps.get(name: string?): Map
 	for _, m in Maps.list do

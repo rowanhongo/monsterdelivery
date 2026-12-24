@@ -267,7 +267,7 @@ function EventShop.build(
 		{
 			string.format("+%d CANES EVERY TOUR", C.played),
 			string.format("+%d FOR A WIN", C.won),
-			string.format("%d TO FIND IN EVERY ROOM", C.perRoom),
+			string.format("%d TO FIND EVERY LIGHTS-ON", C.each),
 			string.format("+%d FIRST TOUR OF THE DAY", C.daily),
 		}
 	do

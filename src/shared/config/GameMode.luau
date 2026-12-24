@@ -50,9 +50,6 @@ GameMode.controllers = {
 	"BoneSounds",
 	"Doors",
 	"ThirdPerson", -- third person for everyone (the user, 2026-12-06: your own bones blocked the view)
-	-- (no "Minimap": the corner map and the M full map are off, the user, 2026-12-06: "I don't
-	-- think the minimap is needed right now because it's not being used". The tour's travel map
-	-- still uses its picture: controllers/Night/travel)
 	"Mirror",
 	"MuseumLighting",
 	"YachtSail", -- the yacht sailing on your screen: the wake, the coast going by, the sea's look
@@ -80,6 +77,7 @@ GameMode.controllers = {
 	"LobbyLife", -- fireflies, chimney smoke, flickering lanterns in the lobby (config/LobbyLayout.Life)
 	"Arrival", -- after the loading screen: straight into the lobby, then the curator's first lessons
 	"Emotes", -- Roblox's emote wheel: "." / D-pad down / the EMOTES tag on a phone; shut in the vote
+	"Record", -- R: a clean screen for filming, the owner and Studio only (2026-12-23)
 	"DebugStats", -- FPS and ping at the top (the user, 2026-11-25); live too FOR NOW (2026-12-20)
 }
 

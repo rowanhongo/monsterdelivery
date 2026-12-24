@@ -501,8 +501,8 @@ function Reveal.start()
 		chip.BackgroundColor3 = colourOf(S.colour)
 		chipText.Text = if S.colour ~= "" then string.upper(S.colour) else ""
 		line.Text = if murderer
-			then "Lights out: sneak up and STAB someone. Then blend in. Don't get pointed at!"
-			else "Watch who stands where. When the lights come back, POINT your revolver at the murderer!"
+			then "STAB one guest each time the lights go out. Miss three in a row and you lose!"
+			else "Do the tasks to unlock the safes. When the lights go out, get in one!"
 		for _, b in beams do
 			b.BackgroundColor3 = colour
 		end

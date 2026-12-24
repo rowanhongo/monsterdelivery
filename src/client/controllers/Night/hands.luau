@@ -105,6 +105,7 @@ local function others(): { Model }
 			p ~= player
 			and c
 			and c:GetAttribute("Ghost") ~= true
+			and c:GetAttribute("InSafe") ~= true
 			and p:GetAttribute("InRound") == true
 		then
 			table.insert(out, c)
@@ -112,7 +113,7 @@ local function others(): { Model }
 	end
 	local bots = workspace:FindFirstChild("NightBots")
 	for _, b in (bots and bots:GetChildren() or {}) :: { Instance } do
-		if b:IsA("Model") then
+		if b:IsA("Model") and b:GetAttribute("InSafe") ~= true then
 			table.insert(out, b)
 		end
 	end

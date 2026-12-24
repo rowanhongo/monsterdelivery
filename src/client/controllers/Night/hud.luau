@@ -4,7 +4,8 @@
 -- THE TOUR'S WORDS ON SCREEN (services/Night says what happens). Laid out in the third pass
 -- (2026-12-06, the user: "brush up everything, UI placement, text size"; the checklist and its
 -- sources: docs/skeleton/murder-tour.md):
---   * THE TOUR BAR, top middle: the room and what's happening | the clock | guests left. Level with
+--   * THE TOUR BAR, top middle: the room you're in and what's happening | the clock | guests left;
+--     THE JOB under it: the tasks done, the safes locked, unlocked or open. Level with
 --     Roblox's buttons when there's room beside them, else just under them. When a kill drops the
 --     blackout's clock to 4 seconds, the clock pops red.
 --   * THE CURATOR speaks in a dialogue box, as in the user's western detective reference: a cream
@@ -31,6 +32,7 @@ local StorkTalk = require(script.Parent.Parent.Parent.ui.StorkTalk)
 local TweenService = game:GetService("TweenService")
 local TextChatService = game:GetService("TextChatService")
 
+local Areas = require(ReplicatedStorage.Shared.util.MuseumAreas)
 local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
@@ -59,13 +61,13 @@ local FACE = 64 -- the Curator's face
 local STAGE_WORDS = {
 	welcome = "WELCOME",
 	roles = "YOUR ROLE",
-	mingle = "MINGLE",
-	travel = "NEXT ROOM",
-	settle = "MINGLE",
+	roam = "LIGHTS ON",
 	flicker = "LIGHTS...",
 	blackout = "LIGHTS OUT",
 	body = "A BODY!",
-	ring = "STANDOFF",
+	called = "MEETING!",
+	ring = "MEETING!",
+	talk = "TALK!",
 	vote = "POINT!",
 	shot = "BANG!",
 	verdict = "VERDICT",
@@ -183,8 +185,7 @@ function Hud.start()
 	})
 
 	-- THE CURATOR: his face, and his words on a cream card under his name tab, typed out. On a
-	-- layer of his own over the map (Night/travel, 60): while the map is up he speaks under it
-	-- (the user, 2026-12-06: "when the minimap opens... the curator's words are often blocked out")
+	-- layer of his own over everything else on the tour
 	local curGui = make("ScreenGui", {
 		Name = "TourCurator",
 		ResetOnSpawn = false,
@@ -240,8 +241,7 @@ function Hud.start()
 	local function curator(line: string, kind: string?, seconds: number?, where: string?)
 		curStamp += 1
 		local stamp = curStamp
-		-- (the way to the next room, "walk", is said while the map is up: under it)
-		curWhere = where or (if kind == "walk" then "bottom" else "top")
+		curWhere = where or "top"
 		curText.Text = line
 		curText.TextColor3 = if kind == "caught"
 			then GREEN
@@ -390,7 +390,8 @@ function Hud.start()
 	local revealed = false
 	local function showRole()
 		local on = S.role ~= nil
-		role.Visible = on and (revealed or S.out)
+		-- (you've just died: the card has the screen)
+		role.Visible = on and (revealed or S.out) and not S.hushed()
 		if not on then
 			return
 		end
@@ -400,15 +401,15 @@ function Hud.start()
 		elseif S.out then
 			roleName.set("GHOST")
 			infoText.Text =
-				"You're a <b>ghost</b>. Fly about and PREDICT who's next and who did it, for doubloons."
+				"You're a <b>ghost</b>. Fly about and PREDICT who dies next, for doubloons."
 		elseif S.role == "Murderer" then
 			roleName.set("MURDERER", true)
 			infoText.Text =
-				"You're <b>the murderer</b>. Lights out: sneak up and STAB someone. Then blend in. Don't get pointed at!"
+				"You're <b>the murderer</b>. STAB one guest each time the lights go out. You see everyone on the map. Three blackouts without a kill and you lose!"
 		else
 			roleName.set("GUEST")
 			infoText.Text =
-				"You're <b>a guest</b>. Watch who stands where. When the lights come back, POINT your revolver at the murderer!"
+				"You're <b>a guest</b>. Do the tasks before the lights go out and the safes unlock: the only safe places in the dark. Find a body? Report it!"
 		end
 	end
 
@@ -652,7 +653,82 @@ function Hud.start()
 	end
 
 	-- WHERE IT ALL GOES on this screen (and again when it changes size)
-	local function place()
+	-- THE JOB, under the bar: how the safes stand (the tasks left, unlocked, open), the one thing
+	-- to think about while the lights are on and as they go
+	local job = Paper.board(gui, {
+		Name = "Job",
+		AnchorPoint = Vector2.new(0.5, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 34),
+		Visible = false,
+	}, true)
+	make("UIPadding", {
+		PaddingLeft = UDim.new(0, 14),
+		PaddingRight = UDim.new(0, 14),
+	}, job)
+	S.fit(job)
+	local jobWords = text(job, {
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromScale(0, 1),
+		FontFace = Paper.LABEL,
+		TextSize = 20,
+		TextColor3 = Paper.PAPER,
+	})
+	local jobRoom = 0
+	local place: () -> ()
+	local function whereAmI(): string?
+		local c = player.Character
+		local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+		return if r then Areas.at(r.Position) else nil
+	end
+	local function anyOpen(): boolean
+		local folder = workspace:FindFirstChild("NightSafes")
+		for _, m in (if folder then folder:GetChildren() else {}) :: { Instance } do
+			if m:GetAttribute("State") == "open" then
+				return true
+			end
+		end
+		return false
+	end
+	local function showJob(stage: any)
+		local words, colour = "", Paper.PAPER
+		local safes = workspace:GetAttribute("NightSafes")
+		if stage == "roam" and safes == "locked" then
+			local all = tonumber(workspace:GetAttribute("NightTasks")) or 0
+			local undone = tonumber(workspace:GetAttribute("NightTasksLeft")) or 0
+			words = string.format("TASKS DONE  %d / %d   ·   SAFES LOCKED", all - undone, all)
+		elseif stage == "roam" and safes == "ready" then
+			words, colour = "SAFES UNLOCKED!  STAY CLOSE TO ONE", Color3.fromHex("#8FE0A0")
+		elseif stage == "roam" and safes == nil then
+			words, colour = "NO SAFES LEFT", Color3.fromHex("#FF8A8F")
+		elseif stage == "flicker" or stage == "blackout" then
+			if safes == "open" and player:GetAttribute("InSafe") == nil then
+				if anyOpen() then
+					words, colour = "SAFES OPEN!  GET IN ONE", Color3.fromHex("#8FE0A0")
+				else
+					words, colour = "SAFES TAKEN!  RUN", Color3.fromHex("#FF8A8F")
+				end
+			elseif safes == "locked" then
+				words, colour = "SAFES LOCKED!  RUN", Color3.fromHex("#FF8A8F")
+			end
+			if S.role == "Murderer" and not S.out then
+				words, colour = "STAB SOMEONE!", Color3.fromHex("#FF8A8F")
+			end
+		end
+		-- (a ghost has nothing to do about it)
+		if S.out then
+			words = ""
+		end
+		job.Visible = words ~= ""
+		jobWords.Text = words
+		jobWords.TextColor3 = colour
+		local room = if words ~= "" then 34 * S.scale() + 8 else 0
+		if room ~= jobRoom then
+			jobRoom = room
+			place()
+		end
+	end
+	function place()
 		local scale = barScale.Scale
 		local inset = GuiService.TopbarInset
 		local screen = gui.AbsoluteSize
@@ -671,13 +747,14 @@ function Hud.start()
 			cur.Position = UDim2.new(0.5, 0, 1, -screen.Y * 0.04)
 		else
 			cur.AnchorPoint = Vector2.new(0.5, 0)
-			cur.Position = UDim2.new(0.5, 0, 0, y + h + 10)
+			cur.Position = UDim2.new(0.5, 0, 0, y + h + 10 + jobRoom)
 		end
 		curWidth.MaxSize = Vector2.new(math.min(CURATOR_MAX, screen.X * 0.62 / scale), 200)
 		role.Position = UDim2.fromOffset(12, inset.Max.Y + 8)
 		card.Size = UDim2.fromOffset(math.min(460, screen.X * 0.9 / scale), 0)
 		-- what sits under the Curator's line (the eye: Night/watched) starts here
-		S.below = y + h + 10 + 90 * scale
+		S.below = y + h + 10 + 90 * scale + jobRoom
+		job.Position = UDim2.new(0.5, 0, 0, y + h + 8)
 	end
 	place()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
@@ -709,7 +786,7 @@ function Hud.start()
 			TweenService
 				:Create(roleScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = size })
 				:Play()
-		elseif what == "out" then
+		elseif what == "out" or what == "hushOver" then
 			showRole()
 		elseif what == "reset" then
 			revealed = false
@@ -719,31 +796,31 @@ function Hud.start()
 			data = data or {}
 			if kind == "curator" then
 				-- (only for those on the tour: the living and its ghosts)
-				if S.role ~= nil then
+				if S.role ~= nil and not S.hushed() then
 					curator(data.text or "", data.kind)
 					place()
 				end
 			elseif kind == "killed" then
 				dying()
-				showCard(
-					"YOU'RE A GHOST",
-					"MURDERED!",
-					RED,
-					"Float about and predict who's next!",
-					5
-				)
+				showCard("", "MURDERED!", RED, "You're a ghost now. Float about and watch!", S.HUSH)
 			elseif kind == "shot" then
 				clearCounts()
 				showCounts(if type(data.counts) == "table" then data.counts else {}, data.who)
 				if data.who == player.Character then
-					dying()
-					showCard(
-						"YOU'RE A GHOST",
-						"SHOT!",
-						RED,
-						"They pointed at you! Now predict who's next.",
-						5
-					)
+					-- (as the bullets land, not as the arms come up)
+					local stamp = cardStamp
+					task.delay(math.max((tonumber(data.fireAt) or 0) - S.now(), 0), function()
+						if stamp == cardStamp and S.out then
+							dying()
+							showCard(
+								"",
+								"SHOT!",
+								RED,
+								"They pointed at you! You're a ghost now.",
+								S.HUSH
+							)
+						end
+					end)
 				end
 			elseif kind == "botSay" then
 				-- A BOT SAYS WHY it points (services/Night botSays; rare): a bubble over its head and
@@ -831,6 +908,7 @@ function Hud.start()
 		local on = workspace:GetAttribute("NightPhase") == "Night" and S.role ~= nil
 		bar.Visible = on
 		if not on then
+			job.Visible = false
 			return
 		end
 		local stage = workspace:GetAttribute("NightStage")
@@ -851,7 +929,8 @@ function Hud.start()
 			end
 			lastVoteTick = n
 		end
-		roomText.Text = roomLabel(workspace:GetAttribute("NightRoom"))
+		roomText.Text = roomLabel(whereAmI())
+		showJob(stage)
 		local alarm = stage == "blackout" or stage == "vote" or stage == "body"
 		stageWords.Text = STAGE_WORDS[stage :: any] or ""
 		stageWords.TextColor3 = if alarm then Paper.BLOOD else Paper.INK

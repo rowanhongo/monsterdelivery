@@ -2,8 +2,8 @@
 -- Yacht  (server service)  Skullduggery
 --
 -- OWNS: map 2, THE YACHT (the S.Y. NOCTURNE, config/YachtLayout), at server start:
---   * THE COLLISION, all invisible boxes: each room's deck, its walls (the doors stay shut, so
---     they're solid) and its ceiling; round the two open decks a wall standing on the rail, high
+--   * THE COLLISION, all invisible boxes: each room's deck, its walls (a gap at every doorway;
+--     services/Doors hangs the doors, their leaves modelled with the ship) and its ceiling; round the two open decks a wall standing on the rail, high
 --     over any jump; a box for each big piece of furniture (config/YachtBlocks, written by
 --     tools/blender/yacht.py with the model, from the same plan numbers).
 --   * THE SHIP: the model the user imports into ServerStorage.Skullduggery.Yacht (Yacht.fbx), put
@@ -35,6 +35,8 @@ local GLOW = {
 	LampGreen = Color3.fromRGB(52, 178, 86),
 	Window = Color3.fromRGB(214, 150, 74),
 }
+-- the doorways' gap in the collision: over the lintel, so a jump through one never catches your head
+local GAP_HEIGHT = 23
 local GLASS_SEE_THROUGH = 0.72
 
 -- plan (x, y) and a height over the deck, to world
@@ -79,6 +81,47 @@ end
 
 ------------------------------------------------------------------------------------ the collision
 
+-- a wall between two plan points (along x or y), open at every doorway on its line
+local function wall(
+	parent: Instance,
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+	h: number,
+	shown: { BasePart }
+)
+	local alongX = y0 == y1
+	local line = if alongX then y0 else x0
+	local from, to = if alongX then x0 else y0, if alongX then x1 else y1
+	local function piece(a: number, b: number, z0: number)
+		if b - a < 0.05 then
+			return
+		end
+		local w = if alongX
+			then span(parent, "Wall", a, line - WALL / 2, b, line + WALL / 2, z0, h)
+			else span(parent, "Wall", line - WALL / 2, a, line + WALL / 2, b, z0, h)
+		table.insert(shown, w)
+	end
+	local gaps: { number } = {}
+	for _, d in Layout.Doors do
+		local on = if alongX then d.at.Y else d.at.X
+		local mid = if alongX then d.at.X else d.at.Y
+		if (d.axis == "y") == alongX and on == line and mid > from and mid < to then
+			table.insert(gaps, mid - d.width / 2)
+		end
+	end
+	table.sort(gaps)
+	local width = Layout.Doors[1].width
+	local at0 = from
+	for _, g in gaps do
+		piece(at0, g, 0)
+		piece(g, g + width, GAP_HEIGHT)
+		at0 = g + width
+	end
+	piece(at0, to, 0)
+end
+
 local function buildCollision(folder: Instance): { BasePart }
 	local shown: { BasePart } = {} -- what the greybox shows when there's no model
 	local seen: { [string]: boolean } = {}
@@ -121,16 +164,11 @@ local function buildCollision(folder: Instance): { BasePart }
 					continue
 				end
 				seen[key] = true
-				local w =
-					span(room, "Wall", x - WALL / 2, 0, x + WALL / 2, BEAM, 0, Layout.WallHeight)
-				table.insert(shown, w)
+				wall(room, x, 0, x, BEAM, Layout.WallHeight, shown)
 				continue
 			end
 			seen[key] = true
-			local w = if alongX
-				then span(room, "Wall", e[1], e[2] - WALL / 2, e[3], e[2] + WALL / 2, 0, h)
-				else span(room, "Wall", e[1] - WALL / 2, e[2], e[1] + WALL / 2, e[4], 0, h)
-			table.insert(shown, w)
+			wall(room, e[1], e[2], e[3], e[4], h, shown)
 		end
 		-- THE FURNITURE: a solid box per piece
 		for _, k in (Layout.Blocks :: any)[r.name] or {} do
@@ -187,6 +225,10 @@ local function buildCollision(folder: Instance): { BasePart }
 	local pb = Layout.Pool.box
 	local pool = span(folder, "PoolVolume", pb[1], pb[2], pb[1] + pb[3], pb[2] + pb[4], 0, 4)
 	pool.CanCollide = false
+	-- (and no bot's path goes through it: Night/bots)
+	local keepOut = Instance.new("PathfindingModifier")
+	keepOut.Label = "Pool"
+	keepOut.Parent = pool
 	return shown
 end
 
@@ -272,6 +314,35 @@ local function placeShip(model: Model): boolean
 	return true
 end
 
+-- THE DOORS' LEAVES, modelled with the ship (tools/blender/yacht.py door_leaves) off its port side,
+-- and taken out of it here for services/Doors to hang copies of. Each one's pivot is its hinge, on
+-- the floor, the leaf reaching along the pivot's X.
+local LEAVES = { Inside = -40, Deck = -50 } -- plan y; their hinges at plan x 100
+local leaves: { [string]: Model } = {}
+local function takeLeaves(ship: Model)
+	for kind, y in LEAVES do
+		local leaf = Instance.new("Model")
+		leaf.Name = "Leaf" .. kind
+		for _, name in { "Yacht_Leaf" .. kind, "Yacht_Leaf" .. kind .. "_Glass" } do
+			local p = ship:FindFirstChild(name, true)
+			if p then
+				p.Parent = leaf
+			end
+		end
+		if #leaf:GetChildren() == 0 then
+			log:warn("the ship has no door leaves: import Yacht.fbx again", { kind = kind })
+			continue
+		end
+		leaf.WorldPivot = CFrame.new(at(100, y))
+		leaves[kind] = leaf
+	end
+end
+
+-- a door leaf to copy ("Inside" or "Deck"); nil without the model
+function Yacht.leaf(kind: string): Model?
+	return leaves[kind]
+end
+
 function Yacht.init() end
 
 function Yacht.start()
@@ -289,6 +360,7 @@ function Yacht.start()
 		local ship = src:Clone()
 		ship.Name = "Ship"
 		if placeShip(ship) then
+			takeLeaves(ship)
 			ship.Parent = model
 		else
 			ship:Destroy()

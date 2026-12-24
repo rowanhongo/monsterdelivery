@@ -63,7 +63,7 @@ local STAT_WORD = {
 	LastGuest = "LAST GUEST",
 	MurderWins = "MURDERER WINS",
 	Calls = "VICTIMS CALLED",
-	Named = "MURDERERS NAMED",
+	Tasks = "TASKS DONE",
 	Picked = "PICKED UP",
 }
 

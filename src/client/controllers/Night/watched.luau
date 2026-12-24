@@ -484,7 +484,11 @@ function Watched.start()
 		end
 		-- (a ghost: its own line, ghostWords; not the eye)
 		local ghost = S.role ~= nil and S.out and workspace:GetAttribute("NightPhase") == "Night"
-		ghostShown = math.clamp(ghostShown + dt * (if ghost and dark then 3 else -3), 0, 1)
+		ghostShown = math.clamp(
+			ghostShown + dt * (if ghost and dark and not S.hushed() then 3 else -3),
+			0,
+			1
+		)
 		ghostWords.Position = UDim2.new(0.5, 0, 0, S.below + 8)
 		ghostWords.TextTransparency = 1 - ghostShown
 		ghostWords.TextStrokeTransparency = 1 - ghostShown

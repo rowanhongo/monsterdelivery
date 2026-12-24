@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
+local Maps = require(ReplicatedStorage.Shared.config.Maps)
 
 local log = Logger.new("Curator")
 
@@ -127,12 +128,12 @@ function Curator.start()
 		end
 		if where ~= at then
 			-- a new spot (while the screen was black): there at once, on the floor or gone. How
-			-- high its ceiling is: the museum's walls and roofs only (no guests, no props' tops)
+			-- high its ceiling is: the map's walls and roofs only (no guests, no props' tops)
 			air = if shown then 0 else 1
-			local museum = workspace:FindFirstChild("Museum")
+			local map = workspace:FindFirstChild(Maps.current().model)
 			rise = HIGH
-			if museum then
-				params.FilterDescendantsInstances = { museum }
+			if map then
+				params.FilterDescendantsInstances = { map }
 				local hit =
 					workspace:Raycast(at + Vector3.new(0, 6, 0), Vector3.new(0, HIGH, 0), params)
 				if hit then

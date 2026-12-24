@@ -23,8 +23,9 @@ local Emotes = {}
 
 local player = Players.LocalPlayer
 
--- the stages with the revolvers out
+-- the stages with the revolvers out, and the ring before them
 local HELD = { vote = true, shot = true, verdict = true }
+local MAP_UP = { roam = true, flicker = true, blackout = true }
 
 local function blocked(): boolean
 	return player:GetAttribute("InRound") == true
@@ -93,7 +94,13 @@ function Emotes.start()
 		if shut and GuiService:GetEmotesMenuOpen() then
 			GuiService:SetEmotesMenuOpen(false)
 		end
-		tag.Visible = not shut and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		-- (while the minimap has that corner, Night/map, there's no room for it)
+		tag.Visible = not shut
+			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			and not (
+				player:GetAttribute("InRound") == true
+				and MAP_UP[workspace:GetAttribute("NightStage")] == true
+			)
 	end
 	place()
 	refresh()

@@ -13,7 +13,7 @@
 --     and, for the missions only (no board, no ordered store: config/Rewards), since 2026-12-19:
 --       Survived    tours ended alive as a guest          LastGuest  last guest standing
 --       MurderWins  tours won as the murderer             Calls      next victims called as a ghost
---       Named       murderers named as a ghost            Picked     doubloons picked up on tours
+--       Tasks       tasks done (not faked)                Picked     doubloons picked up on tours
 --     Each is also on its player as "Rec<record>" for their own screen (the missions'
 --     progress, config/Rewards).
 --   * THE BOARDS (config/LobbyLayout.Boards): two by the inventory, two by the shop, each the top
@@ -59,7 +59,7 @@ local STATS = {
 	"LastGuest",
 	"MurderWins",
 	"Calls",
-	"Named",
+	"Tasks",
 	"Picked",
 }
 -- (the ones written to an OrderedDataStore, for the boards: the missions-only ones aren't)

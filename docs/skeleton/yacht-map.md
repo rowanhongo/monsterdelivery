@@ -23,7 +23,8 @@ A 1930s motor yacht sailing at night is the second map in the vote, beside the m
 - Origin (4400, 600, -1500). Plan x points to the bow (world +X), plan y points to starboard (world +Z).
   One walkable main deck, 28 studs above the water.
 - Nine rooms: SunDeck (open, the pool, first room), Saloon, Dining, Bar, Library, Galley, Suite,
-  Bridge, Bow (open). The tour travels by map teleport, so the doors stay shut.
+  Bridge, Bow (open). Free roam since 2026-12-24: open
+  doorways with swinging doors, safes and tasks (the end of murder-tour.md).
 - Arrival is forward on the sun deck by the saloon doors (Arrive 72,65). The middle of the deck is the pool.
 - All collision is invisible code boxes (services/Yacht). The model never collides. Rail walls are
   40 high, so nobody goes overboard.
@@ -80,7 +81,7 @@ A 1930s motor yacht sailing at night is the second map in the vote, beside the m
   for the hull and side decks. Then `python -I tools/blender/yacht_map.py` cuts each room shot to its
   plan box and lays it on config/Maps' frame (rooms' span x 1.06, bow right, port at the top),
   2048 wide brought down to 1024: `Desktop\Roblox Assets\Skullduggery\Maps\YachtMap.png`, 1024 x 231.
-  Uploaded as rbxassetid://132530090275342 (`YachtLayout.MapImage`, `MapImageSize = { 1024, 231 }`);
+  Uploaded as rbxassetid://98245940130162 (24 Dec, with the open doorways) (`YachtLayout.MapImage`, `MapImageSize = { 1024, 231 }`);
   verified in Play: the trip map shows it and the next room's gold outline sits exactly on its room.
   The new FBX (paintings, big windows) is in ServerStorage.Skullduggery.Yacht (saved, v1129).
 

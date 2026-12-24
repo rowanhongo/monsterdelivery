@@ -149,6 +149,7 @@ function Admin.start()
 	row({ { "DIE NOW (BE A GHOST)", "dieNow" } })
 	heading("NEXT TOUR")
 	row({ { "BE THE MURDERER", "beMurderer" }, { "BE A GUEST", "beInnocent" } })
+	row({ { "RED MURDERER, EVERY TOUR", "redMurderer" } })
 	row({ { "START IT NOW", "startNow" } })
 
 	local function showStatus()
