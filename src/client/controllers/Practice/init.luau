@@ -113,7 +113,7 @@ type Actor = {
 	tracks: { [string]: AnimationTrack },
 	knife: Model?,
 	low: CFrame?, -- its knife arm's own place, while it's raised
-	lamp: { model: Model, shoulder: Motor6D, up: CFrame }?, -- put down, in the dark
+	lamp: Model?, -- put down, in the dark
 	name: string,
 }
 
@@ -202,10 +202,8 @@ local function arm(a: Actor)
 	end
 	-- (the murderer's lamp is only for show: put down in the dark, as in a round)
 	local held = a.model:FindFirstChild("Lamp") :: Model?
-	local left = a.model:FindFirstChild("LeftShoulder", true)
-	if held and left and left:IsA("Motor6D") then
-		a.lamp = { model = held, shoulder = left, up = left.C0 }
-		left.C0 = left.C0 * CFrame.Angles(math.rad(-42), 0, 0)
+	if held then
+		a.lamp = held
 		held.Parent = nil
 	end
 	local k = hand.Size.Y / 0.877 * 1.15
@@ -225,12 +223,10 @@ end
 -- the lamp in its left hand, as everyone's is (services/Night/hands; burnt by Night/lamps)
 local function lamp(a: Actor)
 	local hand = a.model:FindFirstChild("LeftHand") :: BasePart?
-	local shoulder = a.model:FindFirstChild("LeftShoulder", true)
-	if hand == nil or shoulder == nil or not shoulder:IsA("Motor6D") then
+	if hand == nil then
 		return
 	end
 	local k = hand.Size.Y / 0.877
-	shoulder.C0 = shoulder.C0 * CFrame.Angles(math.rad(42), 0, 0)
 	local made = Lamp.new(k)
 	local at = CFrame.new(0, -0.2 * k, 0)
 	made.root.CFrame = hand.CFrame * at
@@ -246,8 +242,7 @@ local function disarm(a: Actor)
 	local held = a.lamp
 	if held then
 		a.lamp = nil
-		held.shoulder.C0 = held.up
-		held.model.Parent = a.model
+		held.Parent = a.model
 	end
 	if a.knife then
 		a.knife:Destroy()

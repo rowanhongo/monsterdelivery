@@ -3028,3 +3028,20 @@ cheating and kicking you off". Every message the loaded services listen to was r
   knives and hats are for doubloons all along.
 - LIVE as v1294, 2026-12-26 18:55 UTC. Checked in Studio on the phone view: the window, TAKE, OWNED in the
   shop, the sky show after it, a knife bought (and refused with no doubloons), a round and its result card.
+
+## How the lamp is held (2026-12-26, late evening)
+
+- The user: "improve the holding animation for the lamps? It looks really shitty." It was a stiff straight arm
+  raised 42 degrees (the shoulder's C0, on the server), the lamp down by the shin. Now every screen bends the
+  arm itself over whatever it's playing (`Night/lamps`, PreSimulation): upper arm 36 ahead and 38 out, elbow
+  84, wrist hooked 48 down over the handle, 14% of the step left in it. The server only gives the lamp.
+- The lamp is a weight on a string (`swing`): it lags as you set off, trails about 30 degrees at a run and settles
+  about 1.5 s after you stop (measured). Never past 38 degrees.
+- **THE AD** (26 Dec, 19:25 UTC): 8.15 USD, 17,938 seen, 491 clicks (2.7%), 68 plays (0.12 USD each). By picture:
+  skull with the title 3.5% (5,058 seen), red murderer 2.5% (9,385), lantern 2.5% (1,507), sofa 2.3% (1,414), eyes
+  in the dark 1.6% (378), pointing at one guest 1% (196). The red murderer and the eyes show as paused.
+  Where: create.roblox.com/advertise/manage, the campaign's name, scroll down.
+- Checked: standing, running, a blackout (the murderer's goes down and comes back), the tutorial's guests.
+- **UNDER-16s** (26 Dec, 19:00): 4 of 100 highly engaged players; needs 100 unique plays within 60 days, from
+  age-checked 16+ accounts with play and spending history. Also the 1,000 Robux refundable fee. Page: Creator Hub >
+  the game > Publish settings > Manage audience.

@@ -50,8 +50,6 @@ type Kit = {
 	stabbing: boolean,
 	up: boolean, -- the revolver held out ahead (in the dark)
 	lamp: Model?, -- in the left hand, on the tour
-	left: Motor6D?, -- the left shoulder, and its own C0
-	leftC0: CFrame,
 }
 
 local kits: { [Model]: Kit } = {}
@@ -244,8 +242,6 @@ function Hands.give(model: Model)
 		stabbing = false,
 		up = false,
 		lamp = nil,
-		left = nil,
-		leftC0 = CFrame.identity,
 	}
 	kits[model] = kit
 	Hands.reskin(model)
@@ -285,9 +281,9 @@ local function aimAt(model: Model, who: Model?)
 	CollectionService:AddTag(model, "Aiming")
 end
 
--- THE LAMP (shared/util/Lamp), held out in the left hand for the whole tour (the user, 2026-12-26:
--- "people run around with the lamp"); controllers/Night/lamps hangs it straight and burns it
-local LAMP_ARM = 42 -- degrees the arm is raised
+-- THE LAMP (shared/util/Lamp), in the left hand for the whole tour (the user, 2026-12-26:
+-- "people run around with the lamp"); controllers/Night/lamps bends the arm to hold it up, swings it
+-- and burns it
 function Hands.lamp(model: Model, on: boolean)
 	local kit = kits[model]
 	if kit == nil or (kit.lamp ~= nil) == on then
@@ -296,22 +292,15 @@ function Hands.lamp(model: Model, on: boolean)
 	if not on then
 		(kit.lamp :: Model):Destroy()
 		kit.lamp = nil
-		if kit.left and kit.left.Parent then
-			kit.left.C0 = kit.leftC0
-		end
 		return
 	end
 	local hand = model:FindFirstChild("LeftHand") :: BasePart?
-	local arm = model:FindFirstChild("LeftUpperArm")
-	local shoulder = arm and arm:FindFirstChild("LeftShoulder")
-	if hand == nil or shoulder == nil or not shoulder:IsA("Motor6D") then
+	if hand == nil then
 		return
 	end
-	kit.left, kit.leftC0 = shoulder, shoulder.C0
-	shoulder.C0 = shoulder.C0 * CFrame.Angles(math.rad(LAMP_ARM), 0, 0)
 	local made = Lamp.new(kit.k)
 	local at = CFrame.new(0, -0.2 * kit.k, 0)
-	weld(made.model, hand, at * CFrame.Angles(math.rad(-LAMP_ARM), 0, 0));
+	weld(made.model, hand, at);
 	(made.root:FindFirstChild("Hold") :: Weld):SetAttribute("At", at)
 	kit.lamp = made.model
 	made.model.Parent = kit.holder

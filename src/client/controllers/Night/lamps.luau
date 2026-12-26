@@ -3,7 +3,12 @@
 --
 -- EVERY LAMP'S FLAME (shared/util/Lamp, in every left hand: services/Night/hands): it wavers while the
 -- lights are on, gutters in the flicker, and BLOWS OUT, a puff of smoke, as the dark comes; lit again with
--- the lights. The lamp hangs straight down whatever the arm's doing, with a little swing.
+-- the lights.
+-- HOW IT'S HELD (the user, 2026-12-26: "improve the holding animation for the lamps", of a stiff straight
+-- arm with the lamp down by the shin): every screen bends that arm itself, over whatever it's playing:
+-- the elbow bent, the fist up and out ahead at the side (HOLD), with a little of the step left in it. The
+-- lamp hangs from the fist as a weight on a string: it lags as you set off, trails as you run and
+-- swings on when you stop or turn.
 -- YOUR OWN GIVES REAL LIGHT; the others' flames only glow (ten real lights cost a phone its frame rate).
 
 local CollectionService = game:GetService("CollectionService")
@@ -24,7 +29,16 @@ local L = Config.Lamp
 -- (Neon burns yellower than its colour: this orange shows as the thumbnail's amber)
 local WARM, COLD = Color3.fromHex("#FF7A1E"), Color3.fromHex("#4A4C50")
 
+-- the arm, in degrees: the upper arm ahead and out to the side, the elbow, the wrist; and how much of
+-- the arm's own animation is left in it
+local HOLD = { ahead = 36, out = 38, elbow = 84, wrist = -48, step = 0.14 }
+-- the swing: how hard it's pulled down, what the air and the handle take off it, how far it goes
+local PULL, AIR, GRIP = 80, 0.7, 1.6
+local FURTHEST = math.rad(38)
+local NEAR = 90 -- studs from the camera
+
 type Lit = {
+	arm: { Motor6D }?, -- the left shoulder, elbow and wrist
 	model: Model,
 	root: BasePart,
 	flame: BasePart,
@@ -39,11 +53,75 @@ type Lit = {
 	light: PointLight?,
 	glass: BasePart, -- the globe: aglow with the flame, clear and dead without it
 	seed: number,
-	lean: Vector3,
-	was: Vector3,
+	long: number, -- from the fist to the lamp's weight
+	was: Vector3, -- the fist a frame ago
+	bob: Vector3, -- the weight, and how fast it's going
+	speed: Vector3,
 	level: number, -- 1 burning, 0 out
 }
 local lamps: { [Instance]: Lit } = {}
+
+-- the left arm's joints, of the body whose `hand` it is
+local function armOf(hand: Instance?): { Motor6D }?
+	local body = hand and hand.Parent
+	if body == nil then
+		return nil
+	end
+	local arm = {}
+	for _, j in
+		{
+			{ "LeftUpperArm", "LeftShoulder" },
+			{ "LeftLowerArm", "LeftElbow" },
+			{ "LeftHand", "LeftWrist" },
+		}
+	do
+		local part = body:FindFirstChild(j[1])
+		local m = part and part:FindFirstChild(j[2])
+		if m == nil or not m:IsA("Motor6D") then
+			return nil
+		end
+		table.insert(arm, m)
+	end
+	return arm
+end
+
+local UPPER = CFrame.Angles(0, 0, math.rad(-HOLD.out)) * CFrame.Angles(math.rad(HOLD.ahead), 0, 0)
+local ELBOW = CFrame.Angles(math.rad(HOLD.elbow), 0, 0)
+local WRIST = CFrame.Angles(math.rad(HOLD.wrist), 0, 0)
+
+-- over what it's playing (PreSimulation: the animations have just been put on the joints)
+local function bend(arm: { Motor6D })
+	for i, pose in { UPPER, ELBOW, WRIST } do
+		arm[i].Transform = pose:Lerp(arm[i].Transform, HOLD.step)
+	end
+end
+
+-- the lamp's weight, `dt` on, its fist now at `fist`
+local function swing(l: Lit, fist: Vector3, dt: number)
+	local moved = fist - l.was
+	if moved.Magnitude > 8 then
+		-- (set down somewhere else)
+		l.was, l.bob, l.speed = fist, fist - Vector3.new(0, l.long, 0), Vector3.zero
+		return
+	end
+	local n = math.clamp(math.ceil(dt * 60), 1, 8)
+	local h = math.max(dt, 1e-3) / n
+	local pace = moved / (h * n)
+	for i = 1, n do
+		local at = l.was + moved * (i / n)
+		local v = l.speed
+		v += (Vector3.new(0, -PULL, 0) - v * AIR - (v - pace) * GRIP) * h
+		local d = l.bob + v * h - at
+		-- (on its string, and never up past FURTHEST)
+		local flat = Vector3.new(d.X, 0, d.Z)
+		local a = math.min(math.atan2(flat.Magnitude, -d.Y), FURTHEST)
+		local side = if flat.Magnitude > 1e-4 then flat.Unit else Vector3.zero
+		local bob = at + (side * math.sin(a) - Vector3.yAxis * math.cos(a)) * l.long
+		l.speed = (bob - l.bob) / h
+		l.bob = bob
+	end
+	l.was = fist
+end
 
 local function add(m: Instance)
 	if lamps[m] or not m:IsDescendantOf(workspace) then
@@ -66,7 +144,11 @@ local function add(m: Instance)
 	then
 		return
 	end
+	local hold = root:FindFirstChild("Hold") :: Weld?
+	local at = glass:FindFirstChildOfClass("Weld")
+	local long = if at then at.C0.Position.Magnitude else 1.3
 	lamps[m] = {
+		arm = armOf(hold and hold.Part0),
 		model = m :: Model,
 		root = root,
 		flame = flame,
@@ -77,12 +159,14 @@ local function add(m: Instance)
 		coreSize = core.Size,
 		c0 = a.C0,
 		coreC0 = b.C0,
-		hold = root:FindFirstChild("Hold") :: Weld?,
+		hold = hold,
 		light = nil,
 		glass = glass,
 		seed = math.random() * 100,
-		lean = Vector3.zero,
+		long = long,
 		was = root.Position,
+		bob = root.Position - Vector3.new(0, long, 0),
+		speed = Vector3.zero,
 		level = 0,
 	}
 end
@@ -124,7 +208,20 @@ function Lamps.start()
 		add(m)
 	end)
 	CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(m)
+		-- (put down: the arm goes back to what it was playing)
+		local l = lamps[m]
+		for _, j in l and l.arm or {} do
+			j.Transform = CFrame.identity
+		end
 		lamps[m] = nil
+	end)
+	RunService.PreSimulation:Connect(function()
+		local eye = workspace.CurrentCamera.CFrame.Position
+		for _, l in lamps do
+			if l.arm and (l.root.Position - eye).Magnitude < NEAR then
+				bend(l.arm)
+			end
+		end
 	end)
 	local blown = false
 	RunService.RenderStepped:Connect(function(dt)
@@ -151,21 +248,16 @@ function Lamps.start()
 		local holder = ref and ref.Value
 		for _, l in lamps do
 			local own = holder ~= nil and l.model.Parent == holder
-			local near = (l.root.Position - cam).Magnitude < 90
-			-- upright, leaning back from the way it's moving
+			local near = (l.root.Position - cam).Magnitude < NEAR
+			-- hanging from the fist, square to the body
 			local hold = l.hold
 			local hand = hold and hold.Part0
 			if hold and hand and near then
-				local v = (l.root.Position - l.was) / math.max(dt, 1 / 240)
-				l.was = l.root.Position
-				local want = Vector3.new(v.X, 0, v.Z) * -0.012
-				if want.Magnitude > 0.3 then
-					want = want.Unit * 0.3
-				end
-				l.lean += (want - l.lean) * math.min(1, dt * 7)
 				local at = hand.CFrame * hold:GetAttribute("At")
-				local up = (Vector3.yAxis - l.lean).Unit
-				local side = hand.CFrame.RightVector
+				swing(l, at.Position, dt)
+				local up = (at.Position - l.bob).Unit
+				local torso = if l.arm then l.arm[1].Part0 else nil
+				local side = (torso or hand).CFrame.RightVector
 				local right = (side - up * side:Dot(up))
 				right = if right.Magnitude > 0.05 then right.Unit else Vector3.xAxis
 				hold.C0 = hand.CFrame:Inverse() * CFrame.fromMatrix(at.Position, right, up)
