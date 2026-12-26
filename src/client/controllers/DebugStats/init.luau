@@ -66,6 +66,13 @@ function DebugStats.start()
 	-- in the top bar's free space, level with Roblox's buttons
 	local function place()
 		local bar = GuiService.TopbarInset
+		if workspace.CurrentCamera.ViewportSize.Y < 500 then
+			-- (a phone's bar has no room beside the lobby's countdown: along the bottom)
+			pill.AnchorPoint = Vector2.new(0.5, 1)
+			pill.Position = UDim2.new(0.5, 0, 1, -4)
+			return
+		end
+		pill.AnchorPoint = Vector2.new(0, 0.5)
 		pill.Position = UDim2.fromOffset(bar.Min.X + GAP, bar.Min.Y + bar.Height / 2)
 	end
 	place()

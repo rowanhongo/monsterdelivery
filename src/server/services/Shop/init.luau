@@ -82,8 +82,14 @@ local function goodsOf(product: number): (string?, ((any) -> ())?, ((any) -> ())
 	if product ~= 0 and product == NightConfig.Boost.product then
 		return "MurdererBoost", Boost.give, Boost.takeBack
 	end
+	if product ~= 0 and product == NightConfig.Turn.product then
+		return "MurdererTurn", Boost.giveTurn, Boost.takeBackTurn
+	end
 	return EventShop.goodsOf(product)
 end
+
+-- a product's name in the analytics' offers
+local OFFER = { MurdererBoost = "MurderBoost", MurdererTurn = "MurderTurn" } :: { [string]: string }
 
 local function onReceipt(info: any): Enum.ProductPurchaseDecision
 	local name, give, takeBack = goodsOf(info.ProductId)
@@ -109,10 +115,11 @@ local function onReceipt(info: any): Enum.ProductPurchaseDecision
 	end
 	player:SetAttribute("Doubloons", d.Doubloons)
 	Boost.show(player)
+	Boost.showTurn(player)
 	local eventOffer = EventShop.granted(player, info.ProductId)
 	Data.push(player)
 	log:info("bought", { player = player.Name, product = name })
-	local offer = eventOffer or (if name == "MurdererBoost" then "MurderBoost" else "Packs")
+	local offer = eventOffer or OFFER[name] or "Packs"
 	Analytics.step(player, "RobuxOffer", "Bought", { offer, name, "-" }, offer)
 	local bought = packOf(info.ProductId)
 	if bought then
@@ -159,8 +166,7 @@ function Shop.init()
 			local name = goodsOf(product)
 			if player and name and not bought then
 				Analytics.event(player, "PromptClosed", 1, {
-					EventShop.offerOf(product)
-						or (if name == "MurdererBoost" then "MurderBoost" else "Packs"),
+					EventShop.offerOf(product) or OFFER[name] or "Packs",
 					name,
 				})
 			end

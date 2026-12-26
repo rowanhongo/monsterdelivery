@@ -49,11 +49,19 @@ end
 -- tour or floated in to watch one (a tour starting as you joined drew its intro over the walk).
 -- After ARRIVE_MOST seconds they count anyway, in case that word never comes.
 local ARRIVE_MOST = 90
+-- (one who has landed is answering "play the tutorial?" (controllers/Practice): that long for it)
+local ASKED_MOST = 240
 -- the guide's lessons a player can have been shown (controllers/Arrival/guide)
-local LESSONS = { on = true, soon = true, predict = true }
+-- ("tutorial": services/Practice)
+local LESSONS = { on = true, soon = true, predict = true, tutorial = true }
 local joined: { [Player]: number } = {}
 local function arrived(p: Player): boolean
-	return p:GetAttribute("Arrived") == true or os.clock() - (joined[p] or 0) >= ARRIVE_MOST
+	-- (in the tutorial, services/Practice: not till they're out of it)
+	if p:GetAttribute("Practising") ~= nil or p:GetAttribute("PracticeSoon") == true then
+		return false
+	end
+	local most = if p:GetAttribute("Landed") == true then ASKED_MOST else ARRIVE_MOST
+	return p:GetAttribute("Arrived") == true or os.clock() - (joined[p] or 0) >= most
 end
 -- LANDED: past the loading screen. A tour can start once anyone has (the daily reward window no
 -- longer holds it: the user, 2026-12-16, "while I'm on the daily screen, it will always say match
@@ -62,6 +70,11 @@ end
 -- Arrived; one that started without you, you can float in and watch.
 local function landed(p: Player): boolean
 	return p:GetAttribute("Landed") == true or arrived(p)
+end
+
+-- LEARNING: on "play the tutorial?" or in it (controllers/Practice), so not ready for a round yet
+local function learning(p: Player): boolean
+	return p:GetAttribute("Landed") == true and not arrived(p)
 end
 
 -- players who would go into the next round: in the game with a character, arrived, not sitting
@@ -100,14 +113,26 @@ local function enough(): boolean
 	-- But only once someone's here: never a tour of bots alone, for no one, while the first player
 	-- is still loading in or walking up to the gate (they'd sit out a tour they never saw start).
 	-- Anyone who comes after joins the next one, or floats in to watch.
+	-- AND NEVER ONE THAT LEAVES THE ONLY PLAYER BEHIND (2026-12-26): it started 12 s after they
+	-- landed, while they were still on "play the tutorial?" or in the tutorial, and they waited out
+	-- a whole round of bots (measured: 231 s). Funnels: 66 in the lobby, 47 ever in a round.
 	local anyone = false
 	for _, p in Players:GetPlayers() do
-		if landed(p) then
+		if landed(p) and not learning(p) then
 			anyone = true
 		end
 	end
 	if not anyone then
 		return false
+	end
+	-- (and with someone still learning, not for people sitting out or in the shop either: it waits
+	-- till there's a player to put in it)
+	if #ready() == 0 then
+		for _, p in Players:GetPlayers() do
+			if learning(p) then
+				return false
+			end
+		end
 	end
 	return #ready() + fillBots() >= Config.MinPlayers
 end
@@ -161,6 +186,10 @@ local function moveAll(players: { Player }, centre: Vector3)
 			local c = p.Character
 			if c then
 				c:PivotTo(cf)
+				local root = c:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if root then
+					AntiCheat.moved(p, root.Position)
+				end
 			end
 			left -= 1
 		end)
@@ -208,6 +237,9 @@ local function loop()
 				ok = false
 				break
 			end
+			for _, p in ready() do
+				Analytics.countdown(p)
+			end
 			-- the Studio test panel's START NIGHT NOW
 			if workspace:GetAttribute("DevStartNow") == true then
 				workspace:SetAttribute("DevStartNow", nil)
@@ -223,7 +255,18 @@ local function loop()
 		setState("Playing", now() + Config.RoundSeconds)
 		-- the night runs itself (services/Night) and returns when it's over: sunrise, the
 		-- killer caught, or the killer's win
+		-- (a round nobody's in, only bots, runs out soon once someone's waiting for the next)
+		local running = true
+		task.spawn(function()
+			while running do
+				task.wait(1)
+				if running and #ready() > 0 then
+					Night.abandoned()
+				end
+			end
+		end)
 		Night.run(players)
+		running = false
 		setState("Ending", now() + Config.EndSeconds)
 		task.wait(Config.EndSeconds)
 		endRound()
@@ -279,6 +322,8 @@ function Rounds.start()
 		if
 			workspace:GetAttribute("RoundState") ~= "Playing"
 			or p:GetAttribute("InRound") == true
+			or p:GetAttribute("Practising") ~= nil
+			or p:GetAttribute("PracticeSoon") == true
 		then
 			return
 		end
@@ -287,7 +332,7 @@ function Rounds.start()
 	Net.listen("Spectate", spectate)
 	Net.listen("Arrived", function(player: Player)
 		player:SetAttribute("Arrived", true)
-		Analytics.onboard(player, "In the lobby")
+		Analytics.arrived(player)
 	end)
 	Net.listen("Landed", function(player: Player)
 		if player:GetAttribute("Landed") ~= true then

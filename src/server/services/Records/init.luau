@@ -42,8 +42,10 @@ local RunService = game:GetService("RunService")
 
 local Layout = require(ReplicatedStorage.Shared.config.LobbyLayout)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
+local Night = require(ReplicatedStorage.Shared.config.Night)
 
 local Data = require(script.Parent.Data) :: any
+local Parts = require(script.Parent.Night.parts)
 
 local log = Logger.new("Records")
 
@@ -241,14 +243,16 @@ local function label(parent: Instance, props: { [string]: any }): TextLabel
 	return t
 end
 
-local function buildBoard(spec: any, folder: Folder)
+-- a board on the wall: the frame, the lamp, the brass plate and the dark sheet (its height share
+-- under the plate)
+local function hang(spec: any, name: string): (Model, Part, number)
 	local w, h = Layout.BoardSize[1], Layout.BoardSize[2]
 	local a = spec.at
 	local at = Layout.Centre + Vector3.new(a[1], a[3], -a[2])
 	local n = Vector3.new(spec.normal[1], 0, -spec.normal[2])
 	local cf = CFrame.lookAt(at, at + n)
 	local model = Instance.new("Model")
-	model.Name = "Board_" .. spec.stat
+	model.Name = name
 	-- the frame, the brass plate, the board: each standing proud of the one behind (never flush)
 	part({
 		Name = "Frame",
@@ -327,6 +331,11 @@ local function buildBoard(spec: any, folder: Folder)
 		Text = string.upper(spec.title),
 	})
 	hg.Parent = head
+	return model, sheet, headH / (h - 0.3)
+end
+
+local function buildBoard(spec: any, folder: Folder)
+	local model, sheet, headShare = hang(spec, "Board_" .. spec.stat)
 	local sg = Instance.new("SurfaceGui")
 	-- ("Lines": each screen copies it into its PlayerGui to scroll it, controllers/Boards)
 	sg.Name = "Lines"
@@ -341,7 +350,6 @@ local function buildBoard(spec: any, folder: Folder)
 	local list = Instance.new("ScrollingFrame")
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	local headShare = headH / (h - 0.3)
 	list.Position = UDim2.fromScale(0.05, headShare + 0.02)
 	list.Size = UDim2.fromScale(0.9, 1 - headShare - 0.1)
 	list.CanvasSize = UDim2.fromScale(0, TOP / SHOWN)
@@ -428,6 +436,117 @@ local function buildBoard(spec: any, folder: Folder)
 	model.Parent = folder
 end
 
+-- HOW TO PLAY (the user, 2026-12-24: "in the lobby, there can be a board next to the side of the
+-- inventory that shows the base rules as murderer and as a guest"): the same board, two halves,
+-- four short lines each, the last how you win. Its numbers are the round's own (config/Night). E
+-- plays the tutorial again (controllers/Practice).
+local function buildRules(folder: Folder)
+	local model, sheet, headShare = hang(Layout.HowToPlay, "HowToPlay")
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "Rules"
+	sg.Face = Enum.NormalId.Front
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 60
+	sg.LightInfluence = 0.6
+	local W, H = 642, 522 -- (the sheet's pixels)
+	local top = headShare * H + 14
+	local half = (W - 3 * 18) / 2
+	for n, side in
+		{
+			{
+				title = "THE MURDERER",
+				colour = "#B3242F",
+				lines = {
+					string.format(
+						"Press LIGHTS OUT. Again after %d s of light.",
+						Night.LightsCooldown
+					),
+					string.format("%d seconds of dark: stab or throw!", Night.Stage.blackout),
+					"Lights on? Act innocent.",
+				},
+				win = "Leave just one guest.",
+			},
+			{
+				title = "A GUEST",
+				colour = "#23803F",
+				lines = {
+					"Do tasks to unlock the safes.",
+					"Lights out? Hide, or shoot the eyes!",
+					"Report bodies. Accuse in meetings.",
+				},
+				win = string.format(
+					"Catch them or last %d minutes.",
+					math.floor(Night.RoundSeconds / 60)
+				),
+			},
+		}
+	do
+		local x = 18 + (n - 1) * (half + 18)
+		local card = Instance.new("Frame")
+		card.Position = UDim2.fromOffset(x, top)
+		card.Size = UDim2.fromOffset(half, H - top - 20)
+		card.BackgroundColor3 = ROW
+		card.BorderSizePixel = 0
+		card.Parent = sg
+		local band = Instance.new("Frame")
+		band.Size = UDim2.new(1, 0, 0, 52)
+		band.BackgroundColor3 = Color3.fromHex(side.colour)
+		band.BorderSizePixel = 0
+		band.Parent = card
+		label(band, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.9, 0.68),
+			FontFace = NUMBER,
+			TextColor3 = Color3.new(1, 1, 1),
+			Text = side.title,
+		})
+		for k, words in side.lines do
+			local y = 62 + (k - 1) * 80
+			label(card, {
+				Position = UDim2.fromOffset(12, y),
+				Size = UDim2.fromOffset(30, 72),
+				TextScaled = false,
+				TextSize = 42,
+				FontFace = NUMBER,
+				TextColor3 = BRASS_HI,
+				Text = tostring(k),
+			})
+			label(card, {
+				Position = UDim2.fromOffset(52, y),
+				Size = UDim2.new(1, -62, 0, 72),
+				TextScaled = false,
+				TextSize = 31,
+				TextWrapped = true,
+				FontFace = NUMBER,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Text = words,
+			})
+		end
+		local win = Instance.new("Frame")
+		win.AnchorPoint = Vector2.new(0, 1)
+		win.Position = UDim2.fromScale(0, 1)
+		win.Size = UDim2.new(1, 0, 0, 82)
+		win.BackgroundColor3 = FIRST
+		win.BorderSizePixel = 0
+		win.Parent = card
+		label(win, {
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -20, 1, 0),
+			TextScaled = false,
+			TextSize = 30,
+			TextWrapped = true,
+			RichText = true,
+			FontFace = NUMBER,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = '<font color="#E9CB7E">TO WIN</font>  ' .. side.win,
+		})
+	end
+	sg.Parent = sheet
+	Parts.prompt(sheet, "Tutorial", "PLAY THE TUTORIAL", 11).Enabled = true
+	model.Parent = folder
+end
+
 ---------------------------------------------------------------------------- the data stores
 
 local function storeOf(stat: string): OrderedDataStore?
@@ -482,8 +601,19 @@ function Records.of(player: Player): { [string]: number }?
 	return recordsOf(player)
 end
 
--- `n` more of a record for a player (bots and nil are ignored)
-function Records.add(player: Player?, stat: string, n: number)
+-- a record as it now is, on the player (every screen gets it) and the lobby's board
+function Records.tell(player: Player?, stat: string)
+	local r = player and recordsOf(player)
+	if player == nil or r == nil or r[stat] == player:GetAttribute("Rec" .. stat) then
+		return
+	end
+	player:SetAttribute("Rec" .. stat, r[stat])
+	task.spawn(draw, stat) -- (a name lookup may wait)
+end
+
+-- `n` more of a record for a player (bots and nil are ignored). `quiet`: counted, but on nobody's
+-- screen till Records.tell (a kill in the middle of a round would say who the murderer is)
+function Records.add(player: Player?, stat: string, n: number, quiet: boolean?)
 	if player == nil or n == 0 then
 		return
 	end
@@ -492,9 +622,10 @@ function Records.add(player: Player?, stat: string, n: number)
 		return
 	end
 	r[stat] = (r[stat] or 0) + n
-	player:SetAttribute("Rec" .. stat, r[stat])
 	dirty[player] = true
-	task.spawn(draw, stat) -- (a name lookup may wait)
+	if not quiet then
+		Records.tell(player, stat)
+	end
 end
 
 function Records.init() end
@@ -518,6 +649,7 @@ function Records.start()
 	for _, spec in Layout.Boards do
 		buildBoard(spec, folder)
 	end
+	buildRules(folder)
 	folder.Parent = workspace
 	Data.onLoaded(function(player: Player)
 		-- (your own numbers on you, "RecKills"...: the missions read them, controllers/Rewards)

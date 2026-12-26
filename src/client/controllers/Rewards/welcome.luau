@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.net)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
+local Focus = require(script.Parent.Parent.Parent.ui.Focus)
 local G = require(script.Parent.Parent.Night.gallery)
 local Paper = require(script.Parent.Parent.Night.paper)
 local Locker = require(script.Parent.Parent.Wardrobe.locker)
@@ -145,6 +146,7 @@ return function(spec: Spec)
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, claim.button)
 	claim.set("CLAIM", "green")
+	Focus.add({ panel }, { first = claim.button })
 	local sent = false
 	claim.button.Activated:Connect(function()
 		if sent then

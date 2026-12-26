@@ -83,7 +83,12 @@ end
 -- a bot's body (BOTS NEVER PULL IT IN): in "Crowd", and kept there
 local CROWD = "Crowd"
 local function crowd(model: Instance)
-	if not model:IsA("Model") or Players:GetPlayerFromCharacter(model) then
+	-- (nor the tutorial's guests, controllers/Practice: their bones land on the floor)
+	if
+		not model:IsA("Model")
+		or Players:GetPlayerFromCharacter(model)
+		or model:GetAttribute("Practice") == true
+	then
 		return
 	end
 	local function put(d: Instance)

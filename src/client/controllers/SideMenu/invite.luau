@@ -299,7 +299,7 @@ local function build(): ScreenGui
 						then "You've got it."
 						else line .. friends .. " from your invite.",
 				}, closeView)
-				local act = G.button(strip, { Size = UDim2.fromScale(1, 1) })
+				local act = G.button(strip, { Size = UDim2.fromScale(1, 1), TextSize = 26 })
 				if got then
 					act.set("GOT IT", "dark")
 					act.button.AutoButtonColor = false

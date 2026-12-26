@@ -17,13 +17,17 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
+local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local Device = require(ReplicatedStorage.Shared.util.Device)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local Net = require(ReplicatedStorage.Shared.net)
+local Own = require(ReplicatedStorage.Shared.util.Own)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local Paper = require(script.Parent.Night.paper)
+local S = require(script.Parent.Night.state)
 local BoostWindow = require(script.boost)
 
 -- Skullduggery's UI palette (docs/skeleton/draft-v2.md decisions block)
@@ -61,7 +65,19 @@ end
 
 function RoundHud.init() end
 
+-- ROBLOX'S PLAYER LIST (Tab) IS OFF (the user, 2026-12-25): the guests are on the round's own screen.
+-- Roblox's own menu (Esc > People) still lists the players; no game can hide that
+local function noPlayerList()
+	for _ = 1, 20 do
+		if pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false) then
+			return
+		end
+		task.wait(0.5) -- (not ready yet)
+	end
+end
+
 function RoundHud.start()
+	task.spawn(noPlayerList)
 	local player = Players.LocalPlayer
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "RoundHud"
@@ -80,7 +96,6 @@ function RoundHud.start()
 		AnchorPoint = Vector2.new(0.5, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromOffset(0, 40),
-		Rotation = -1,
 		Visible = false,
 	}, true)
 	Paper.make("UIPadding", {
@@ -136,9 +151,11 @@ function RoundHud.start()
 		TextColor3 = Paper.WHITE,
 	})
 
-	-- THE MURDERER BOOST (services/Night/boost): a red BOOST on the card opens its window, where the
-	-- odds are before you buy (RoundHud/boost); while one is held, a gold chip says it's on, and the
-	-- chance on the card is the boosted one. Only where Roblox allows paid random items for you.
+	-- BOOST IT OR BUY IT (services/Night/boost): a red button on the card opens the window with both,
+	-- side by side (RoundHud/boost). It says GET 100%, next to the chance you have, once a sure turn
+	-- is on sale; BOOST IT till then, and only where Roblox allows paid random items for you. While
+	-- a boost is held a gold chip says it's on, and the chance on the card is the boosted one; with
+	-- a turn bought, the chip says when it is and there's nothing more to buy.
 	local boostBtn = Paper.make("TextButton", {
 		Name = "Boost",
 		LayoutOrder = 4,
@@ -161,7 +178,7 @@ function RoundHud.start()
 		FontFace = Paper.LABEL,
 		TextSize = 15,
 		TextColor3 = Paper.WHITE,
-		Text = "BOOST IT",
+		Text = if NightConfig.Turn.product ~= 0 then "GET 100%" else "BOOST IT",
 	})
 	boostBtn.Activated:Connect(function()
 		UiSound.play(UiSound.CLICK, 1)
@@ -181,7 +198,7 @@ function RoundHud.start()
 		PaddingLeft = UDim.new(0, 8),
 		PaddingRight = UDim.new(0, 8),
 	}, boostChip)
-	Paper.words(boostChip, {
+	local boostWords = Paper.words(boostChip, {
 		AutomaticSize = Enum.AutomaticSize.X,
 		Size = UDim2.fromScale(0, 1),
 		FontFace = Paper.LABEL,
@@ -260,7 +277,6 @@ function RoundHud.start()
 		AnchorPoint = Vector2.new(0.5, 0),
 		Size = UDim2.fromOffset(0, 40),
 		AutomaticSize = Enum.AutomaticSize.X,
-		Rotation = 1,
 		Visible = false,
 	}, true)
 	Paper.make("UIPadding", {
@@ -318,8 +334,17 @@ function RoundHud.start()
 		end
 	end)
 
+	-- (a phone's are smaller: Night/state's S.phone)
+	local small = {
+		Paper.make("UIScale", {}, odds),
+		Paper.make("UIScale", {}, watchBtn),
+		Paper.make("UIScale", {}, thanks),
+	}
 	local function place()
 		local bar = GuiService.TopbarInset
+		for _, u in small do
+			u.Scale = if S.phone() then 0.78 else 1
+		end
 		-- up in the top bar itself, level with Roblox's buttons and the FPS readout (the user,
 		-- 2026-11-25: not under the bar). (Your doubloons had this spot in the thirteenth pass, the
 		-- pill under them; back on the side menu since 2026-12-07: "move the coins back")
@@ -329,12 +354,19 @@ function RoundHud.start()
 	end
 	place()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
+	S.changed:Connect(function(what: string)
+		if what == "layout" then
+			place()
+		end
+	end)
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	RunService.Heartbeat:Connect(function(dt)
 		local state = workspace:GetAttribute("RoundState")
 		local left = (workspace:GetAttribute("RoundEndsAt") or 0) - workspace:GetServerTimeNow()
 		local mine = player:GetAttribute("InRound") == true
+		-- (the tour's own end screens still up: nothing of the lobby's over them)
+		local ending = player:GetAttribute("TourShown") == true
 		local sitting = player:GetAttribute("Afk") == true
 		local text = ""
 		if state == "Waiting" then
@@ -361,10 +393,14 @@ function RoundHud.start()
 		end
 		watchBtn.Visible = state == "Playing" and not mine
 		pill.Text = text
-		pill.Visible = text ~= ""
+		pill.Visible = text ~= "" and not ending
 		-- the murderer chance, in the lobby only, rolling to its number
-		local chance = player:GetAttribute("MurdererChance")
-		odds.Visible = not mine and not sitting and state ~= "Playing" and type(chance) == "number"
+		local chance = Own.get(player, "MurdererChance")
+		odds.Visible = not mine
+			and not ending
+			and not sitting
+			and state ~= "Playing"
+			and type(chance) == "number"
 		if type(chance) == "number" then
 			if oddsShown < 0 then
 				oddsShown = chance
@@ -376,9 +412,22 @@ function RoundHud.start()
 			end
 			oddsNumber.Text = string.format("%d%%", math.floor(oddsShown + 0.5))
 		end
-		local held = player:GetAttribute("MurdererBoost") ~= nil
-		boostChip.Visible = held
-		boostBtn.Visible = not held and player:GetAttribute("BoostOnSale") == true
+		local held = Own.get(player, "MurdererBoost") ~= nil
+		local turn = Own.get(player, "MurdererTurn") ~= nil
+		boostChip.Visible = held or turn
+		if turn then
+			local ahead = tonumber(Own.get(player, "MurdererQueue")) or 0
+			boostWords.Text = if ahead == 0
+				then "YOU'RE NEXT!"
+				else string.format("YOUR TURN AFTER %d MORE", ahead)
+		else
+			boostWords.Text = "x5 BOOST ON"
+		end
+		boostBtn.Visible = not turn
+			and (
+				NightConfig.Turn.product ~= 0
+				or (not held and player:GetAttribute("BoostOnSale") == true)
+			)
 		local crew = player:GetAttribute("CrewTours")
 		crewChip.Visible = type(crew) == "number" and crew > 0
 		if crewChip.Visible then

@@ -27,6 +27,7 @@ local Net = require(ReplicatedStorage.Shared.net)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local G = require(script.Parent.Night.gallery)
 local Paper = require(script.Parent.Night.paper)
+local S = require(script.Parent.Night.state)
 local Locker = require(script.Parent.Wardrobe.locker)
 local Icons = require(script.Parent.SideMenu.icons)
 local Windows = require(script.Parent.Parent.ui.Windows)
@@ -56,7 +57,7 @@ local NOTE = "Something new to wear every day. Miss a day or two and you keep yo
 local STAT_WORD = {
 	Tours = "TOURS",
 	Wins = "WINS",
-	Caught = "MURDERERS SHOT",
+	Caught = "MURDERERS CAUGHT",
 	Kills = "MURDERS",
 	Earned = "DOUBLOONS EARNED",
 	Survived = "MADE IT OUT",
@@ -178,15 +179,20 @@ function Rewards.start()
 		DisplayOrder = 36,
 		Enabled = false,
 	}, player:WaitForChild("PlayerGui"))
+	-- (a phone's window is drawn shorter, so it shrinks less: Gallery.tall. The week's rows are lower
+	-- there, and CLAIM sits on the foot, over the typed line)
+	local phone = S.phone()
+	local tall = { DAILY = G.tall(H.DAILY), RECORDS = G.tall(H.RECORDS) }
+	local tileH = if phone then 128 else TILE_H
 	-- THE WINDOW: the result slip's paper (the fifteenth pass: "we should do it for all the rest of
 	-- these as well"), its name in ransom letters across its top edge
 	local holder, panel = Paper.window(gui, {
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.53),
-		Size = UDim2.fromOffset(W, H.DAILY),
+		Size = UDim2.fromOffset(W, tall.DAILY),
 	}, W)
-	G.fit(holder, W + 40, math.max(H.DAILY, H.RECORDS) + 90)
+	G.fit(holder, W + 40, math.max(tall.DAILY, tall.RECORDS) + 90)
 	local titleRow = make("Frame", {
 		Name = "Title",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -329,7 +335,7 @@ function Rewards.start()
 		local ready = Rewards.dailyReady()
 		local gap = 10
 		local page = make("Frame", {
-			Size = UDim2.new(1, 0, 0, TILE_H * 2 + gap + 12),
+			Size = UDim2.new(1, 0, 0, tileH * 2 + gap + 12),
 			BackgroundTransparency = 1,
 		}, body)
 		local leftW = W - 48 - PRIZE_W - gap
@@ -343,12 +349,12 @@ function Rewards.start()
 			local b = Locker.card(
 				{ grid = page } :: any,
 				if k == 7
-					then { x = leftW + gap, y = 6, w = PRIZE_W, h = TILE_H * 2 + gap }
+					then { x = leftW + gap, y = 6, w = PRIZE_W, h = tileH * 2 + gap }
 					else {
 						x = col * (tw + gap),
-						y = 6 + row * (TILE_H + gap),
+						y = 6 + row * (tileH + gap),
 						w = tw,
-						h = TILE_H,
+						h = tileH,
 					},
 				{
 					kind = if found and item then item.kind else nil,
@@ -397,7 +403,7 @@ function Rewards.start()
 						elseif k == 7 then "The week's prize, on day 7."
 						else "Day " .. k .. "'s reward. Come back each day.",
 				}, closeView)
-				local act = G.button(strip, { Size = UDim2.fromScale(1, 1) })
+				local act = G.button(strip, { Size = UDim2.fromScale(1, 1), TextSize = 26 })
 				if today then
 					act.set("CLAIM DAY " .. k, "green")
 					act.button.Activated:Connect(function()
@@ -419,7 +425,7 @@ function Rewards.start()
 		end
 		local claim = G.button(body, {
 			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 0, TILE_H * 2 + gap + 24),
+			Position = UDim2.new(0.5, 0, 0, tileH * 2 + gap + (if phone then 16 else 24)),
 			Size = UDim2.fromOffset(340, 54),
 			TextSize = 22,
 		})
@@ -429,6 +435,7 @@ function Rewards.start()
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}, claim.button);
 		(claim.button:FindFirstChild("Words") :: TextLabel).TextSize = 22
+		claim.button:SetAttribute("First", true) -- (a controller starts on it: ui/Focus)
 		if ready then
 			claim.set("CLAIM DAY " .. (done + 1), "green")
 			claim.button.Activated:Connect(function()
@@ -512,10 +519,10 @@ function Rewards.start()
 			}, card)
 			make("TextLabel", {
 				Position = UDim2.fromOffset(16, 48),
-				Size = UDim2.fromOffset(140, 18),
+				Size = UDim2.fromOffset(148, 20),
 				BackgroundTransparency = 1,
 				FontFace = Paper.LABEL,
-				TextSize = 14,
+				TextSize = 18,
 				TextColor3 = Paper.FADED,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = STAT_WORD[m.stat] or string.upper(m.stat),
@@ -556,7 +563,7 @@ function Rewards.start()
 				Size = UDim2.fromOffset(90, 20),
 				BackgroundTransparency = 1,
 				FontFace = Paper.LABEL,
-				TextSize = 15,
+				TextSize = 18,
 				TextColor3 = Paper.FADED,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = if step
@@ -587,7 +594,8 @@ function Rewards.start()
 				Color = Paper.INK,
 				Thickness = 2.5,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			}, b.button)
+			}, b.button);
+			(b.button:FindFirstChild("Words") :: TextLabel).TextSize = 21
 			if step == nil then
 				b.set("ALL DONE", "dark")
 			elseif reached then
@@ -607,7 +615,8 @@ function Rewards.start()
 		mark()
 		clear()
 		local isDaily = tab == TABS[1]
-		holder.Size = UDim2.fromOffset(W, if isDaily then H.DAILY else H.RECORDS)
+		holder.Size = UDim2.fromOffset(W, if isDaily then tall.DAILY else tall.RECORDS)
+		note.Visible = not (phone and isDaily)
 		title.set(if isDaily then "DAILY REWARDS" else "RECORDS", "bright")
 		task.defer(fitTitle)
 		if isDaily then
@@ -694,6 +703,9 @@ function Rewards.start()
 			opened
 			or not toured
 			or not Rewards.dailyReady()
+			-- (the free gun's ask has this trip back to the lobby; this one waits for the next:
+			-- controllers/FreeGun)
+			or player:GetAttribute("RewardAsk") == true
 			or player:GetAttribute("InRound") == true
 			or player:GetAttribute("Arriving") == true
 		then

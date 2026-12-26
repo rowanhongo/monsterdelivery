@@ -51,6 +51,9 @@ export type ProfileData = {
 	Events: { [string]: { Canes: number, Day: number } },
 	KillerPity: number, -- rounds since you were last the killer: your weight in the draw is 1 + this
 	KillerBoosts: number, -- murderer boosts held: x5 your draw until you're the murderer (services/Night/boost)
+	MurdererTurns: number, -- sure turns as the murderer, bought and not yet had (services/Night/boost)
+	MurdererStart: { Rounds: number, Had: number }, -- a new player's first turns (services/Night/odds)
+	Suspicion: { Count: number, Last: number, Why: { [string]: number } }, -- (services/AntiCheat)
 	WasKiller: boolean, -- the killer last round: never twice in a row
 	Rebirths: number,
 

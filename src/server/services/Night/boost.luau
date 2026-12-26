@@ -22,6 +22,15 @@
 --     before it's granted). A receipt can't be refused, so one that arrives anyway is kept.
 --   * Kept in the profile (KillerBoosts), so it follows you to any server, and through tours you
 --     sit out.
+-- A SURE TURN AS THE MURDERER (config/Night.Turn; the user, 2026-12-24: "buying out to be our outright
+-- murder... So you can either boost or buy"), 5 times the boost's price:
+--   * WHO GOES FIRST, the problem that sank the first one, is settled by a queue: in the order they
+--     bought it (or came in with one) in this server, one a tour (Night/odds keeps it). How many
+--     are ahead of you is on the window BEFORE you buy ("MurdererQueue").
+--   * NOT A RANDOM ITEM: what you get is certain, so it may be sold where the boost may not. Everyone's
+--     shown chance stays the truth: 100% for whoever's next, 0% for the rest.
+--   * One at a time, and spent only once they've been dealt the card. A boost held too is kept.
+--   * In the profile as MurdererTurns; on the player as "MurdererTurn".
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -30,6 +39,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Net = require(ReplicatedStorage.Shared.net)
+local Own = require(ReplicatedStorage.Shared.util.Own)
 
 local Data = require(script.Parent.Parent.Data) :: any
 local Policy = require(script.Parent.Parent.Policy) :: any
@@ -45,7 +55,20 @@ local asked: { [Player]: number } = {} -- (one ask every 2 s at most)
 function Boost.show(player: Player)
 	local d = Data.get(player)
 	local n = if d then d.KillerBoosts or 0 else 0
-	player:SetAttribute("MurdererBoost", if n > 0 then n else nil)
+	Own.set(player, "MurdererBoost", if n > 0 then n else nil)
+end
+
+-- the sure turns they hold, on the player ("MurdererTurn": Night/odds queues them by it)
+function Boost.showTurn(player: Player)
+	local d = Data.get(player)
+	local n = if d then d.MurdererTurns or 0 else 0
+	Own.set(player, "MurdererTurn", if n > 0 then n else nil)
+end
+function Boost.giveTurn(d: any)
+	d.MurdererTurns = (d.MurdererTurns or 0) + 1
+end
+function Boost.takeBackTurn(d: any)
+	d.MurdererTurns = math.max(0, (d.MurdererTurns or 0) - 1)
 end
 
 -- on sale to them: Roblox has said paid random items are allowed for them
@@ -61,10 +84,20 @@ function Boost.takeBack(d: any)
 	d.KillerBoosts = math.max(0, (d.KillerBoosts or 0) - 1)
 end
 
--- they were drawn the murderer while holding one (Night): it's used
+-- they're the murderer this tour (Night): the sure turn they bought is used, or else their boost
 function Boost.spent(player: Player)
 	local d = Data.get(player)
-	if d == nil or (d.KillerBoosts or 0) <= 0 then
+	if d == nil then
+		return
+	end
+	if (d.MurdererTurns or 0) > 0 then
+		Boost.takeBackTurn(d)
+		Data.push(player)
+		Boost.showTurn(player)
+		log:info("turn spent", { player = player.Name })
+		return
+	end
+	if (d.KillerBoosts or 0) <= 0 then
 		return
 	end
 	d.KillerBoosts -= 1
@@ -96,8 +129,28 @@ function Boost.start()
 		)
 		MarketplaceService:PromptProductPurchase(player, Config.Boost.product)
 	end)
+	Net.listen("ShopTurn", function(player: Player)
+		local now = os.clock()
+		if (asked[player] or 0) > now then
+			return
+		end
+		asked[player] = now + 2
+		local d = Data.get(player)
+		if Config.Turn.product == 0 or d == nil or (d.MurdererTurns or 0) > 0 then
+			return
+		end
+		Analytics.step(
+			player,
+			"RobuxOffer",
+			"Prompt opened",
+			{ "MurderTurn", "-", "boost" },
+			"MurderTurn"
+		)
+		MarketplaceService:PromptProductPurchase(player, Config.Turn.product)
+	end)
 	Data.onLoaded(function(player: Player)
 		Boost.show(player)
+		Boost.showTurn(player)
 		-- (on sale once the policy is known: it's looked up as they join, services/Policy)
 		task.spawn(function()
 			local t = os.clock() + 30

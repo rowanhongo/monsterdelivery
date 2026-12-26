@@ -4,14 +4,15 @@
 -- THE MURDER TOUR (the user, 2026-12-05; the whole agreed design: docs/skeleton/murder-tour.md).
 -- A skeleton party is shut in the museum at night, and one of them is the murderer. THE ROUND (rebuilt
 -- 2026-12-24 with the user after the playtests: "no way they could avoid the murder and nothing to
--- do during the game"): everyone walks the whole map. The lights are on, then out, over and over.
---   * LIGHTS ON (Stage.roam): find the few broken things and mend them (tasksFor); all mended, the
---     safes unlock (safesFor). Find a body: E reports it. Or press EMERGENCY MEETING.
---   * LIGHTS OUT (Stage.blackout): the murderer may kill one person. A safe is the only safe place.
+-- do during the game"): everyone walks the whole map for RoundSeconds.
+--   * LIGHTS ON: find the few broken things and mend them (tasksFor); all mended, the safes unlock
+--     (safesFor) and stay so till the lights go. Find a body: E reports it. Or press EMERGENCY MEETING.
+--   * LIGHTS OUT (Stage.blackout): THE MURDERER SAYS WHEN (the user, 2026-12-24, evening), as often as
+--     LightsCooldown lets them, and may kill as many as they can. A safe is the only safe place.
 --   * A MEETING: a ring, `talk` seconds to argue (the caller may ACCUSE someone), then everyone
 --     points a revolver and the most pointed-at is shot.
--- The guests win by shooting the murderer, or if the murderer misses QuietBlackouts blackouts in a
--- row. The murderer wins when one guest is left. services/Night runs it; controllers/Night draws it.
+-- The guests win by shooting the murderer, or by lasting till the time runs out. The murderer wins
+-- when one guest is left. services/Night runs it; controllers/Night draws it.
 
 local Night = {}
 
@@ -39,18 +40,29 @@ Night.Opening = {
 	flipAt = 1.55,
 }
 
+-- HOW LONG A ROUND LASTS, the meetings not counted (the user, 2026-12-24: "the round is a set time",
+-- as long as a Murder Mystery 2 one; no official number is published, and the guides say anything
+-- from one minute to three). Time up with a guest still standing: the guests win.
+-- (3 minutes till 2026-12-26, the user: "Killers are also not having enough time to kill all the
+-- guests. Make the round longer to 5 min")
+Night.RoundSeconds = 300
+-- THE MURDERER'S LIGHTS (the user, the same evening: "The moderator can choose to switch off the
+-- lights. They have a cooldown period of 20 seconds from when they switch it off"): counted from
+-- the lights COMING BACK ON since 2026-12-26 ("every 10 seconds is too spammy, it needs to be 20":
+-- counted from going out, 10 of the 20 were the dark itself). The same wait at the start of the
+-- round and after a meeting.
+Night.LightsCooldown = 20
+-- the Curator says the time's up this long before the result shows
+Night.TimeUpPause = 2.5
+
 -- seconds of each stage
 Night.Stage = {
-	-- LIGHTS ON: time to cross the museum (about 12 s at a run), mend something and get to a safe
-	-- (35 for a day; the user, 2026-12-24: "the time for the task is too small. I think it should be
-	-- 45 seconds")
-	roam = 45,
 	flicker = 2.5, -- the lights stutter: the warning. The safes open now, if the tasks are done
-	-- LIGHTS OUT ("off for 10")
+	-- LIGHTS OUT, every kill in it counts (10, then 12 for a day; the user, 2026-12-24: "it's back to
+	-- 10 seconds when the lights are off, to be fair")
 	blackout = 10,
-	-- the moment someone is killed the blackout's clock drops to this: the murderer's time to slip
-	-- away (the user, 2026-12-06: "give the killer 3 seconds instead of 2.5")
-	afterKill = 3,
+	-- the last kill of the round is seen this long before the lights come on and the murderer's won
+	lastKill = 1.4,
 	called = 2.8, -- an emergency meeting: who called it, before the ring
 	body = 3.5, -- a body reported: everyone frozen, every camera on the bones: "<NAME> IS DEAD"
 	ring = 0.6, -- a blink, and everyone stands in the ring
@@ -160,11 +172,6 @@ Night.Crew = {
 -- "there should be a few seconds where it shows you like targeted by so and so... so that people can
 -- now know and prepare their game plan against them")
 Night.Squad = { aim = 3.5, spread = 0.05 }
--- blackouts in a row without a kill: the guests win (the user, 2026-12-24: "three of those intervals,
--- they've lost")
-Night.QuietBlackouts = 3
--- ...and the Curator says so this long before the result card shows
-Night.QuietWinPause = 2.5
 -- seconds from the result to the round's end (then services/Rounds' own Ending): the banner, the
 -- credits rolling up and the result card all fit in it (controllers/Night/finale)
 Night.EndHold = 7
@@ -172,11 +179,46 @@ Night.EndHold = 7
 -- WHO IS THE MURDERER (services/Night/odds): tickets = (tours since you last were + 1) ^ power;
 -- whoever has waited cap x the tour's size is drawn for sure. Your chance shows in the lobby.
 Night.Odds = { power = 2, cap = 1.5 }
+-- A NEW PLAYER'S FIRST TURNS (the user, 2026-12-26: "if a new player joins, they always get
+-- murderer... to keep them hooked"): the murderer in their first round, then again by this one if
+-- the draw hasn't picked them since; after that it's the draw like anyone's (services/Night/odds)
+Night.NewPlayerAgain = 7
 
 -- THE KNIFE: everyone carries one, only the murderer's kills, and only in the dark, up close
-Night.KillRange = 6
-Night.KillLeeway = 4 -- extra the server allows for the lag between a screen and its view
+-- (6 + 4 till 2026-12-26, the user: "a very small hitbox, which makes it very hard... if they're close
+-- to someone, they can't miss")
+Night.KillRange = 8.5
+Night.KillLeeway = 4.5 -- extra the server allows for the lag between a screen and its view
+Night.StabLive = 0.35 -- s a player's swing stays live: whoever comes into reach in it is caught too
+Night.BotKillRange = 6 -- a bot's own (it never misses)
 Night.StabCooldown = 0.6 -- seconds between swings (anyone's)
+-- THE THROW (the user, 2026-12-26: "allow the killer to throw knives... a throw every second"): straight
+-- ahead, into the first guest within `radius` of its way; walls stop it
+Night.Throw = { cooldown = 1, speed = 105, range = 110, radius = 2.4 }
+-- THE GUESTS' REVOLVERS, in hand only in the dark (services/Night/darkfight): `bullets` each for the
+-- whole round. A hit stuns the murderer `stun` seconds, and they can't be stunned again for `immune`
+-- after it. `flash`: a shot lights the room for whoever is this near it.
+Night.Guns = {
+	bullets = 3,
+	cooldown = 0.7,
+	range = 140,
+	radius = 2.1,
+	stun = 3,
+	immune = 3,
+	flash = 60,
+	-- a bot's: whether it fires at all in a blackout, how far it sees the eyes, how wide it shoots
+	bots = { will = 0.4, sees = 38, miss = 6 },
+}
+-- THE MURDERER'S EYES in the dark (controllers/Night/eyes): seen this far, from in front (the cosine of
+-- how far round), shut this long before the lights come on
+Night.Eyes = { range = 75, cone = math.cos(math.rad(75)), shut = 1.2 }
+-- THE LAMPS (shared/util/Lamp): your own's light, and how long before the dark they're blown out
+Night.Lamp = {
+	colour = Color3.fromRGB(255, 176, 96),
+	bright = 1.4,
+	range = 42,
+	blowOut = 0.45,
+}
 
 -- THE VOTE IN A RING (2026-12-06, third pass: shooting where people stood was "confusing when
 -- they clump up"). Everyone on a ring on the open floor nearest the room's middle, facing in, about
@@ -214,7 +256,9 @@ Night.Ghost = {
 -- one coin"; services/Night/coins, controllers/Night/coins): this many each every time the lights come
 -- on, spread over the whole map, floating this high, picked up this near (the server allows
 -- `reach`, a little more than the screen's own `touch`)
-Night.Coins = { each = 18, height = 4, touch = 3.4, reach = 7.5 }
+-- (40 since 2026-12-24, 18 before, when a tour was one room at a time: "add more coins spread out
+-- since the map is open for both")
+Night.Coins = { each = 40, height = 4, touch = 3.4, reach = 7.5 }
 
 -- DOUBLOONS at the end of a tour (the user, 2026-12-05). Cut on 2026-12-09 (the user: "Just 50 for
 -- participating, even as like a ghost, bro. It's like crazy. Person should probably be earning
@@ -266,12 +310,28 @@ Night.BotsInStudio = 9
 -- sometimes 6")
 Night.Bots = { fill = 8, lobby = { 3, 6 } }
 
--- HOW OFTEN THE BOTS SEE THROUGH THE MURDERER, by the tour's vote: the 1st, 2nd, 3rd and on. Rolled
--- once a vote for all of them; when they don't, they all suspect someone else who stood by the
--- body (the user, 2026-12-17: "The bot also usually gets the murderer like in the first round so
--- fast... It should at least be on the second or the third... I'm not saying it shouldn't happen.
--- I'm just saying like not as often as it does"). Players' own votes are their own.
-Night.BotRead = { 0.05, 0.35, 0.6 }
+-- HOW THE BOTS VOTE (services/Night/suspicion): on what they've seen, never on who it is. The user,
+-- 2026-12-17: "gets the murderer like in the first round so fast... it should at least be on the
+-- second or the third"; so till 2026-12-25 most bots left the murderer out on purpose, and nobody
+-- ever won: "the bots are very bad voters... a bit better than they are now, but not as instant as
+-- they were before. And blaming me so much if there's no evidence... the rest don't vote with you".
+-- `notice`: how often each bot takes in each thing; `look`: how often the guests get a good look round
+-- as the lights come on (else only `glance` of them take in who's by the bones); `near`: studs from the bones as the lights come
+-- on, and how suspicious that is; `glimpse`: a bot this close to a kill sees who, this often;
+-- `safe`: in a safe at a kill; `wrong`: had an innocent shot; `trust`: the caller's accusation, a
+-- player's and a bot's (under `enough`: another bot's word only tips one that has seen something),
+-- and how often a bot goes along; `enough`: under this it holds its fire.
+Night.BotVotes = {
+	notice = 0.5,
+	look = 0.3,
+	glance = 0.12,
+	near = { { 14, 3 }, { 30, 2 }, { 50, 1 } },
+	glimpse = { studs = 18, chance = 0.12, weight = 5 },
+	safe = -4,
+	wrong = 1.5,
+	trust = { player = 3, bot = 0.8, follow = 0.65 },
+	enough = 1,
+}
 
 -- the Studio test panel (controllers/Night/admin; never in the live game): off from 2026-12-11,
 -- back on 2026-12-23 for filming (pick your role and colour); false takes it away
@@ -281,6 +341,12 @@ Night.TestPanel = true
 -- murderer draw until you're the murderer. `product` 0 until it's made in the Creator Hub (the
 -- button says SOON and nothing is prompted).
 Night.Boost = { product = 3747770611, robux = 99, times = 5 }
+
+-- BEING THE MURDERER, BOUGHT OUTRIGHT (the user, 2026-12-24: "we also want to add buying out to be
+-- our outright murder... 5 times the price of boosting the odds", then 399, so one phone pack of
+-- 400 Robux buys it; services/Night/boost): you're the
+-- murderer in the next tour, for sure; several buyers take turns, first come first served.
+Night.Turn = { product = 3751654878, robux = 399 }
 
 -- 2X DOUBLOONS (the user, 2026-12-21: "premium players get X2 doubloons... and then we also make
 -- a game pass for it"; then "Premium players can get 1.5x... That's too much. So when they stack,

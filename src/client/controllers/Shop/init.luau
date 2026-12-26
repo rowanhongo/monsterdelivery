@@ -41,6 +41,7 @@ local Paper = require(script.Parent.Night.paper)
 local Pad = require(script.Parent.Wardrobe.pad)
 local Locker = require(script.Parent.Wardrobe.locker)
 local Icons = require(script.Parent.SideMenu.icons)
+local FreeGun = require(script.Parent.FreeGun)
 local Windows = require(script.Parent.Parent.ui.Windows)
 local Price = require(script.Parent.Parent.ui.Price)
 local Club = require(script.Parent.Parent.ui.Club)
@@ -359,12 +360,24 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 			name = item.name,
 			line = if have
 				then "Yours. Wear it or take it off in your Inventory."
+				elseif item.fan then "Never sold: free for liking and favoriting the game."
 				elseif item.reward then "Never sold: won from the daily rewards."
 				else "Not in your shop right now. "
 					.. Locker.commas(item.price)
 					.. " doubloons when it turns up: the stock turns every hour.",
 		}, shut)
-		local b = G.button(act, { Size = UDim2.fromScale(1, 1) })
+		local free = item.fan and not have
+		local b =
+			G.button(act, { Size = UDim2.fromScale(1, 1), TextSize = if free then 34 else nil })
+		if free then
+			b.set("GET IT FREE", "green")
+			b.button.Activated:Connect(function()
+				UiSound.play(UiSound.CLICK, 1)
+				Windows.shutAll()
+				FreeGun.open("shop")
+			end)
+			return
+		end
 		b.set(
 			if have then "OWNED" elseif item.reward then "DAILY REWARD" else "NOT IN STOCK",
 			"dark"
@@ -415,7 +428,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		-- user, 2026-12-17: "People always think the rarer ones should be at the end")
 		local list = {}
 		for _, item in (Cosmetics :: any)[kind] :: { any } do
-			if sellable(item) or item.reward or Cosmetics.free(item) then
+			if sellable(item) or item.reward or item.fan or Cosmetics.free(item) then
 				table.insert(list, item)
 			end
 		end
@@ -443,19 +456,21 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 				item = item,
 				name = item.name,
 				colour = colour,
-				price = if have or item.reward then nil else item.price,
-				tag = if buyable then "IN STOCK" else nil,
-				ring = if buyable then Paper.GREEN else nil,
+				price = if have or item.reward or item.fan then nil else item.price,
+				tag = if buyable then "IN STOCK" elseif item.fan and not have then "FREE" else nil,
+				tagInk = if item.fan and not have then Paper.GREEN else nil,
+				ring = if buyable or (item.fan and not have) then Paper.GREEN else nil,
 				stamp = if have
 					then "OWNED"
 					elseif item.reward then "REWARD"
+					elseif item.fan then nil
 					elseif not buyable then "NO STOCK"
 					else nil,
 				stampInk = if have
 					then Paper.GREEN
 					elseif item.reward then Color3.fromHex("#C99A22")
 					else nil,
-				faded = not buyable,
+				faded = not buyable and not (item.fan and not have),
 			})
 			card.Activated:Connect(function()
 				openKey = "all:" .. key

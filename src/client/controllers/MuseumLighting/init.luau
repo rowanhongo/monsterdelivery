@@ -93,7 +93,7 @@ local function targets(zone: string): { [Instance]: { [string]: any } }
 	for name, props in Layout.LightingEffects :: any do
 		effects[name] = table.clone(props)
 	end
-	if zone == "museum" or zone == "yacht" then
+	if zone == "museum" or zone == "yacht" or zone == "practice" then
 		for k, v in Layout.TourLighting :: any do
 			look[k] = v
 		end
@@ -102,6 +102,13 @@ local function targets(zone: string): { [Instance]: { [string]: any } }
 			for k, v in props do
 				effects[name][k] = v
 			end
+		end
+	end
+	-- the tutorial's room (controllers/Practice): brighter, so lights on and lights out are plainly
+	-- different to somebody who's never seen either
+	if zone == "practice" then
+		for k, v in Layout.PracticeLighting :: any do
+			look[k] = v
 		end
 	end
 	-- the yacht: the tour's look, with moonlight on open water over it (YachtLayout.Lighting)
@@ -190,7 +197,9 @@ function MuseumLighting.start()
 				end
 				-- this screen only: the museum's music follows it (not in the lobby)
 				-- (the yacht is a tour map too: the same music, and the loading screen's wait)
-				local museum = inMuseum(cam.CFrame.Position) or zone == "yacht"
+				local museum = inMuseum(cam.CFrame.Position)
+					or zone == "yacht"
+					or zone == "practice"
 				if Players.LocalPlayer:GetAttribute("InMuseum") ~= museum then
 					Players.LocalPlayer:SetAttribute("InMuseum", museum)
 				end

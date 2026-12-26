@@ -16,7 +16,7 @@ local log = Logger.new("Doubloons")
 
 local Doubloons = {}
 
-local spots: { Vector3 } = {} -- on the rooms' floors
+local spots: { [string]: { Vector3 } } = {} -- on the rooms' floors, by map
 
 -- a grid over each room's floor, kept off the walls, each spot looked at from above so it is floor
 -- (not a table, a case or a plinth) with headroom
@@ -27,7 +27,7 @@ local function findSpots(map: Maps.Map, model: Instance)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { model }
 	local gap, step = Config.WallGap, Config.GridStep
-	local before = #spots
+	local found: { Vector3 } = {}
 	for _, room in Layout.Rooms do
 		local b = room.box
 		local x0, x1 = o.X + b[1] * S + gap, o.X + (b[1] + b[3]) * S - gap
@@ -50,7 +50,7 @@ local function findSpots(map: Maps.Map, model: Instance)
 						params
 					)
 					if up == nil then
-						table.insert(spots, hit.Position)
+						table.insert(found, hit.Position)
 					end
 				end
 				z += step
@@ -58,12 +58,14 @@ local function findSpots(map: Maps.Map, model: Instance)
 			x += step
 		end
 	end
-	log:info("spots found", { map = map.name, floor = #spots - before })
+	spots[map.name] = found
+	log:info("spots found", { map = map.name, floor = #found })
 end
 
--- the open floor spots over every room (on the floor, clear of furniture)
+-- the open floor spots over every room of tonight's map (on the floor, clear of furniture). Only
+-- tonight's: with every map's in one list, half of each guest's coins lay on the other map
 function Doubloons.floorSpots(): { Vector3 }
-	return table.clone(spots)
+	return table.clone(spots[Maps.current().name] or {})
 end
 
 function Doubloons.init()

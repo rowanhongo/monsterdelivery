@@ -35,7 +35,7 @@ Rounds.IntermissionSeconds = 12
 Rounds.VoteAfter = 5
 -- the round's length is the night's (config/Night.Seconds: a fixed 8 minutes, the user
 -- 2026-11-26); services/Night ends it, this is only the clock shown before the night publishes
-Rounds.RoundSeconds = 360
+Rounds.RoundSeconds = 480
 -- a moment on the map after the round ends, before everyone is brought back
 Rounds.EndSeconds = 6
 

@@ -293,6 +293,24 @@ LobbyLayout.DressingPad = {
 -- A HALF PAD since 2026-12-07 ("make them semicircles, like half of it is popping from the shop...
 -- increase their size a bit"): its straight edge along the counter's front (x 41.6), between the
 -- stall's posts (y -2.5 and 14.5), opening west into the courtyard.
+-- (this one first: THE FREE GUN'S STAND, controllers/FreeGun. The user, 2026-12-25, of a tab in the
+-- rewards window: "putting it there is not good because it won't be easy to see". Right in front of
+-- where you arrive, a little to the right: off the straight way to the tree and to the shop, outside
+-- the conga ring)
+LobbyLayout.FreeGunPad = {
+	at = { 9, -13.5 }, -- its middle (a whole round pad)
+	radius = 3.4,
+	look = { colour = "#38B6F0" }, -- the GLACIER's ice
+	gun = 4.6, -- the gun's middle, studs up
+	sign = {
+		text = "FREE GUN",
+		near = { 9, -13.5, 8.2 },
+		far = { 9, -13.5, 8.8 },
+		facing = { 0, -1 },
+		size = { 8.4, 2 },
+		grow = 1.25,
+	},
+}
 LobbyLayout.ShopPad = {
 	at = { 41.5, 6 },
 	open = { -1, 0 },
@@ -320,11 +338,15 @@ LobbyLayout.ShopPad = {
 -- board's middle on the wall's face (Blender), `normal` the way it faces, `stat` what it ranks.
 LobbyLayout.Boards = {
 	{ stat = "Kills", title = "MOST KILLS", at = { -49.85, -8.5, 7.6 }, normal = { 1, 0 } },
-	{ stat = "Wins", title = "MOST WINS", at = { -49.85, 8.5, 7.6 }, normal = { 1, 0 } },
+	-- (on the south wall's west bay since 2026-12-24: HowToPlay has its old place;
+	-- out from the wall between its piers, so the ivy there hangs behind it)
+	{ stat = "Wins", title = "MOST WINS", at = { -33, -38.6, 7.6 }, normal = { 0, 1 } },
 	{ stat = "Earned", title = "MOST DOUBLOONS", at = { 49.85, -21, 7.6 }, normal = { -1, 0 } },
 	{ stat = "Caught", title = "MURDERERS CAUGHT", at = { 33, -39.85, 7.6 }, normal = { 0, 1 } },
 }
 LobbyLayout.BoardSize = { 11, 9 } -- studs wide and tall
+-- HOW TO PLAY, the same board beside the inventory (services/Records)
+LobbyLayout.HowToPlay = { title = "HOW TO PLAY", at = { -49.85, 8.5, 7.6 }, normal = { 1, 0 } }
 
 -- WIND WISPS blowing through the courtyard (the user, 2026-12-07: "some wind wisp effect in the
 -- lobby would be really cool"; controllers/LobbyWisps): thin pale ribbons riding a breeze from the

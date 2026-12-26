@@ -117,6 +117,7 @@ end
 local function roblox(shown: boolean)
 	pcall(function()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.All, shown)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- (always off: RoundHud)
 	end)
 	pcall(function()
 		StarterGui:SetCore("TopbarEnabled", shown)

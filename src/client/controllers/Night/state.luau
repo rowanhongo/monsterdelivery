@@ -6,6 +6,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Device = require(ReplicatedStorage.Shared.util.Device)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 
 local S = {}
@@ -19,6 +20,7 @@ S.spectator = false -- joined mid-tour: a ghost from the start, watching (servic
 S.HUSH = 4.2 -- seconds of it
 S.hushTill = 0
 S.busy = false -- doing a task (Night/tasks): no prompts meanwhile
+S.closeUps = false -- a ghost watching the vote's close-ups (Night/hands): its own buttons go
 S.below = 0 -- px from the top: where the space under the tour bar and the Curator's line starts
 S.badge = nil :: GuiObject? -- your role's badge, top left (Night/hud): the role card flies into it
 -- a picture of one of the museum's rooms, taken as the intro flies through it (Night/intro): the
@@ -77,11 +79,27 @@ end
 -- THE TOUR'S UI SIZE on this screen (2026-12-06, the third pass's UI checklist in
 -- docs/skeleton/murder-tour.md): drawn for a screen 864 px tall; bigger on a big screen (1080 px:
 -- 1.25, so 18 px words are about 22, near Xbox's 18 px minimum body height on a PC), and never under
--- 0.85 on a phone (a 13 px label stays 11 pt, Apple's smallest text).
+-- 0.85 on a small window.
+-- A PHONE is 0.7 (0.85 till 2026-12-24; the user, with a phone's screenshot: "the size of the UI on
+-- mobile, it's very big... it's blocking, and the minimap doesn't fit as well"), and lays out its own
+-- way: the tour bar beside Roblox's buttons, the map in the very corner (Night/hud, Night/map).
+-- By its height alone: what was last pressed flips on a tablet or in Studio, and the layout with it.
+-- Their smallest words are drawn bigger there, so they still come out at 11 to 12 px.
+function S.phone(): boolean
+	local cam = workspace.CurrentCamera
+	return cam ~= nil and cam.ViewportSize.Y < 500 and cam.ViewportSize.Y > 1 -- (1: not measured yet)
+end
 function S.scale(): number
 	local cam = workspace.CurrentCamera
 	local tall = if cam then cam.ViewportSize.Y else 864
+	if S.phone() then
+		return math.clamp(tall / 520, 0.7, 0.85)
+	end
 	return math.clamp(tall / 864, 0.85, 1.3)
+end
+-- the corner map's width, px at S.scale() 1 (the tour bar keeps clear of it on a phone)
+function S.mapWide(): number
+	return if S.phone() then 210 elseif Device.prefersTouch() then 194 else 236
 end
 
 -- `o` (and all it holds) drawn at S.scale(), kept up to date as the screen changes size

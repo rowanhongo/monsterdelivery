@@ -28,6 +28,7 @@ local Net = require(ReplicatedStorage.Shared.net)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local Paper = require(script.Parent.Parent.Night.paper)
 local G = require(script.Parent.Parent.Night.gallery)
+local Focus = require(script.Parent.Parent.Parent.ui.Focus)
 local Windows = require(script.Parent.Parent.Parent.ui.Windows)
 
 local Guide = {}
@@ -98,7 +99,7 @@ end
 
 local function predictShown(): boolean
 	local ghost = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("Ghost")
-	local b = ghost and ghost:FindFirstChild("PredictButton")
+	local b = ghost and ghost:FindFirstChild("PredictButton", true)
 	local panel = ghost and ghost:FindFirstChild("Predict", true)
 	return b ~= nil and (b :: GuiObject).Visible and not (panel and (panel :: GuiObject).Visible)
 end
@@ -156,6 +157,7 @@ local function show(name: string): string
 		Name = "ArrivalGuide",
 		IgnoreGuiInset = from.IgnoreGuiInset,
 		ScreenInsets = from.ScreenInsets,
+		ClipToDeviceSafeArea = false, -- (the dim reaches a phone's own edges)
 		ResetOnSpawn = false,
 		DisplayOrder = 40, -- over the lobby's menus (the lit thing shows through the hole)
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
@@ -263,6 +265,14 @@ local function show(name: string): string
 		result = result or "pressed"
 	end
 	Windows.opened("Guide", shut)
+	-- (a controller: on GOT IT, or on the lit button itself)
+	local lit: Instance = okay or target
+	Focus.add({ lit }, {
+		back = shut,
+		when = function()
+			return gui.Parent ~= nil and result == nil
+		end,
+	})
 	if okay then
 		okay.Activated:Connect(function()
 			UiSound.play(UiSound.CLICK, 1)

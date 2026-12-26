@@ -125,7 +125,14 @@ local function update(cam: Camera)
 	if k <= 0 then
 		return
 	end
+	local mine = Players.LocalPlayer.Character
 	for model, rig in rigs do
+		-- (YOURS IS LEFT ALONE WHILE A SCENE HAS THE CAMERA: far off for the tour's opening, its lines
+		-- were hidden and then brought back as the camera came home, and each change draws the whole
+		-- body again, gone for a moment: the user, 2026-12-24)
+		if model == mine and cam.CameraType == Enum.CameraType.Scriptable then
+			continue
+		end
 		local fresh = rig.dirty
 		if fresh then
 			collect(rig)

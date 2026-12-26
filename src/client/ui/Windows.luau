@@ -22,6 +22,7 @@ local function free()
 	if next(open) ~= nil then
 		return
 	end
+	Track.send("window_shut")
 	local list = waiting
 	waiting = {}
 	for _, fn in list do

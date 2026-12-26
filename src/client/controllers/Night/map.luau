@@ -30,6 +30,8 @@ local Net = require(ReplicatedStorage.Shared.net)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local Input = require(script.Parent.Parent.Input)
+local Focus = require(script.Parent.Parent.Parent.ui.Focus)
+local Keys = require(script.Parent.Parent.Parent.ui.Keys)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 
@@ -38,7 +40,6 @@ local MapView = {}
 local player = Players.LocalPlayer
 local make = Paper.make
 
-local CORNER_W = 236 -- the corner map's width, px at S.scale() 1
 local LONGEST = 2 -- the corner map's width by its height at most; a longer map slides along in it
 local BIG = 0.76 -- the most of the screen the big one takes
 local TASK = Color3.fromHex("#FFD92E")
@@ -306,6 +307,7 @@ function MapView.start()
 		ZIndex = 30,
 	}, corner)
 	make("UICorner", { CornerRadius = UDim.new(0, 3) }, key)
+	Keys.cap(key, "M", Enum.KeyCode.DPadUp)
 
 	local bigGui = make("ScreenGui", {
 		Name = "TourBigMap",
@@ -373,8 +375,9 @@ function MapView.start()
 	end
 
 	local function place()
-		local inset = GuiService.TopbarInset
-		card.Position = UDim2.new(1, -12, 0, inset.Max.Y + 8)
+		-- (a phone: right up in the corner, there's nothing of Roblox's on that side)
+		local top = if S.phone() then 6 else GuiService.TopbarInset.Max.Y + 8
+		card.Position = UDim2.new(1, -12, 0, top)
 	end
 
 	local function legendItem(order: number, icon: (Frame) -> GuiObject, words: string)
@@ -497,7 +500,7 @@ function MapView.start()
 		origin = map.layout.Origin
 		sheet.Image = map.image or ""
 		bigPic.Image = map.image or ""
-		local wide = if Device.prefersTouch() then CORNER_W * 0.82 else CORNER_W
+		local wide = S.mapWide()
 		long = math.max(1, w / d / LONGEST)
 		sheet.Size = UDim2.fromScale(long, 1)
 		card.Size = UDim2.fromOffset(wide, (wide - 12) * d / w * long + 12)
@@ -633,11 +636,17 @@ function MapView.start()
 	corner.Activated:Connect(toggle)
 	dim.Activated:Connect(toggle)
 	Input.onPressed("Map", toggle)
+	Focus.add({ bigGui }, { back = toggle })
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
 	place()
 	S.changed:Connect(function(what: string)
-		if what == "layout" and bigGui.Enabled then
-			buildBig()
+		if what == "layout" then
+			place()
+			built = "" -- (its size again: setup)
+			if bigGui.Enabled then
+				setup()
+				buildBig()
+			end
 		elseif what == "role" or what == "reset" then
 			-- (a new round, maybe a new bone colour: a new face)
 			if small then
@@ -708,12 +717,21 @@ function MapView.start()
 		meet.Visible = not S.out
 		mayMeet = not S.out and lit and left > 0 and not used
 		count.Text = string.format("%d / %d", left, Config.Meetings.total)
+		-- (a phone's is taller, to tap, and its words bigger: S.phone)
+		local phone = S.phone()
+		meet.Size = UDim2.new(1, 0, 0, if phone then 60 else 50)
+		meetWords.TextSize = if phone then 20 else 18
+		meetNote.TextSize = if phone then 17 else 14
+		meetNote.Position = UDim2.fromOffset(10, if phone then 32 else 27)
 		meetNote.Text = if left <= 0
 			then "none left"
 			elseif used then "you've called yours"
 			elseif not lit then "when the lights are on"
-			elseif Device.prefersTouch() then "tap to call everyone"
-			else "press N to call everyone"
+			elseif Device.mode() == "Touch" then "tap to call everyone"
+			else string.format(
+				"press %s to call everyone",
+				Keys.name("N", Enum.KeyCode.ButtonL1)
+			)
 		meet.BackgroundColor3 = if mayMeet then Paper.BLOOD else Color3.fromHex("#6B635A")
 		meetWords.TextTransparency = if mayMeet then 0 else 0.25
 	end
@@ -739,7 +757,6 @@ function MapView.start()
 		end
 		nextDraw = os.clock() + 0.05
 		setup()
-		key.Visible = not Device.prefersTouch()
 		-- (what sits under it, top right, starts here)
 		showMeeting()
 		if small == nil then

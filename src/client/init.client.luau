@@ -57,6 +57,17 @@ for _, entry in entries do
 	end
 end
 
+-- THE SCREEN'S SIZE FIRST: it reads 1 x 1 for the first frames, and the controllers choose a phone's
+-- or a computer's layout as they build (Night/state's S.phone, Night/gallery's Gallery.tall)
+local function screenTall(): number
+	local cam = workspace.CurrentCamera
+	return if cam then cam.ViewportSize.Y else 0
+end
+while screenTall() <= 1 and os.clock() - bootStarted < 5 do
+	task.wait()
+end
+log:info("screen measured", { tall = screenTall(), ms = (os.clock() - bootStarted) * 1000 })
+
 for _, entry in entries do
 	local start = entry.Module.start
 	if start ~= nil then

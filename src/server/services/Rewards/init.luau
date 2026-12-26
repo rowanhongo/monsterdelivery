@@ -15,6 +15,11 @@
 --   * WELCOME BACK ("Rewards", "back"): back after a week or more away (config/Rewards
 --     WelcomeBack), a gift of doubloons, kept till claimed. "WelcomeBack" (the doubloons waiting)
 --     on the player. When you were last in is saved once a minute while you play.
+--   * THE FREE GUN (config/Rewards.Free): "favorite" once Roblox's prompt said yes (only the
+--     player's own screen hears that, so it's taken at its word; it pays once), "group" once they
+--     joined (checked here), then "free": they liked it (their word: Roblox tells nobody) and it's
+--     theirs. "RewardFavorite" and "RewardGroup" on the player, and "RewardAsk": it may ask by
+--     itself after a round (controllers/FreeGun says "asked" when it does).
 --   Rewards never count toward the Earned record (that would pay its own mission).
 
 local Players = game:GetService("Players")
@@ -81,6 +86,13 @@ local function publish(player: Player)
 	local seven = week7(player, r.Weeks)
 	player:SetAttribute("RewardWeek7", if seven then Cosmetics.key(seven.kind, seven.id) else "")
 	player:SetAttribute("WelcomeBack", if (r.Back or 0) > 0 then r.Back else nil)
+	local F = Config.Free
+	player:SetAttribute("RewardFavorite", r.Favorite == true)
+	player:SetAttribute("RewardGroup", r.Group == true)
+	player:SetAttribute(
+		"RewardAsk",
+		(r.Asks or 0) < F.asks and r.AskedOn ~= today() and not Wardrobe.has(player, F.kind, F.id)
+	)
 end
 
 local function pay(player: Player, amount: number, why: string, sku: string?)
@@ -173,11 +185,71 @@ local function claimBack(player: Player)
 	Net.fireClient("RewardsSaid", player, "back", { doubloons = n })
 end
 
+-- the free gun: favorited, in the group if there is one, and liked, as they say
+local function claimFree(player: Player)
+	local r = stateOf(player)
+	local F = Config.Free
+	if r == nil or r.Favorite ~= true or (F.group > 0 and r.Group ~= true) then
+		return
+	end
+	if Wardrobe.give(player, F.kind, F.id) then
+		publish(player)
+		Analytics.step(player, "FreeGun", "Got it")
+		log:info("free gun", { player = player.Name, id = F.id })
+	end
+end
+
+local function favorited(player: Player)
+	local r = stateOf(player)
+	if r and r.Favorite ~= true then
+		r.Favorite = true
+		Data.push(player)
+		publish(player)
+		Analytics.step(player, "FreeGun", "Favorited")
+	end
+end
+
+local checking: { [Player]: boolean } = {}
+local function joinedGroup(player: Player)
+	local r = stateOf(player)
+	local group = Config.Free.group
+	if r == nil or r.Group == true or group == 0 or checking[player] then
+		return
+	end
+	checking[player] = true
+	local ok, inside = pcall(player.IsInGroupAsync, player, group)
+	checking[player] = nil
+	if ok and inside then
+		r.Group = true
+		Data.push(player)
+		publish(player)
+	end
+end
+
+-- it asked by itself, after a round: not again today, and only so many times ever
+local function asked(player: Player)
+	local r = stateOf(player)
+	if r and r.AskedOn ~= today() then
+		r.Asks = (r.Asks or 0) + 1
+		r.AskedOn = today()
+		Data.push(player)
+		publish(player)
+	end
+end
+
 local function onRewards(player: Player, action: any, stat: any)
 	if action == "daily" then
 		claimDaily(player)
 	elseif action == "back" then
 		claimBack(player)
+	elseif action == "favorite" then
+		favorited(player)
+	elseif action == "group" then
+		joinedGroup(player)
+	elseif action == "asked" then
+		asked(player)
+	elseif action == "free" then
+		claimFree(player)
 	elseif action == "mission" and Net.isString(stat, 16) then
 		claimMission(player, stat)
 	end

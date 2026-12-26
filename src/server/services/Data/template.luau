@@ -42,7 +42,8 @@ local template: ProfileTypes.ProfileData = {
 	-- this hour's shop (services/Shop/stock): the hour it was rolled for, and what's in it
 	Shop = { Hour = 0, Stock = "" },
 	-- the daily rewards and the missions (services/Rewards); it adds Seen (os.time, last in) and
-	-- Back (a welcome back gift's doubloons, waiting) as they come
+	-- Back (a welcome back gift's doubloons, waiting) as they come, and the free gun's Favorite,
+	-- Group, Asks (times it asked by itself) and AskedOn (the day it last did)
 	Rewards = { Day = 0, On = -1, Weeks = 0, Paid = {} },
 	-- the arrival guide's lessons already shown, once ever each: on (a tour is on), soon (one is
 	-- about to start), waiting (too few players) (controllers/Arrival/guide, services/Rounds)
@@ -58,6 +59,10 @@ local template: ProfileTypes.ProfileData = {
 	Club = { Cycles = {}, Waiting = 0 },
 	KillerPity = 0, -- rounds since last the killer (services/Night/roles)
 	KillerBoosts = 0, -- murderer boosts held, used one per turn as the murderer (services/Night/boost)
+	MurdererTurns = 0, -- sure turns as the murderer, bought and not yet had (services/Night/boost)
+	-- a new player's first turns as the murderer (services/Night/odds): rounds they've been dealt
+	-- into, and how many of the two they've had
+	MurdererStart = { Rounds = 0, Had = 0 },
 	WasKiller = false,
 	WingPower = 0, -- trained at the Sky Trampoline, opens stops (never spent)
 	Rebirths = 0,
@@ -118,6 +123,9 @@ local template: ProfileTypes.ProfileData = {
 	-- the Babydex (special combos built, by id) and which milestones have paid
 	Babydex = {},
 	DexPaid = {},
+
+	-- odd moves written down by services/AntiCheat (nothing is done about them: a name to watch)
+	Suspicion = { Count = 0, Last = 0, Why = {} },
 
 	AudioSettings = {
 		Music = 1,

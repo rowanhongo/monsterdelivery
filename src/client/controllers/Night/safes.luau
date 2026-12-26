@@ -18,7 +18,7 @@ local MapView = require(script.Parent.map)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 
-local Safes = {}
+local Safes = {} :: any
 
 local player = Players.LocalPlayer
 local make = Paper.make
@@ -138,6 +138,8 @@ function Safes.start()
 			state = "",
 		}
 	end
+	-- (the tutorial's: controllers/Practice)
+	Safes.add = add
 	local function watch(f: Instance)
 		if f.Name ~= "NightSafes" then
 			return
@@ -250,7 +252,9 @@ function Safes.start()
 					)
 				end
 			end
-			l.sign.Enabled = state == "open" and S.role ~= nil and not S.out and not inside
+			l.sign.Enabled = state == "open"
+				and not inside
+				and ((S.role ~= nil and not S.out) or player:GetAttribute("Practising") ~= nil)
 		end
 
 		local base = player:GetAttribute("InSafe")

@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local Net = require(ReplicatedStorage.Shared.net)
 local Cursor = require(script.Parent.Parent.Parent.ui.Cursor)
+local Focus = require(script.Parent.Parent.Parent.ui.Focus)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 
@@ -192,6 +193,7 @@ function Meeting.start()
 			Cursor.need("Accuse", false)
 		end
 	end
+	Focus.add({ lineup }, { back = shut })
 	local function open()
 		for _, c in row:GetChildren() do
 			if c:IsA("GuiObject") then
@@ -241,9 +243,6 @@ function Meeting.start()
 		lineupScale.Scale = math.min(S.scale(), gui.AbsoluteSize.X * 0.94 / wide)
 		lineup.Visible = true
 		Cursor.need("Accuse", true)
-		if #list > 0 then
-			Cursor.select(row:FindFirstChildWhichIsA("TextButton") :: any)
-		end
 	end
 
 	-- ACCUSED, over their head till it's settled

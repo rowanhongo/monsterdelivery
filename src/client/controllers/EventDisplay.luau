@@ -8,18 +8,16 @@
 --     question mark just in front of it"): one black silhouette floating under the event board,
 --     rimmed in its side's colour (Krampus red, El Silbon blue), flipping like a card to the next
 --     item's shape every few seconds, a big "?" in front of it in the same colour.
---   * AT THE START, if you're here: the teaser bursts and goes, and round the courtyard tree the six
---     flip in one by one, silhouette to real item, each with a burst of sparkle and a flash.
---   * DURING THE EVENT, THE RING ROUND THE TREE (the user: "when the event launches, they float
---     around maybe the tree"): the real items, with their own chains, notes, glow and swinging
---     pieces (util/Weapons, util/CosmeticModels, controllers/CosmeticMotion), in a slow ring above
---     head height and below the leaves (inside the lamp posts, clear of the conga ring), Krampus and
---     El Silbon taking turns. Joining after the start, they're simply there.
---   Every item bobs and turns to show its side to your camera; the hats tip their tops toward you.
---     At the tree, EVENT SHOP (a prompt) opens the event's shop. All of it goes when the
---     event's shop shuts (config/Event.open).
+--   * ONCE IT'S ON, A LIGHT OPENING (the user, 2026-12-25: "nothing crazy... have the guns go in the
+--     sky, spin around, appear, and then they all fly into the shop, and now they're available for
+--     purchase"): the teaser bursts and goes, the six appear one by one in the sky over the
+--     courtyard, circle and spin, then fly into the stall one after another with a chime each, and
+--     NEW IN THE SHOP! comes up. Each player sees it once a visit, the first time they're stood in
+--     the lobby with the event on: at the start itself, back from a tour, or joining later. It takes
+--     nothing over: you can walk about, or go into a tour, all through it. Then it's gone.
 --   In Studio, workspace attribute "EventLive" overrides the clock (config/Event.phase).
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -28,26 +26,31 @@ local CosmeticModels = require(ReplicatedStorage.Shared.util.CosmeticModels)
 local Event = require(ReplicatedStorage.Shared.config.Event)
 local Layout = require(ReplicatedStorage.Shared.config.LobbyLayout)
 local Weapons = require(ReplicatedStorage.Shared.util.Weapons)
-local Shop = require(script.Parent.Shop)
+local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
+local Windows = require(script.Parent.Parent.ui.Windows)
+local Paper = require(script.Parent.Night.paper)
+local S = require(script.Parent.Night.state)
 
 local EventDisplay = {}
+
+local player = Players.LocalPlayer
 
 local RED = Color3.fromHex("#FF3A1E")
 local BLUE = Color3.fromHex("#22A8FF")
 local Q_RED = Color3.fromHex("#FF6A55")
 local Q_BLUE = Color3.fromHex("#8FE3FF")
 
--- the six, in the order the teaser shows them and round the ring, the two sides taking turns;
--- `s` their size in the ring, `g` at the gate (each about 4 studs tall there, so the "?" over it
--- clears the countdown)
+-- the six, in the order the teaser shows them and in the sky, the two sides taking turns; `s` their
+-- size in the sky, `g` at the gate (each about 4 studs tall there, so the "?" over it clears the
+-- countdown)
 local ITEMS = {
-	{ kind = "revolver", id = "Revolver_Krampus", side = "red", s = 2.6, g = 2.9 },
-	{ kind = "revolver", id = "Revolver_Silbon", side = "blue", s = 2.6, g = 2.9 },
+	{ kind = "revolver", id = "Revolver_Krampus", side = "red", s = 4, g = 2.9 },
+	{ kind = "revolver", id = "Revolver_Silbon", side = "blue", s = 4, g = 2.9 },
 	-- (the knives bigger: at the revolvers' size the dagger read as a line across the courtyard)
-	{ kind = "knife", id = "Karambit_Krampus", side = "red", s = 3.4, g = 2.4 },
-	{ kind = "knife", id = "Knife_Silbon", side = "blue", s = 3.6, g = 1.9 },
-	{ kind = "hat", id = "Krampus", side = "red", s = 1.9, g = 2.2 },
-	{ kind = "hat", id = "Sombrero", side = "blue", s = 1.8, g = 2 },
+	{ kind = "knife", id = "Karambit_Krampus", side = "red", s = 5, g = 2.4 },
+	{ kind = "knife", id = "Knife_Silbon", side = "blue", s = 5, g = 1.9 },
+	{ kind = "hat", id = "Krampus", side = "red", s = 3.4, g = 2.2 },
+	{ kind = "hat", id = "Sombrero", side = "blue", s = 3.1, g = 2 },
 }
 
 -- THE TEASER: under the board, in front of the bars (the piers' fronts at Blender y -39), its middle
@@ -62,27 +65,27 @@ local SHOW = 2.6 -- seconds each shape shows before the next flip
 local MARK_UP, MARK_OUT = 1, 0.6
 local MARK_SIZE = 2 -- (2.4 covered the countdown's minutes)
 local AWAY = CFrame.new(0, -500, 0) -- where the teaser's other shapes wait
--- THE RING
-local TREE = { 0, 4 } -- the tree's middle (Blender x, y: LobbyLayout.Cylinders' trunk)
-local RADIUS = 9.5 -- studs from the trunk's middle
-local HEIGHT = 8.5 -- studs above the floor (a skeleton is about 5 tall; the leaves start near 16)
-local LAP = 70 -- seconds a lap
+-- THE OPENING (Blender x, y and studs up, round the courtyard's centre)
+local SKY = 9.6 -- the circle's height, studs up: over the heads, under a phone's top bar
+local AHEAD = 24 -- studs in front of your camera, so you see it whichever way you're facing
+local EDGE = Vector3.new(34, 0, 24) -- kept inside the walls
+local TREE = Vector3.new(0, 0, -4) -- and out of the tree
+local CLEAR = 17
+local RADIUS = 11
+local STALL = Vector3.new(43, 7, -6) -- over the shop's counter, under its awning
+local STAGGER = 0.35 -- seconds between one appearing, or leaving, and the next
+local CIRCLE = 3.6 -- seconds they circle for once they're all there
+local FLIGHT = 0.9 -- seconds from the sky to the stall
+local TURN = 1.1 -- radians a second round the circle
+local SPIN = 3.4 -- and each on itself
 -- both
 local BOB = 0.25 -- studs
 local FACE_RATE = 4 -- how quickly each turns to your camera
 local FLIP = 0.8 -- seconds a card flip takes
-local STAGGER = 0.45 -- seconds between one ring item's flip and the next at the start
 local HAT_TIP = CFrame.Angles(math.rad(-28), 0, 0) -- above head height you'd only see under a brim
 
 type Shown = { model: Model, base: CFrame, top: number } -- top: half its height, side-on
-type Slot = {
-	spec: any,
-	shadow: Shown?,
-	real: Shown?,
-	yaw: number,
-	flip: number?, -- when this one's flip began
-	flipped: boolean,
-}
+type Flyer = { spec: any, real: Shown, at: Vector3, stage: number, trail: Part }
 
 local function make(spec: any, s: number): Model?
 	if spec.kind == "hat" then
@@ -91,26 +94,6 @@ local function make(spec: any, s: number): Model?
 		return Weapons.revolver(s, spec.id)
 	end
 	return Weapons.knife(s, spec.id)
-end
-
--- turned to show its side (to -Z), knives point up; the offset from its middle
-local function sideOn(m: Model, kind: string): CFrame
-	local key = (
-		m:FindFirstChild("Body")
-		or m:FindFirstChild("Handle")
-		or m:FindFirstChild("Blade")
-	) :: BasePart?
-	local turn = CFrame.identity
-	if kind ~= "hat" and key then
-		turn = CFrame.Angles(0, -math.pi / 2, 0)
-		if kind == "knife" then
-			turn *= CFrame.Angles(math.pi, 0, 0)
-		end
-		turn *= key.CFrame:ToObjectSpace(m:GetPivot())
-	end
-	m:PivotTo(turn)
-	local box = m:GetBoundingBox()
-	return CFrame.new(-box.Position) * turn
 end
 
 -- half its height as it stands (world up), from its parts' corners
@@ -146,7 +129,7 @@ local function real(spec: any, s: number): Shown?
 	if root then
 		root.Anchored = true
 	end
-	local base = sideOn(m, spec.kind)
+	local base = Weapons.sideOn(m, spec.kind)
 	m:PivotTo(base)
 	return { model = m, base = base, top = halfHeight(m) }
 end
@@ -261,6 +244,59 @@ local function flipTurn(t: number): number
 	return (1 - (1 - math.clamp(t, 0, 1)) ^ 3) * math.pi * 2
 end
 
+-- a streak of its side's colour behind `p`
+local function streak(p: Part, at: Vector3, red: boolean)
+	p.Position = at
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.Position, b.Position = Vector3.new(0, 0.7, 0), Vector3.new(0, -0.7, 0)
+	a.Parent, b.Parent = p, p
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a, b
+	trail.Color = ColorSequence.new(if red then Q_RED else Q_BLUE)
+	trail.LightEmission = 1
+	trail.LightInfluence = 0
+	trail.FaceCamera = true
+	trail.Lifetime = 0.45
+	trail.Transparency = NumberSequence.new(0.2, 1)
+	trail.WidthScale = NumberSequence.new(1, 0)
+	trail.Parent = p
+end
+
+-- NEW IN THE SHOP!, for a moment
+local function banner()
+	local gui = Paper.make("ScreenGui", {
+		Name = "EventNews",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 12,
+	}, player:WaitForChild("PlayerGui"))
+	local hold = Paper.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.38),
+		Size = UDim2.fromOffset(900, 100),
+		BackgroundTransparency = 1,
+	}, gui)
+	S.fit(hold)
+	local words = Paper.make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+	}, hold)
+	Paper.ransom(words, 60, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+	}).set("NEW IN THE SHOP!", "bright")
+	Paper.slam(words, 1)
+	-- (a tour or a window taking the screen has it away at once)
+	local till = os.clock() + 3.2
+	while os.clock() < till and player:GetAttribute("InRound") ~= true and not Windows.busy() do
+		task.wait(0.1)
+	end
+	gui:Destroy()
+end
+
 function EventDisplay.init() end
 
 function EventDisplay.start()
@@ -332,83 +368,76 @@ function EventDisplay.start()
 		end
 	end
 
-	-- THE RING
-	local ringAt = Layout.Centre + Vector3.new(TREE[1], HEIGHT, -TREE[2])
-	local slots: { Slot } = {}
-	local function buildRing(withFlip: boolean)
-		local now = os.clock()
-		for k, spec in ITEMS do
+	-- THE OPENING
+	local flyers: { Flyer } = {}
+	local began: number? = nil
+	local middle = Vector3.zero
+	-- where the circle goes: in front of your camera, inside the courtyard, clear of the tree
+	local function ahead(): Vector3
+		local cam = workspace.CurrentCamera.CFrame
+		local eye = (cam.Position - Layout.Centre) * Vector3.new(1, 0, 1)
+		local look = cam.LookVector * Vector3.new(1, 0, 1)
+		local at = eye + (if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis) * AHEAD
+		local gap = at - TREE
+		if gap.Magnitude < CLEAR then
+			local back = eye - TREE -- (this side of it)
+			at = TREE + (if back.Magnitude > 0.01 then back.Unit else Vector3.zAxis) * CLEAR
+		end
+		return Layout.Centre
+			+ Vector3.new(math.clamp(at.X, -EDGE.X, EDGE.X), SKY, math.clamp(at.Z, -EDGE.Z, EDGE.Z))
+	end
+	local seen = false
+	local function free(): boolean
+		return player:GetAttribute("Arriving") ~= true
+			and player:GetAttribute("InRound") ~= true
+			and player:GetAttribute("TourShown") ~= true
+			and player:GetAttribute("InLobby") == true
+			and not Windows.busy()
+	end
+	local function open()
+		-- (up against a wall or the stall it would be round your camera: it waits till you turn)
+		local at = ahead()
+		local gap = (at - workspace.CurrentCamera.CFrame.Position) * Vector3.new(1, 0, 1)
+		if gap.Magnitude < RADIUS + 5 then
+			return
+		end
+		seen, began, middle = true, os.clock(), at
+		for _, spec in ITEMS do
 			local r = real(spec, spec.s)
-			if r == nil then
-				continue
+			if r then
+				local t = bare("Streak", folder)
+				table.insert(
+					flyers,
+					{ spec = spec, real = r, at = Vector3.zero, stage = 0, trail = t }
+				)
 			end
-			local slot: Slot = { spec = spec, real = r, yaw = 0, flipped = not withFlip }
-			if withFlip then
-				slot.shadow = shadow(spec, spec.s)
-				slot.flip = now + 0.6 + (k - 1) * STAGGER
-				if slot.shadow then
-					slot.shadow.model.Parent = folder
-				end
-			else
-				r.model.Parent = folder
-			end
-			table.insert(slots, slot)
 		end
 	end
+	local function finish()
+		for _, f in flyers do
+			f.real.model:Destroy()
+			f.trail:Destroy()
+		end
+		table.clear(flyers)
+		began = nil
+	end
 
-	-- the way in to the event's shop, at the tree
-	local post = Instance.new("Part")
-	post.Name = "EventShop"
-	post.Anchored, post.CanCollide, post.CanQuery, post.CanTouch = true, false, false, false
-	post.Size = Vector3.one
-	post.Transparency = 1
-	post.Position = Layout.Centre + Vector3.new(TREE[1], 3.5, -TREE[2])
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Open"
-	prompt.ObjectText = "Event Shop"
-	prompt.MaxActivationDistance = 12
-	prompt.RequiresLineOfSight = false
-	prompt.Enabled = false
-	prompt.Triggered:Connect(function()
-		Shop.open("EVENT")
-	end)
-	prompt.Parent = post
-	post.Parent = folder
-
-	local wasLive = Event.live()
-	if Event.open() then
-		buildRing(false)
-	elseif not wasLive then
+	if not Event.live() then
 		buildTeaser()
 	end
-	prompt.Enabled = Event.open()
 
-	local started = os.clock()
 	local lastCheck = 0
 	RunService.RenderStepped:Connect(function(dt)
 		local now = os.clock()
-		-- the start, seen happen
 		if now - lastCheck > 0.5 then
 			lastCheck = now
-			local open = Event.open()
-			prompt.Enabled = open
-			-- (its shop shut: the ring goes)
-			if wasLive and not open and #slots > 0 then
-				for _, slot in slots do
-					for _, sh in { slot.real or false, slot.shadow or false } do
-						if sh then
-							sh.model:Destroy()
-						end
-					end
-				end
-				table.clear(slots)
-			end
-			if not wasLive and open then
-				wasLive = true
+			if #teaser > 0 and Event.live() then
 				local spec = ITEMS[tIndex]
-				burst(gateAt, spec and spec.side == "red", folder, 1.4)
+				burst(gateAt, spec.side == "red", folder, 1.4)
 				tearTeaser()
-				buildRing(true)
+			end
+			if not seen and Event.phase() == "on" and free() then
+				open()
 			end
 		end
 		local cam = workspace.CurrentCamera
@@ -448,41 +477,61 @@ function EventDisplay.start()
 			end
 		end
 
-		-- the ring
-		local n = #slots
-		local turn = (now - started) / LAP * math.pi * 2
-		for k, slot in slots do
-			local a = turn + (k - 1) / n * math.pi * 2
-			local at = ringAt
-				+ Vector3.new(
-					math.cos(a) * RADIUS,
-					math.sin(now * 1.3 + k) * BOB,
-					math.sin(a) * RADIUS
-				)
-			slot.yaw = face(slot.yaw, at, eye, dt)
-			local spin = 0
-			if slot.flip and now >= slot.flip then
-				local t = (now - slot.flip) / FLIP
-				spin = flipTurn(t)
-				if not slot.flipped and spin >= math.pi / 2 then
-					slot.flipped = true
-					if slot.shadow then
-						slot.shadow.model:Destroy()
-						slot.shadow = nil
-					end
-					if slot.real then
-						slot.real.model.Parent = folder
-					end
-					burst(at, slot.spec.side == "red", folder)
+		-- the opening
+		local t = if began then now - began else 0
+		local n = #flyers
+		if began and n > 0 then
+			local leave = 0.4 + n * STAGGER + CIRCLE
+			local gone = 0
+			for k, f in flyers do
+				local red = f.spec.side == "red"
+				local a = t * TURN + (k - 1) / n * math.pi * 2
+				local sky = middle
+					+ Vector3.new(
+						math.cos(a) * RADIUS,
+						math.sin(now * 2 + k) * 0.5,
+						math.sin(a) * RADIUS * 0.45
+					)
+				local out = t - leave - (k - 1) * STAGGER
+				if f.stage == 0 and t >= 0.4 + (k - 1) * STAGGER then
+					f.stage = 1
+					f.real.model.Parent = folder
+					burst(sky, red, folder, 1.3)
 				end
-				if t >= 1 then
-					slot.flip = nil
-					spin = 0
+				if f.stage == 1 and out < 0 then
+					f.at = sky
+				elseif f.stage == 1 then
+					-- (up a little, then down into the stall)
+					f.stage = 2
+					streak(f.trail, sky, red)
+				end
+				if f.stage == 2 then
+					local u = math.clamp(out / FLIGHT, 0, 1)
+					u *= u
+					local stall = Layout.Centre + STALL
+					local over = (f.at + stall) / 2 + Vector3.new(0, 7, 0)
+					local at = f.at:Lerp(over, u):Lerp(over:Lerp(stall, u), u)
+					f.trail.Position = at
+					place(f.real, at, now * SPIN * 2, f.spec.kind)
+					if u >= 1 then
+						f.stage = 3
+						f.real.model.Parent = nil
+						burst(stall, red, folder)
+						if free() then
+							UiSound.play(UiSound.COIN, 0.6)
+						end
+					end
+				elseif f.stage == 1 then
+					place(f.real, sky, now * SPIN + k, f.spec.kind)
+				elseif f.stage == 3 then
+					gone += 1
 				end
 			end
-			local sh = if slot.flipped then slot.real else slot.shadow
-			if sh then
-				place(sh, at, slot.yaw + spin, slot.spec.kind)
+			if gone == n then
+				finish()
+				if free() then
+					task.spawn(banner)
+				end
 			end
 		end
 	end)

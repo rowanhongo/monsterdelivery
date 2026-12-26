@@ -29,6 +29,7 @@ export type Item = {
 	rarity: Rarity?, -- nil for a free one
 	reward: boolean?, -- only from the daily rewards (config/Rewards)
 	invite: boolean?, -- only for bringing friends (config/Night.Crew.milestones)
+	fan: boolean?, -- only for liking and favoriting the game (config/Rewards.Free)
 	-- only from an event's own shop (the Krampus & El Silbon event, 26 Dec 2026 - 4 Jan 2027:
 	-- config/Event): never in the hourly stock, never free, never on a bot, and not listed in the
 	-- doubloon shop's catalogue; an owner wears it like anything else
@@ -225,11 +226,14 @@ Cosmetics.Revolver = {
 		reward = true,
 		model = "Revolver_Jungle",
 	},
+	-- (never sold since 2026-12-25: the free gun for a like and a favorite, config/Rewards.Free;
+	-- whoever bought it keeps it)
 	{
 		id = "Glacier",
 		name = "GLACIER",
-		price = 6600,
+		price = 0,
 		rarity = "Legendary",
+		fan = true,
 		model = "Revolver_Glacier",
 	},
 	{ id = "Solar", name = "SOLAR", price = 6600, rarity = "Legendary", model = "Revolver_Solar" },
@@ -351,6 +355,7 @@ function Cosmetics.free(item: any): boolean
 		and item.price == 0
 		and not item.reward
 		and not item.invite
+		and not item.fan
 		and not item.event
 end
 

@@ -22,6 +22,9 @@
 -- titles and what you press, bone for words, blood for danger.
 
 local Paper = require(script.Parent.paper)
+local S = require(script.Parent.state)
+
+local GuiService = game:GetService("GuiService")
 
 local Gallery = {}
 
@@ -374,13 +377,31 @@ function Gallery.case(
 	return card, case
 end
 
+-- A WINDOW'S HEIGHT ON A PHONE (2026-12-24, the user: "Mobile needs to be actively researched and
+-- resized"): drawn 600 and more tall and shrunk to a phone's 340, a window's words came out 6 or 7
+-- px high. Drawn shorter it shrinks less, so everything in it is bigger; its page scrolls.
+Gallery.PHONE_H = 490
+local PHONE_FILL = 0.82
+function Gallery.tall(h: number): number
+	return if S.phone() then math.min(h, Gallery.PHONE_H) else h
+end
+
 -- a panel's size on this screen: drawn for `w` x `h`, shrunk to fit (never grown: a UIScale keeps
--- words sharp, but the panels are drawn at the size they read best)
+-- words sharp, but the panels are drawn at the size they read best), except on a console's TV, read
+-- from across the room (Creator Docs, "Build for the 10ft experience"): there up to TV_MOST
+local TV_MOST = 1.4
 function Gallery.fit(o: GuiObject, w: number, h: number): UIScale
 	local u = make("UIScale", {}, o)
 	local function fit()
 		local v = workspace.CurrentCamera.ViewportSize
-		u.Scale = math.clamp(math.min((v.Y - 60) / h, (v.X - 40) / w), 0.45, 1)
+		if S.phone() then
+			-- (`h` has some 50 px of margin to spare. PHONE_FILL of the height: the whole of it was
+			-- "too big of a menu", the user, 2026-12-24)
+			u.Scale = math.clamp(math.min(v.Y * PHONE_FILL / (h - 50), (v.X - 40) / w), 0.4, 1)
+			return
+		end
+		local most = if GuiService:IsTenFootInterface() then TV_MOST else 1
+		u.Scale = math.clamp(math.min((v.Y - 60) / h, (v.X - 40) / w), 0.45, most)
 	end
 	fit()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)

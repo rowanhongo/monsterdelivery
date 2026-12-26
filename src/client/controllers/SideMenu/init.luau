@@ -33,6 +33,7 @@ local Net = require(ReplicatedStorage.Shared.net)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local Cosmetics = require(ReplicatedStorage.Shared.config.Cosmetics)
 local Paper = require(script.Parent.Night.paper)
+local S = require(script.Parent.Night.state)
 local Wardrobe = require(script.Parent.Wardrobe)
 local Shop = require(script.Parent.Shop)
 local Rewards = require(script.Parent.Rewards)
@@ -63,6 +64,10 @@ local STRIPS: { [string]: { Color3 } } = {
 local GREY = Color3.fromHex("#6E6A64")
 local GAP = 10
 local ICON = SIZE / 74 -- the icons are drawn for a 74 px card
+-- on a phone (before its shrink): a card's height, and the gold bars'
+local PHONE_CARD = 86
+local PHONE_BAR = 46
+local STICK = 100 -- what the thumbstick takes off a phone's foot, px
 
 local make = Paper.make
 
@@ -90,8 +95,30 @@ function SideMenu.start()
 		column
 	)
 	local scale = make("UIScale", {}, column)
+	-- A PHONE (Night/state's S.phone) HAS ITS OWN ARRANGEMENT (the user, 2026-12-24, with a phone's
+	-- screenshot: "that side UI can also be fixed"): the same column, small, its cards shorter and
+	-- their words bigger, between Roblox's buttons and the thumbstick. (Two rows of three for an hour;
+	-- the user: "really big. I think you can reduce the size and have them go down. I don't like the
+	-- way they're like rows of three". Murder Mystery 2's phone lobby does it too: a few small cards
+	-- up the left, the stick's corner left alone.)
+	local arrange: (boolean) -> () = function() end
 	local function fit()
 		local vh = workspace.CurrentCamera.ViewportSize.Y
+		local phone = S.phone()
+		arrange(phone)
+		if phone then
+			local top = GuiService.TopbarInset.Max.Y + 4
+			-- (the stick's ring starts about two thirds of the way down)
+			local tall = PHONE_BAR * 2 + PHONE_CARD * 3 + GAP * 4
+			scale.Scale = math.clamp((vh * 0.63 - top) / tall, 0.4, 0.55)
+			-- in the middle of the gap between them (hung straight off Roblox's buttons it was
+			-- "raised too high", the user, 2026-12-24). The stick's ring takes the bottom 100 px.
+			local spare = vh - STICK - top - tall * scale.Scale
+			column.AnchorPoint = Vector2.zero
+			column.Position = UDim2.fromOffset(12, top + math.max(0, spare / 2))
+			return
+		end
+		column.AnchorPoint = Vector2.new(0, 0.5)
 		scale.Scale = math.clamp(vh / 900, 0.55, 1)
 		-- centred down the left, a little below the middle; never up under Roblox's own buttons
 		local bar = GuiService.TopbarInset
@@ -107,7 +134,7 @@ function SideMenu.start()
 	-- Paper.purse; the fifteenth pass, the user of MM2's: "give our currency like a bit of a
 	-- shine"), its + to the shop's DOUBLOONS. (Top centre for the thirteenth pass; back here the same
 	-- day, the user: "move the coins back to where they used to be")
-	local _, count = Paper.purse(column, {
+	local purse, count = Paper.purse(column, {
 		Name = "Doubloons",
 		LayoutOrder = 0,
 		Size = UDim2.fromOffset(SIZE * 2 + GAP, 52),
@@ -131,11 +158,21 @@ function SideMenu.start()
 		Size = UDim2.fromOffset(SIZE * 2 + GAP, SIZE * 3 + GAP * 2),
 		BackgroundTransparency = 1,
 	}, column)
-	make("UIGridLayout", {
+	local cells = make("UIGridLayout", {
 		CellSize = UDim2.fromOffset(SIZE, SIZE),
 		CellPadding = UDim2.fromOffset(GAP, GAP),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
+	-- (each card's parts, for a phone's sizes)
+	type Face = {
+		name: string,
+		box: Frame,
+		icon: UIScale,
+		strip: Frame,
+		words: TextLabel,
+		most: UITextSizeConstraint,
+	}
+	local faces: { Face } = {}
 	-- a corner badge on a card: words on a colour, ink-edged, over the corner
 	local function badge(b: GuiObject, text: string, fill: Color3, w: number): Frame
 		local f = make("Frame", {
@@ -174,7 +211,7 @@ function SideMenu.start()
 		LayoutOrder = 2,
 		Size = UDim2.fromOffset(SIZE * 2 + GAP, 52),
 	}, "SKULL CLUB", true)
-	badge(club, "JOIN", Paper.GREEN, 58)
+	local join = badge(club, "JOIN", Paper.GREEN, 58)
 	club.Activated:Connect(function()
 		UiSound.play(UiSound.CLICK, 1)
 		Windows.shutAll()
@@ -185,6 +222,36 @@ function SideMenu.start()
 	end
 	Club.onChange(clubShown)
 	clubShown()
+	local freeHat: Frame? = nil
+	local arranged: boolean? = nil
+	function arrange(phone: boolean)
+		if arranged == phone then
+			return
+		end
+		arranged = phone
+		local wide = SIZE * 2 + GAP
+		local h = if phone then PHONE_CARD else SIZE
+		local bar = if phone then PHONE_BAR else 52
+		cells.CellSize = UDim2.fromOffset(SIZE, h)
+		grid.Size = UDim2.fromOffset(wide, h * 3 + GAP * 2)
+		purse.Size = UDim2.fromOffset(wide, bar)
+		club.Size = UDim2.fromOffset(wide, bar)
+		-- (up clear of the club's words, which reach the lower bar's top)
+		join.Position = UDim2.new(1, -17, 0, if phone then -7 else 6)
+		if freeHat then
+			freeHat.Visible = not phone -- (it hid the small card's skull; the window says it)
+		end
+		for _, c in faces do
+			c.strip.Size = UDim2.new(1, -8, 0, if phone then 34 else 30)
+			c.most.MaxTextSize = if phone then 29 else 21
+			c.icon.Scale = if phone then ICON * 0.8 else ICON
+			c.box.Position = UDim2.fromScale(0.5, if phone then 0.28 else 0.36)
+			if c.name == "REWARDS" then
+				-- (its two words would be too small to read)
+				c.words.Text = if phone then "REWARDS" else "DAILY REWARDS"
+			end
+		end
+	end
 
 	local function card(k: number, name: string): (TextButton, Frame)
 		-- (a cell, so the card can tilt inside the grid)
@@ -211,7 +278,7 @@ function SideMenu.start()
 			Size = UDim2.fromOffset(44, 44),
 			BackgroundTransparency = 1,
 		}, b)
-		make("UIScale", { Scale = ICON }, box)
+		local icon = make("UIScale", { Scale = ICON }, box)
 		local colours = STRIPS[name] or { Paper.INK, Paper.PAPER }
 		local strip = make("Frame", {
 			AnchorPoint = Vector2.new(0.5, 1),
@@ -236,7 +303,15 @@ function SideMenu.start()
 			TextColor3 = colours[2],
 			Text = if name == "REWARDS" then "DAILY REWARDS" else name,
 		})
-		make("UITextSizeConstraint", { MaxTextSize = 21 }, words)
+		local most = make("UITextSizeConstraint", { MaxTextSize = 21 }, words)
+		table.insert(faces, {
+			name = name,
+			box = box,
+			icon = icon,
+			strip = strip,
+			words = words,
+			most = most,
+		})
 		return b, box
 	end
 
@@ -289,7 +364,7 @@ function SideMenu.start()
 			-- services/Night/crew). The badge said x2 until 2026-12-16 ("it should say x2 coins or
 			-- something... or if you invite, I think free pet, whichever people would want more")
 			-- (FREE HAT since 2026-12-18: the pets went, and the first friend's prize is the HALO)
-			badge(b, "FREE HAT", GREY, 78)
+			freeHat = badge(b, "FREE HAT", GREY, 78)
 			-- (the window first, with the prizes; its one button opens Roblox's prompt)
 			b.Activated:Connect(function()
 				UiSound.play(UiSound.CLICK, 1)
@@ -360,6 +435,7 @@ function SideMenu.start()
 		end
 	end)
 
+	fit() -- (every card made: a phone's sizes on them)
 	-- the lobby only, once the tour's own screens have gone (Night/state's local "TourShown")
 	local function show()
 		gui.Enabled = player:GetAttribute("InRound") ~= true

@@ -32,6 +32,7 @@ local TOP = 34 -- under the ransom title
 local FOOT = 24 -- over the torn edge
 local MOST = 6 -- lines at most (the rest: "+n more")
 local BOARD_TOP = 92 -- the board's top edge: room for the title
+local BOARD_TOP_PHONE = -20 -- (up beside the clock: a short screen left its words too small to read)
 local IN_AFTER = 0.6 -- s after the reveal: the red lines are up first
 local STAGGER = 0.12 -- s between lines
 
@@ -237,7 +238,10 @@ function Targets.start()
 		window.Size = UDim2.fromScale(1, 1)
 		-- as big as the screen's height lets it be (and again as the screen changes)
 		local function refit()
-			fit.Scale = math.min(S.scale(), (gui.AbsoluteSize.Y - BOARD_TOP - 16) / tall)
+			local top = if S.phone() then BOARD_TOP_PHONE else BOARD_TOP
+			-- (a phone's: clear of the tour bar)
+			local most = if S.phone() then S.scale() * 0.87 else S.scale()
+			fit.Scale = math.min(most, (gui.AbsoluteSize.Y - top - 10) / tall)
 		end
 		refit()
 		local resized = S.changed:Connect(function(what: string)
@@ -252,7 +256,7 @@ function Targets.start()
 		TweenService:Create(
 			holder,
 			TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(1, -16, 0, BOARD_TOP) }
+			{ Position = UDim2.new(1, -16, 0, if S.phone() then BOARD_TOP_PHONE else BOARD_TOP) }
 		):Play()
 		task.wait(0.2)
 		for _, row in rows do

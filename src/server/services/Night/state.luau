@@ -21,10 +21,13 @@ export type Participant = {
 	role: Role,
 	colour: string, -- their bone colour's name (config/Night.BoneColours)
 	bot: any?, -- services/Night/bots's own record
+	outAt: number?, -- os.clock when they did
 	outWhy: string?, -- why they left the tour ("killed", "shot", "left", "spectating")
 	-- joined while the tour was on: a ghost from the start, watching (Night.spectate); never paid
 	-- for playing, never counted as a win
 	spectator: boolean?,
+	-- a ghost who went back to the lobby (Night's leave); they may float in again
+	gone: boolean?,
 }
 
 local State = {}
@@ -34,7 +37,7 @@ State.phase = "Idle" :: "Idle" | "Night" | "Over"
 State.stage = "" -- "welcome", "roles", "roam", "flicker", "blackout", "body", "called", "ring", "talk",
 -- "vote", "shot", "verdict"
 State.room = "" -- the first room, where the meetings are
-State.quiet = 0 -- blackouts in a row without a kill
+State.lit = 0 -- counts every time the lights come on (the bots plan afresh each time)
 State.participants = {} :: { [string]: Participant }
 State.order = {} :: { string } -- ids in join order
 State.murdererId = nil :: string?

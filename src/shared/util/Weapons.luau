@@ -104,4 +104,24 @@ function Weapons.knife(k: number, model: string?): Model
 	return (root("Knife"))
 end
 
+-- turned to show its side (to -Z), knives point up; the offset from its middle
+function Weapons.sideOn(m: Model, kind: string): CFrame
+	local key = (
+		m:FindFirstChild("Body")
+		or m:FindFirstChild("Handle")
+		or m:FindFirstChild("Blade")
+	) :: BasePart?
+	local turn = CFrame.identity
+	if kind ~= "hat" and key then
+		turn = CFrame.Angles(0, -math.pi / 2, 0)
+		if kind == "knife" then
+			turn *= CFrame.Angles(math.pi, 0, 0)
+		end
+		turn *= key.CFrame:ToObjectSpace(m:GetPivot())
+	end
+	m:PivotTo(turn)
+	local box = m:GetBoundingBox()
+	return CFrame.new(-box.Position) * turn
+end
+
 return Weapons

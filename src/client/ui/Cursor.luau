@@ -8,12 +8,8 @@
 --   Cursor.need(who, true)  the mouse is free (not held in the middle by shift lock) and shown
 --   Cursor.need(who, false) done; the last one done gives the mouse back to the camera
 -- The freeing is Roblox's own way: a GuiButton with Modal on, on screen, frees the mouse
--- (Creator Docs, GuiButton.Modal).
---   Cursor.select(button)   on a controller, puts Roblox's selection on `button`, so the
---                           D-pad / stick moves between buttons and A presses one. Nothing on
---                           a mouse or a phone.
+-- (Creator Docs, GuiButton.Modal). A controller's own way round a window is ui/Focus.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 
@@ -55,18 +51,6 @@ end
 
 function Cursor.needed(): boolean
 	return next(wants) ~= nil
-end
-
--- the last input was a controller
-function Cursor.gamepad(): boolean
-	local last = UserInputService:GetLastInputType()
-	return last.Name:sub(1, 7) == "Gamepad"
-end
-
-function Cursor.select(b: GuiObject?)
-	if Cursor.gamepad() then
-		GuiService.SelectedObject = b
-	end
 end
 
 return Cursor

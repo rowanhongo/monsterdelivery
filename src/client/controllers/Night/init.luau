@@ -16,11 +16,13 @@
 --     tasks     the stations misbehaving, and doing one
 --     meeting   EMERGENCY MEETING, the blink into the ring, the accusation
 --     hands     the knife (swing: click, tap STAB) and the revolver's aim in the vote
+--     lights    the murderer's LIGHTS OUT button
+--     names     the names over the heads, only while the lights are on
 --     laser     the reveal's sights: a red dotted line from each muzzle, a red dot on the chest
 --     targets   the reveal's TARGETED BY slips down the side: who pointed at whom
 --     blackout  the lights: flicker, out, back; the murderer's sight in the dark; the scream,
 --               the shot
---     watched   WATCH YOUR BACK: the eye, the heartbeat, the pulsing edge
+--     watched   WATCH YOUR BACK: the heartbeat, the pulsing edge
 --     finale    the end: the winners' banner, a storm of paper scraps, the winners' fanfare
 --     ghost     the dead: floating, ghosts seen only by ghosts, the bets
 --     admin     the Studio-only test panel
@@ -36,15 +38,22 @@ local parts = {
 	require(script.intro),
 	require(script.reveal),
 	require(script.hands),
+	require(script.lights), -- the murderer's LIGHTS OUT
+	require(script.names), -- who's who, with the lights on
 	require(script.laser),
 	require(script.targets),
 	require(script.blackout),
 	require(script.watched),
+	require(script.lamps), -- every lamp's flame
+	require(script.eyes), -- the murderer's, in the dark
+	require(script.darkview), -- what still shows in the dark
+	require(script.fight), -- stab, throw, shoot
 	require(script.ghost),
 	require(script.admin),
 	require(script.curator), -- the stork who greets the guests
 	require(script.body),
 	require(script.map), -- the minimap, and M
+	require(script.pointers), -- the yellow marks over the tasks you're facing
 	require(script.prompts), -- the round's E's
 	require(script.safes),
 	require(script.tasks),
@@ -61,6 +70,11 @@ function Night.init() end
 function Night.start()
 	local player = Players.LocalPlayer
 	Net.on("NightRole", function(info: any)
+		-- (a ghost gone back to the lobby: services/Night leave)
+		if info.gone == true then
+			S.reset()
+			return
+		end
 		S.role = info.role
 		S.colour = info.colour or ""
 		S.spectator = info.spectator == true

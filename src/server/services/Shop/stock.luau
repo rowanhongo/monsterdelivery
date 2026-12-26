@@ -95,7 +95,13 @@ function Stock.of(player: Player): string?
 		return nil
 	end
 	local hour = Cosmetics.hour()
-	if d.Shop.Hour ~= hour then
+	-- (or one rolled before something in it stopped being sold)
+	local stale = false
+	for kind, id in string.gmatch(d.Shop.Stock, "([^,/]+)/([^,]+)") do
+		local item = Cosmetics.find(kind, id)
+		stale = stale or item == nil or item.price <= 0
+	end
+	if d.Shop.Hour ~= hour or stale then
 		local keys, taken = {}, {}
 		for _ = 1, SLOTS do
 			local e = pickOne(taken)

@@ -21,7 +21,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local AudioBus = require(ReplicatedStorage.Shared.util.AudioBus)
 local Config = require(ReplicatedStorage.Shared.config.Night)
@@ -29,10 +28,11 @@ local Device = require(ReplicatedStorage.Shared.util.Device)
 local Net = require(ReplicatedStorage.Shared.net)
 local ThirdPerson = require(script.Parent.Parent.ThirdPerson)
 local Cursor = require(script.Parent.Parent.Parent.ui.Cursor)
+local Keys = require(script.Parent.Parent.Parent.ui.Keys)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 
-local Tasks = {}
+local Tasks = {} :: any
 
 local player = Players.LocalPlayer
 local make = Paper.make
@@ -520,6 +520,7 @@ type Doing = {
 	pausedTill: number,
 	lastPress: number,
 	over: boolean,
+	practice: (() -> ())?, -- the tutorial's (controllers/Practice): called when it's mended
 }
 
 function Tasks.start()
@@ -785,6 +786,18 @@ function Tasks.start()
 		ZIndex = 5,
 	}, band)
 	make("UICorner", { CornerRadius = UDim.new(0, 5) }, stopButton)
+	Keys.glyph(stopButton, Enum.KeyCode.ButtonB, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromScale(0.75, 0.75),
+		ZIndex = 7,
+	})
+	Keys.glyph(key, Enum.KeyCode.ButtonA, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(78, 78),
+		ZIndex = key.ZIndex + 1,
+	})
 
 	-- the face: your key and what to do with it, green in the green
 	local lit: boolean? = nil
@@ -799,15 +812,15 @@ function Tasks.start()
 	end
 	local function label(kind: string)
 		local does = if kind == "hold" then "HOLD" else "PRESS"
-		local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
-		if Device.prefersTouch() then
+		local mode = Device.mode()
+		if mode == "Touch" then
 			key.Text = if kind == "hold" then "HOLD" else "TAP"
 			key.TextSize = 42
 			key.Position = UDim2.fromScale(0, 0)
 			key.Size = UDim2.fromScale(1, 1)
 			verb.Visible = false
 		else
-			key.Text = if pad then "A" else "E"
+			key.Text = if mode == "Pad" then "" else "E" -- (a controller's A is drawn: ui/Keys)
 			key.TextSize = 66
 			key.Position = UDim2.fromScale(0, 0.06)
 			key.Size = UDim2.fromScale(1, 0.58)
@@ -879,6 +892,7 @@ function Tasks.start()
 		S.busy = false
 		S.fire("busy")
 		ContextActionService:UnbindAction("TourTask")
+		ContextActionService:UnbindAction("TourTaskStop")
 		Cursor.need("Task", false)
 		d.pose.active = false
 		gui.Enabled = false
@@ -900,8 +914,13 @@ function Tasks.start()
 		-- (the server takes none sooner than config/Night.TaskLeast)
 		task.delay(math.max(0.7, Config.TaskLeast + 0.2 - (os.clock() - d.since)), function()
 			if doing == d then
-				Net.fire("NightTask", "done")
-				stop()
+				if d.practice then
+					stop()
+					d.practice()
+				else
+					Net.fire("NightTask", "done")
+					stop()
+				end
 			end
 		end)
 	end
@@ -991,13 +1010,15 @@ function Tasks.start()
 	end)
 	local function giveUp()
 		if doing and not (doing :: Doing).over then
-			Net.fire("NightTask", "stop")
+			if (doing :: Doing).practice == nil then
+				Net.fire("NightTask", "stop")
+			end
 			stop()
 		end
 	end
 	stopButton.Activated:Connect(giveUp)
 
-	local function begin(m: Model, id: string)
+	local function begin(m: Model, id: string, practice: (() -> ())?)
 		local p = poseOf(m)
 		local g = GAMES[id]
 		if p == nil or g == nil or doing ~= nil then
@@ -1016,6 +1037,7 @@ function Tasks.start()
 			pausedTill = now + 0.4,
 			lastPress = 0,
 			over = false,
+			practice = practice,
 		}
 		S.busy = true
 		S.fire("busy")
@@ -1037,6 +1059,18 @@ function Tasks.start()
 			Enum.KeyCode.ButtonA,
 			Enum.KeyCode.ButtonX
 		)
+		ContextActionService:BindActionAtPriority(
+			"TourTaskStop",
+			function(_, state: Enum.UserInputState): Enum.ContextActionResult
+				if state == Enum.UserInputState.Begin then
+					giveUp()
+				end
+				return Enum.ContextActionResult.Sink
+			end,
+			false,
+			3000,
+			Enum.KeyCode.ButtonB
+		)
 		local words = Config.TaskWords[id]
 		title.Text = words.prompt
 		how.Text = words.how
@@ -1053,6 +1087,17 @@ function Tasks.start()
 		popped += 1
 		pop.Visible = false
 		gui.Enabled = true
+	end
+
+	-- THE TUTORIAL'S (controllers/Practice): the same station and the same game, `done` when it's
+	-- mended; its station drawn like the tour's while it's there (nil: put away)
+	local practiceStation: Model? = nil
+	function Tasks.station(m: Model?)
+		stop()
+		practiceStation = m
+	end
+	function Tasks.practice(m: Model, id: string, done: () -> ())
+		begin(m, id, done)
 	end
 
 	S.changed:Connect(function(what: string, kind: any, data: any)
@@ -1112,7 +1157,11 @@ function Tasks.start()
 		local cam = workspace.CurrentCamera
 		-- every station
 		local folder = workspace:FindFirstChild("NightTasks")
-		for _, m in (if folder then folder:GetChildren() else {}) :: { Instance } do
+		local all = (if folder then folder:GetChildren() else {}) :: { Instance }
+		if practiceStation then
+			table.insert(all, practiceStation)
+		end
+		for _, m in all do
 			if not m:IsA("Model") then
 				continue
 			end
@@ -1163,7 +1212,11 @@ function Tasks.start()
 		local p = d.pose
 		local c = player.Character
 		local h = c and c:FindFirstChildOfClass("Humanoid")
-		if p.model.Parent == nil or workspace:GetAttribute("NightStage") ~= "roam" or h == nil then
+		if
+			p.model.Parent == nil
+			or h == nil
+			or (d.practice == nil and workspace:GetAttribute("NightStage") ~= "roam")
+		then
 			stop()
 			return
 		end

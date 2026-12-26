@@ -29,6 +29,7 @@ local RunService = game:GetService("RunService")
 
 local Aim = require(ReplicatedStorage.Shared.util.Aim)
 local Cosmetics = require(ReplicatedStorage.Shared.config.Cosmetics)
+local Lamp = require(ReplicatedStorage.Shared.util.Lamp)
 local Weapons = require(ReplicatedStorage.Shared.util.Weapons)
 
 local Hands = {}
@@ -47,6 +48,10 @@ type Kit = {
 	gunMid: Vector3,
 	holder: Folder,
 	stabbing: boolean,
+	up: boolean, -- the revolver held out ahead (in the dark)
+	lamp: Model?, -- in the left hand, on the tour
+	left: Motor6D?, -- the left shoulder, and its own C0
+	leftC0: CFrame,
 }
 
 local kits: { [Model]: Kit } = {}
@@ -237,6 +242,10 @@ function Hands.give(model: Model)
 		gunMid = middle(gun),
 		holder = holder,
 		stabbing = false,
+		up = false,
+		lamp = nil,
+		left = nil,
+		leftC0 = CFrame.identity,
 	}
 	kits[model] = kit
 	Hands.reskin(model)
@@ -276,9 +285,43 @@ local function aimAt(model: Model, who: Model?)
 	CollectionService:AddTag(model, "Aiming")
 end
 
+-- THE LAMP (shared/util/Lamp), held out in the left hand for the whole tour (the user, 2026-12-26:
+-- "people run around with the lamp"); controllers/Night/lamps hangs it straight and burns it
+local LAMP_ARM = 42 -- degrees the arm is raised
+function Hands.lamp(model: Model, on: boolean)
+	local kit = kits[model]
+	if kit == nil or (kit.lamp ~= nil) == on then
+		return
+	end
+	if not on then
+		(kit.lamp :: Model):Destroy()
+		kit.lamp = nil
+		if kit.left and kit.left.Parent then
+			kit.left.C0 = kit.leftC0
+		end
+		return
+	end
+	local hand = model:FindFirstChild("LeftHand") :: BasePart?
+	local arm = model:FindFirstChild("LeftUpperArm")
+	local shoulder = arm and arm:FindFirstChild("LeftShoulder")
+	if hand == nil or shoulder == nil or not shoulder:IsA("Motor6D") then
+		return
+	end
+	kit.left, kit.leftC0 = shoulder, shoulder.C0
+	shoulder.C0 = shoulder.C0 * CFrame.Angles(math.rad(LAMP_ARM), 0, 0)
+	local made = Lamp.new(kit.k)
+	local at = CFrame.new(0, -0.2 * kit.k, 0)
+	weld(made.model, hand, at * CFrame.Angles(math.rad(-LAMP_ARM), 0, 0));
+	(made.root:FindFirstChild("Hold") :: Weld):SetAttribute("At", at)
+	kit.lamp = made.model
+	made.model.Parent = kit.holder
+	CollectionService:AddTag(made.model, "NightLamp")
+end
+
 function Hands.drop(model: Model)
 	local kit = kits[model]
 	if kit then
+		Hands.lamp(model, false)
 		kits[model] = nil
 		aimAt(model, nil)
 		if kit.shoulder then
@@ -311,6 +354,10 @@ function Hands.hold(model: Model, what: string)
 	-- (a knife that plays in the hand, OBSIDIAN's flip, plays only while it's there:
 	-- controllers/KnifeFlip)
 	kit.knife:SetAttribute("Held", what == "Knife")
+	-- (just thrown: back at once, or the one bare back as the lights come on is the murderer's)
+	if what ~= "Knife" and kit.knife.Parent ~= kit.holder then
+		kit.knife.Parent = kit.holder
+	end
 	-- (its size for where it goes: BACK_GROW on the back; its middle measured as it now is)
 	local grow = if what == "Knife" then 1 else BACK_GROW
 	local was = kit.knife:GetAttribute("Grown")
@@ -334,6 +381,7 @@ function Hands.hold(model: Model, what: string)
 			else scaled(ON_BACK_GUN, kit.k) * CFrame.new(-kit.gunMid)
 	)
 	if what ~= "Revolver" then
+		kit.up = false
 		aimAt(model, nil)
 		if kit.shoulder and not kit.stabbing then
 			kit.shoulder.C0 = kit.c0
@@ -354,13 +402,20 @@ local function pointing(kit: Kit, dir: Vector3): CFrame?
 	return CFrame.new(kit.c0.Position) * r
 end
 
+-- the arm at rest: hanging, or the revolver held out ahead (`up`)
+local function rest(kit: Kit): CFrame
+	return if kit.up then kit.c0 * CFrame.Angles(math.rad(78), 0, 0) else kit.c0
+end
+
 -- the same, reaching for it first: the arm goes back to the belt, the weapon comes into the hand,
 -- and the arm comes back down (a draw, not a pop)
-function Hands.draw(model: Model, what: string)
+-- (`up`: held out ahead once it's drawn, the revolver in the dark)
+function Hands.draw(model: Model, what: string, up: boolean?)
 	local kit = kits[model]
 	if kit == nil then
 		return
 	end
+	kit.up = up == true
 	local shoulder = kit.shoulder
 	local torso = shoulder and shoulder.Part0 :: BasePart?
 	if shoulder == nil or torso == nil or kit.stabbing then
@@ -389,11 +444,11 @@ function Hands.draw(model: Model, what: string)
 		if kits[model] == kit then
 			Hands.hold(model, what)
 			if shoulder.Parent and reach then
-				shoulder.C0 = reach:Lerp(kit.c0, 0.5)
+				shoulder.C0 = reach:Lerp(rest(kit), 0.5)
 				task.wait(0.06)
 			end
 			if shoulder.Parent and model:GetAttribute("Holding") == what and not kit.stabbing then
-				shoulder.C0 = kit.c0
+				shoulder.C0 = rest(kit)
 			end
 		end
 	end)
@@ -474,6 +529,57 @@ function Hands.stab(model: Model)
 			kit.shoulder.C0 = kit.c0
 		end
 		kit.stabbing = false
+	end)
+end
+
+-- the knife leaves the hand: the arm of a stab, and the next knife there a moment later
+function Hands.throw(model: Model)
+	local kit = kits[model]
+	if kit == nil then
+		return
+	end
+	Hands.stab(model)
+	local knife = kit.knife
+	task.delay(0.1, function()
+		-- (put away already: the dark's over)
+		if kits[model] ~= kit or kit.knife ~= knife or model:GetAttribute("Holding") ~= "Knife" then
+			return
+		end
+		knife.Parent = nil
+		task.wait(0.6)
+		if kits[model] == kit and kit.knife == knife then
+			knife.Parent = kit.holder
+		end
+	end)
+end
+
+-- a shot: the arm on `dir`, a kick up, and back
+function Hands.shoot(model: Model, dir: Vector3)
+	local kit = kits[model]
+	if kit == nil or kit.shoulder == nil or kit.stabbing then
+		return
+	end
+	local on = pointing(kit, dir)
+	if on == nil then
+		return
+	end
+	kit.stabbing = true
+	local shoulder = kit.shoulder :: Motor6D
+	shoulder.C0 = on
+	task.spawn(function()
+		task.wait(0.07)
+		if shoulder.Parent then
+			shoulder.C0 = on * CFrame.Angles(math.rad(26), 0, 0)
+		end
+		task.wait(0.12)
+		if shoulder.Parent then
+			shoulder.C0 = on
+		end
+		task.wait(0.25)
+		kit.stabbing = false
+		if shoulder.Parent and kits[model] == kit then
+			shoulder.C0 = rest(kit)
+		end
 	end)
 end
 

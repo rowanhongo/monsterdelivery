@@ -37,6 +37,7 @@ local ItemIcons = require(ReplicatedStorage.Shared.config.ItemIcons)
 local Cane = require(script.Parent.Parent.Parent.ui.Cane)
 local G = require(script.Parent.Parent.Night.gallery)
 local Paper = require(script.Parent.Parent.Night.paper)
+local S = require(script.Parent.Parent.Night.state)
 local picture = require(script.Parent.picture)
 
 local make = G.make
@@ -397,14 +398,15 @@ end
 
 -- THE WINDOW in `gui`
 function Locker.build(gui: ScreenGui, spec: Spec): Locker
-	local W, H = spec.w, spec.h
+	local phone = S.phone()
+	local W, H = spec.w, G.tall(spec.h)
 	local holder, panel = Paper.window(gui, {
 		Name = "Window",
 		AnchorPoint = if spec.right then Vector2.new(1, 0.5) else Vector2.new(0.5, 0.5),
 		Position = if spec.right then UDim2.new(1, -28, 0.53, 0) else UDim2.fromScale(0.5, 0.54),
 		Size = UDim2.fromOffset(W, H),
 	}, W)
-	if spec.right then
+	if spec.right and not phone then
 		-- (you stand on the left half of the screen: the window keeps to the right half)
 		G.fit(holder, W * 2 + 80, H + 100)
 	else
@@ -463,10 +465,11 @@ function Locker.build(gui: ScreenGui, spec: Spec): Locker
 		local n = #spec.tabs
 		local gap = 12
 		local TW = math.floor((W - PAD * 2 - gap * (n - 1)) / n)
-		local TH = 64
+		local TH = if phone then 54 else 64
+		local TY = if phone then 106 else 100
 		local row = make("Frame", {
 			Name = "Kinds",
-			Position = UDim2.fromOffset(PAD, 100),
+			Position = UDim2.fromOffset(PAD, TY),
 			Size = UDim2.new(1, -PAD * 2, 0, TH),
 			BackgroundTransparency = 1,
 			ZIndex = 2,
@@ -479,7 +482,7 @@ function Locker.build(gui: ScreenGui, spec: Spec): Locker
 		for k, t in spec.tabs do
 			tabs[t.name] = tab(row, k, t, TW, TH, spec.pick, isOpen)
 		end
-		pageY = 100 + TH + 16
+		pageY = TY + TH + (if phone then 10 else 16)
 	end
 	local function mark(name: string)
 		open = name

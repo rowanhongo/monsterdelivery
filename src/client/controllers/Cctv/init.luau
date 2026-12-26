@@ -27,8 +27,8 @@ local RunService = game:GetService("RunService")
 
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local Areas = require(ReplicatedStorage.Shared.util.MuseumAreas)
-local Device = require(ReplicatedStorage.Shared.util.Device)
 local Input = require(script.Parent.Input) :: any
+local Keys = require(script.Parent.Parent.ui.Keys)
 local Layout = require(ReplicatedStorage.Shared.config.MuseumLayout)
 local Net = require(ReplicatedStorage.Shared.net)
 
@@ -265,11 +265,7 @@ local function makeStopBar(): ScreenGui
 	words.TextSize = 14
 	words.TextColor3 = BONE_IVORY
 	words.Parent = button
-	local function showKey()
-		cap.Visible = not Device.prefersTouch()
-	end
-	showKey()
-	Device.onPreferredInputChanged(showKey)
+	Keys.cap(cap, "E", Enum.KeyCode.ButtonX, 26)
 	button.Parent = gui
 	button.Activated:Connect(function()
 		if watching then

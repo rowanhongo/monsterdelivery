@@ -6,8 +6,8 @@
 -- sources: docs/skeleton/murder-tour.md):
 --   * THE TOUR BAR, top middle: the room you're in and what's happening | the clock | guests left;
 --     THE JOB under it: the tasks done, the safes locked, unlocked or open. Level with
---     Roblox's buttons when there's room beside them, else just under them. When a kill drops the
---     blackout's clock to 4 seconds, the clock pops red.
+--     Roblox's buttons when there's room beside them, else just under them. The clock is the round's
+--     while the lights are on, and the stage's own in the dark and at a meeting.
 --   * THE CURATOR speaks in a dialogue box, as in the user's western detective reference: a cream
 --     card under a dark "THE CURATOR" tab, his live face beside it (the user, 2026-12-06: "with the
 --     stork's face as he speaks... so that they know who's speaking"), his words typed out with
@@ -54,6 +54,7 @@ local GREEN = Color3.fromHex("#2F7D46") -- a win, on paper
 -- the bar's cards (px at scale 1)
 local BAR_H = 62
 local STAGE_W, CLOCK_W, LEFT_W = 250, 96, 128
+local STAGE_W_PHONE = 190
 local BAR_GAP = 8
 local CURATOR_MAX = 560 -- the Curator's box at its widest (px at scale 1)
 local FACE = 64 -- the Curator's face
@@ -167,7 +168,7 @@ function Hud.start()
 		LayoutOrder = 3,
 		Size = UDim2.fromOffset(LEFT_W, BAR_H),
 	})
-	text(leftPlate, {
+	local leftLabel = text(leftPlate, {
 		Name = "Label",
 		Position = UDim2.fromOffset(10, 5),
 		Size = UDim2.new(1, -20, 0, 14),
@@ -388,10 +389,18 @@ function Hud.start()
 	end)
 	-- shown once the role card has flown into it (Night/reveal), or once you're a ghost
 	local revealed = false
-	local function showRole()
+	local showRole: () -> ()
+	workspace:GetAttributeChangedSignal("NightPhase"):Connect(function()
+		showRole()
+	end)
+	function showRole()
 		local on = S.role ~= nil
 		-- (you've just died: the card has the screen)
-		role.Visible = on and (revealed or S.out) and not S.hushed()
+		-- (gone for the end: the winners' banner has the screen's top)
+		role.Visible = on
+			and (revealed or S.out)
+			and not S.hushed()
+			and workspace:GetAttribute("NightPhase") ~= "Over"
 		if not on then
 			return
 		end
@@ -404,12 +413,14 @@ function Hud.start()
 				"You're a <b>ghost</b>. Fly about and PREDICT who dies next, for doubloons."
 		elseif S.role == "Murderer" then
 			roleName.set("MURDERER", true)
-			infoText.Text =
-				"You're <b>the murderer</b>. STAB one guest each time the lights go out. You see everyone on the map. Three blackouts without a kill and you lose!"
+			infoText.Text = string.format(
+				"You're <b>the murderer</b>. Switch the LIGHTS OUT, then stab or throw your knife for %d seconds. You see everyone on the map. If the time runs out, you lose!",
+				NightConfig.Stage.blackout
+			)
 		else
 			roleName.set("GUEST")
 			infoText.Text =
-				"You're <b>a guest</b>. Do the tasks before the lights go out and the safes unlock: the only safe places in the dark. Find a body? Report it!"
+				"You're <b>a guest</b>. Last till the time runs out, or work out who the murderer is. Do the tasks to unlock the safes. In the dark, hide in one or shoot the glowing eyes: 3 bullets a round, and a hit stuns them. Find a body? Report it!"
 		end
 	end
 
@@ -676,6 +687,35 @@ function Hud.start()
 	})
 	local jobRoom = 0
 	local place: () -> ()
+	-- A PHONE (S.phone): the bar in the row of Roblox's own buttons, between them and the corner map,
+	-- as big as fits there; the job and the Curator's words under it, clear of the map; the badge
+	-- under Roblox's buttons
+	local function placeOnPhone(inset: Rect, screen: Vector2)
+		local scale = S.scale()
+		local from = inset.Min.X + 8
+		local to = screen.X - 12 - S.mapWide() * scale - 10
+		local whole = bar.Size.X.Offset
+		barScale.Scale = math.clamp((to - from) / whole, 0.5, scale)
+		local w, h = whole * barScale.Scale, BAR_H * barScale.Scale
+		local mid = math.max(math.min(screen.X / 2, to - w / 2), from + w / 2)
+		local y = math.max(4, inset.Min.Y + (inset.Height - h) / 2)
+		bar.Position = UDim2.fromOffset(mid, y)
+		job.Position = UDim2.fromOffset(mid, y + h + 6)
+		local under = y + h + 8
+		if curWhere == "bottom" then
+			cur.AnchorPoint = Vector2.new(0.5, 1)
+			cur.Position = UDim2.new(0.5, 0, 1, -screen.Y * 0.04)
+		else
+			cur.AnchorPoint = Vector2.new(0.5, 0)
+			cur.Position = UDim2.fromOffset(mid, under)
+		end
+		-- (his face takes some of the room too)
+		local room = 2 * math.min(to - mid, mid - 12) / scale - FACE * 1.2 - 20
+		curWidth.MaxSize = Vector2.new(math.clamp(room, 220, CURATOR_MAX), 200)
+		role.Position = UDim2.fromOffset(12, inset.Max.Y + 6)
+		card.Size = UDim2.fromOffset(math.min(460, screen.X * 0.9 / scale), 0)
+		S.below = under + 90 * scale
+	end
 	local function whereAmI(): string?
 		local c = player.Character
 		local r = c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -706,20 +746,23 @@ function Hud.start()
 				if anyOpen() then
 					words, colour = "SAFES OPEN!  GET IN ONE", Color3.fromHex("#8FE0A0")
 				else
-					words, colour = "SAFES TAKEN!  RUN", Color3.fromHex("#FF8A8F")
+					words, colour = "SAFES TAKEN!  SHOOT THE EYES", Color3.fromHex("#FF8A8F")
 				end
 			elseif safes == "locked" then
-				words, colour = "SAFES LOCKED!  RUN", Color3.fromHex("#FF8A8F")
+				words, colour = "SAFES LOCKED!  SHOOT THE EYES", Color3.fromHex("#FF8A8F")
+			elseif safes == nil then
+				words, colour = "SHOOT THE EYES!", Color3.fromHex("#FF8A8F")
 			end
 			if S.role == "Murderer" and not S.out then
-				words, colour = "STAB SOMEONE!", Color3.fromHex("#FF8A8F")
+				words, colour = "STAB OR THROW!", Color3.fromHex("#FF8A8F")
 			end
 		end
 		-- (a ghost has nothing to do about it)
 		if S.out then
 			words = ""
 		end
-		job.Visible = words ~= ""
+		-- (on a phone the Curator's words take its place while he talks: S.phone)
+		job.Visible = words ~= "" and not (S.phone() and cur.Visible and curWhere == "top")
 		jobWords.Text = words
 		jobWords.TextColor3 = colour
 		local room = if words ~= "" then 34 * S.scale() + 8 else 0
@@ -729,9 +772,20 @@ function Hud.start()
 		end
 	end
 	function place()
-		local scale = barScale.Scale
 		local inset = GuiService.TopbarInset
 		local screen = gui.AbsoluteSize
+		local phone = S.phone()
+		for _, l in { roomText, leftLabel } do
+			l.TextSize = if phone then 17 else 13
+			l.Position = UDim2.fromOffset(6, if phone then 3 else 5)
+			l.Size = UDim2.new(1, -12, 0, if phone then 17 else 14)
+		end
+		if phone then
+			placeOnPhone(inset, screen)
+			return
+		end
+		local scale = S.scale()
+		barScale.Scale = scale
 		local w = bar.Size.X.Offset * scale
 		local h = BAR_H * scale
 		local leftFree = inset.Min.X + 8
@@ -875,7 +929,6 @@ function Hud.start()
 	end)
 
 	-- the bar, each frame
-	local lastStage, lastEnds = nil, 0
 	local lastVoteTick = -1
 	RunService.RenderStepped:Connect(function(dt)
 		-- the card: in the middle of the screen, but never over the Curator's line (a phone is
@@ -936,24 +989,18 @@ function Hud.start()
 		stageWords.TextColor3 = if alarm then Paper.BLOOD else Paper.INK
 		-- the word never spills off its card: the card (and the bar) grow to fit it
 		local wide = stageWords.AbsoluteSize.X / math.max(barScale.Scale, 0.01)
-		local stageW = math.max(STAGE_W, math.ceil(wide) + 24)
+		local stageW = math.max(if S.phone() then STAGE_W_PHONE else STAGE_W, math.ceil(wide) + 24)
 		if stagePlate.Size.X.Offset ~= stageW then
 			stagePlate.Size = UDim2.fromOffset(stageW, BAR_H)
 			bar.Size = UDim2.fromOffset(stageW + CLOCK_W + LEFT_W + 2 * BAR_GAP, BAR_H)
 			place()
 		end
 		clockText.Text = clock(left)
-		clockText.TextColor3 = if stage == "blackout" or left <= 5
+		clockText.TextColor3 = if stage == "blackout"
+				or left <= (if stage == "roam" then 30 else 5)
 			then Color3.fromHex("#FF5A5F")
 			else Paper.PAPER
 		leftText.Text = tostring(workspace:GetAttribute("NightLiving") or 0)
-		-- THE KILL drops the blackout's clock to 4 seconds: it pops
-		if type(ends) == "number" then
-			if stage == lastStage and ends < lastEnds - 0.5 then
-				clockPop.Scale = 1.7
-			end
-			lastStage, lastEnds = stage, ends
-		end
 		if voteTick then
 			clockPop.Scale = 1.9
 		end

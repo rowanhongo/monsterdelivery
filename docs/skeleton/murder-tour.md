@@ -2692,3 +2692,315 @@ The same rules on both maps; the yacht is back in the vote (`ready = true`).
   is wide, a thin strip otherwise. Marks past its ends sit at its edge. M still shows the whole ship.
 - **The pool:** bots walk round it, and no one is placed in it for a meeting.
 - Ghosts can fly over the open decks but stay aboard.
+
+### Triangles, 12 seconds, a phone's own layout (2026-12-24, after the user's first round on a phone)
+
+- **Lights out is 12 s** (was 10: "a bit too short"). `config/Night` Stage.blackout.
+- **White triangles to the tasks** (controllers/Night/pointers): one for each task still to do. Out of
+  view, it sits on an oval inside the screen's edges and points the way to turn; in view, it floats over
+  the task pointing down. The nearest is bigger. Only the living, only with the lights on; gone within
+  12 studs, where the task's own button shows. The murderer sees them too, to fake with.
+- **A phone lays out its own way** (`S.phone()`, controllers/Night/state: a screen under 500 px tall,
+  whatever was last pressed). "The size of the UI on mobile, it's very big... it's blocking, and the
+  minimap doesn't fit": everything is 0.7 (was 0.85), the bar sits in the row of Roblox's own buttons,
+  the map is up in the corner, the Curator's words take the tasks line's place while he talks, and
+  TARGETED BY starts at the top so it can be read. The smallest words are drawn bigger to make up.
+- **40 floating coins each** every lights-on (was 18, from when a tour was one room at a time). Those
+  over 90 studs from the camera stay still and unlit. No FPS cost measured in Studio.
+- **Ghosts see the vote's face close-ups** (Night/hands `ghostCloseUps`): the living's faces only; their
+  camera goes back to whoever they were watching as the shots go.
+- **Checking a phone in Studio:** `StudioDeviceSimulatorService:SetDeviceAsync("samsung_galaxy_s22_ultra")`
+  from a script, before Play.
+
+## A phone's lobby, windows and the EMOTE button (2026-12-24)
+
+The user, with a phone's lobby screenshot: "that side UI can also be fixed. And then I think there does need to be a
+permanent emote button so that people can easily access it. You can research where the other games place theirs... Mobile
+needs to be actively researched and resized." A phone is `S.phone()` (Night/state): a screen under 500 px tall.
+
+- **Researched.** Murder Mystery 2 on phones: a few small cards up the left, the thumbstick's corner left alone, "Emotes"
+  on the bottom edge in the lobby and the round alike. Roblox's guide (create.roblox.com/docs/ui/position-and-size): keep
+  the bottom corners clear, and put a button used often beside the jump button.
+- **EMOTE** (controllers/Emotes): a round button with a dancing figure, left of the jump button on touch, bottom right
+  corner elsewhere (with its "." key). Lobby and round. Gone only while revolvers are out, in a task or a safe, for a
+  ghost (DOWN has that spot) and under a phone's result card. It opens Roblox's own wheel.
+- **Side menu**: still two across, running down, but small, in the middle of the gap between Roblox's buttons and the
+  thumbstick. Two rows of three was tried and turned down ("I don't like the way they're like rows of three"); hung
+  straight off Roblox's buttons it was "raised too high". REWARDS drops "DAILY"; FREE HAT's badge is off there.
+- **Windows** (Gallery.fit, Gallery.tall): drawn 490 tall at most on a phone, so they shrink less and their words can be
+  read; 82% of the screen's height (all of it was "too big of a menu"). The X is a thumb's size. The daily rewards' CLAIM
+  sits on the foot. The inventory no longer shrinks to half the screen.
+- **STAB** sits right over the jump button: the museum's tall map pushed the meeting button into its old place.
+- **The end screen**: the lobby's countdown and murderer chance, and your role tag, no longer show over the winners.
+- Studio only: the FPS chip moves to the foot on a phone, the TEST tab is off there (T still opens the panel).
+- **The screen's size is waited for at boot** (init.client): it reads 1 x 1 for the first frames, which counted as a phone, so
+  windows could be built in the wrong layout.
+
+## The murderer's own lights, a set round, names, a tutorial (2026-12-24, evening)
+
+The user's list, after more play: names over heads while the lights are on and never in the dark; a
+way back to the lobby for a ghost; a round of a set time, as in Murder Mystery 2; the murderer
+decides when the lights go; as many kills as they like while they're off; a tutorial and a rules
+board; the murderer's part for sale outright.
+
+**The plan**
+
+1. **The round** lasts 3 minutes of walking about (`Night.RoundSeconds`); meetings stop the clock.
+   Time up: the guests win. This replaces "three quiet blackouts". No official length for MM2 was
+   found: fan pages say anything from 60 s to 3 minutes; what they agree on is that the innocents win
+   if the clock runs out.
+2. **LIGHTS OUT** is the murderer's button (F, ButtonY, a round button on a phone). The lights stutter
+   2.5 s (the safes open then), are out for 10 s, and every kill in that time counts. The button is
+   ready again 20 s after the lights went out; also 20 s after the round starts and after a meeting.
+3. **Tasks** left undone wait for the next lights-on, with what was done kept. Once all are done the
+   safes stay unlocked until the lights go; then new safes and new tasks.
+4. **Names**: small, in the bone colour, only in sight and near, never over each other; none at all
+   from the first stutter till the lights are back, for anyone.
+5. **BACK TO LOBBY** for ghosts, with their pay kept and WATCH to come back.
+6. **BE THE MURDERER** outright, 399 Robux (first 495, 5 x the 99 boost; 399 so a phone's 400 pack buys it), beside the boost in one window. Not a
+   random item, so it can be sold where the boost can't. Several buyers take turns, first bought first
+   served, and the window says how many tours before you buy.
+7. **The tutorial**, asked for once, before a new player is put in any tour: a minute of playing the
+   murderer, then a guest, in a private room. SKIP is always on screen.
+8. **HOW TO PLAY**, a board in the lobby by the inventory.
+
+**Built** (all of the above, both maps)
+
+- **The tutorial** (services/Practice, controllers/Practice): "NEW HERE? PLAY THE TUTORIAL?" with a big
+  green YES and red NO (Night/chunky; the first pop-up's buttons were "too long" and "not colorful",
+  so it follows Pet Simulator 99's and the DevForum's cartoon kits: one word, two shades, a thick
+  outline). A private copy of the Foyer for each player. As the murderer: LIGHTS OUT, two stabs, act
+  innocent. As a guest: mend the clock, get in the safe, see who walks by with a knife, report the
+  body, point at them. The last panel is three short lines and PLAY!. Not picked for a round
+  meanwhile. Analytics funnel "Tutorial" has every step.
+- **HOW TO PLAY** hangs beside the inventory, where MOST WINS was; its E / TAP plays the tutorial
+  again. MOST WINS is now on the south wall's west bay.
+- **A safe's slot** shows the room dimly in the dark (blackout SIGHT.Safe), in real rounds too: it was
+  pitch black, and seeing who passes is a clue worth hiding for.
+- **BOOST OR BUY** (RoundHud/boost): two bright cards, gold and red, with the same big buttons.
+  `Night.Turn.product` is 0, so BE THE MURDERER says SOON and is never prompted, till its developer
+  product (399 Robux) is made. The lobby card's button then reads GET 100%.
+- Played through in Studio: the tutorial on a computer; its murderer half, the safe and SKIP on a
+  phone's screen; a round as the murderer (two kills in one lights-out, a meeting that kept the clock
+  and the open safes, the clock running out: the guests win).
+
+**The vote: one tap** (the user, 2026-12-24: "it's very hard for them. So we should tell them tap
+someone to select... don't have to let them lock in again"; Night/hands)
+
+- TAP SOMEONE! (CLICK SOMEONE!, with a mouse) in big gold letters till you've picked, then PICKED: NAME.
+  The pick is the vote; tap someone else to change it. A tap counts anywhere on a body, head to feet,
+  and there's no sight in the middle of a phone's screen: it looked as if you had to aim.
+- LOCK IN (E) is optional and can't be undone. Once every player still in has locked in, the vote
+  goes straight to the close-ups. SKIP (X) as before.
+- Names and the task triangles were drawn 47 px left of their place on a phone with a notch: the
+  camera counts pixels from inside the notch (ScreenInsets.DeviceSafeInsets), their screens didn't.
+
+**Tutorial, ghosts, and the body that blinked out** (the user, 2026-12-24, playing it)
+
+- SIX NUMBERED STEPS with a dot each under the Curator's card. Step 1 is JOIN THE TUTORIAL, ticked as
+  you arrive ("1 should always be marked as joining tutorial... so that they don't feel like it's going
+  to take long"). Then: be the murderer, do a task, hide in a safe, report a murder, find the murderer.
+- THE SAFE: the camera turns you round to it as it unlocks; the run to it has no clock and can't be
+  failed; the dark is a dim blue there (Blackout's "Learner"), since in the real black even the gold
+  line was gone. After 12 seconds beside it you're stood at its door. Real rounds are as black as ever.
+- GHOSTS' BUTTONS are the tutorial's YES/NO shape (Night/chunky): red LOBBY, green PREDICT (dark CLOSE
+  while it's open), under the WATCHING card on a phone.
+- THE BODY VANISHED for half a second when the lights went out. Roblox draws a body with a Humanoid as
+  one lump and builds it again when any piece changes; hiding the glowing eyes did that. RULE: never
+  change a piece of a body (transparency, colour, size) at a moment people are looking. The eyes are
+  covered by black balls outside the body (Night/lids), and controllers/OutlineLod leaves your own body
+  alone while a scene has the camera. Keeping a spare copy of the meshes loaded did NOT help.
+- THE TAB LIST is Roblox's own: it shows every real player, and bots can't be put in it. The bots are
+  only in Studio.
+
+## Phones never see a key; controllers and consoles play everything (2026-12-25)
+
+The user: the tutorial said "press E" on the mobile emulator; make sure phones and consoles have no
+problems, and show console players a picture of the controls in the tutorial and on a button.
+
+- **Why the emulator said E**: Studio's phone admits to a keyboard once a real key is pressed.
+  `Device.mode()` ("Touch" / "Pad" / "Keys") is now the one answer, with `Device.onMode`; a Studio
+  session on an emulated phone stays one. A console (`IsTenFootInterface`) is always "Pad".
+- **Words and pictures of buttons** come from `src/client/ui/Keys.luau`: Xbox or PlayStation names
+  and pictures, by the controller in hand. Never write a key's name into a string.
+- **The layout**: A jump (ghost: up), X use, Y LIGHTS OUT (ghost: PREDICT), B back (ghost: down), RT
+  stab / pick (vote: X skip, Y lock in), LB meeting, LB/RB a ghost's players; D-pad up map, down
+  emote, left MENU (VOTE while the map vote is up; ghost: LOBBY; tutorial: SKIP), right CONTROLS.
+- **CONTROLS** (`controllers/Controls`): the pad drawn with every button named, first thing in the
+  tutorial and on D-pad right, on a controller only.
+- **Windows on a controller** (`src/client/ui/Focus.luau`): whatever comes up has a button lit, the
+  stick stays in it, B shuts it. `Paper.close` adds its window by itself; others call `Focus.add`.
+  Attribute `First` on a button = lit first. With nothing up, nothing may stay selected (Roblox picks
+  one by itself and it eats the D-pad). The X is never selectable.
+- Windows are drawn up to 1.4x bigger on a TV (`Gallery.fit`).
+- **BE THE MURDERER** is on sale: product 3751654878, 399 Robux (`Night.Turn`).
+- Checked in Studio as Xbox, PS5, phone and computer. Not on a real console or phone.
+- **To test a pad**: Studio's Device Simulator on `xbox` or `ps5` plus the Controller Emulator window
+  (reopen it each Play). Or the T panel's CONSOLE BUTTONS for the look alone.
+- A phone's controller only counts once it's pressed (`Device`, `padUsed`): a phone, or Studio after
+  its Controller Emulator, can list one nobody is holding, and the hints went by that.
+
+## The guns that got them, a free gun, a welcome badge, and bots that think (2026-12-25)
+
+- **THE WINNERS AND THEIR WEAPONS** (`controllers/Night/shooters`, called by `Night/finale`). A vote
+  shot the murderer: each person who had their revolver on them gets the whole screen in their bone
+  colour for a beat, on a gunshot (their skull with its hat, their own revolver kicking, their name),
+  then all of them side by side, a stripe each, under the banner and THEY SHOT THE MURDERER. The
+  murderer won: the same for them alone, their knife thrown forward on the stab's sound (the user:
+  "we should also do something like that for them for the knife"). Then the credits, then the card.
+  - Tried and dropped the same day: shop cards on a dark band ("so bad"), whole skeletons ("maybe just
+    the name and the gun, or the face, the skeleton and the gun").
+  - Two ViewportFrames, for these seconds only: one for the cuts, one for the group picture, both drawn
+    unseen beforehand (skulls moved, or a camera thrown across a set, came up empty for a frame). On a
+    ScreenGui of its own just under the finale's, whose ZIndex is global: inside it, it hid the banner.
+- **WELCOME BADGE** 153976286046218 on joining (`services/Badges`).
+- **THE FREE GUN: the GLACIER** for a favorite and a like (`controllers/FreeGun`, `config/Rewards.Free`).
+  Out of the shop's stock; ALL REVOLVERS still shows it, FREE.
+  - A stand in the courtyard, right in front of where you arrive (the user, of a tab in the rewards
+    window: "it won't be easy to see"). Gone once it's yours.
+  - It asks by itself after a round, never on joining; once a day, 3 times ever. The daily rewards wait
+    for the next trip back.
+  - FAVORITE is Roblox's own box, inside the game, and it tells us. A LIKE can't be asked for inside a
+    game or seen by one: it's the player's word (I'LL LIKE IT!), so nobody has to leave for the gun.
+  - `Rewards.Free.group`: a Roblox group's id turns on a JOIN GROUP step, which IS checked. 0 for now.
+- **BOTS VOTE ON WHAT THEY'VE SEEN** (`services/Night/suspicion`, numbers in `config/Night.BotVotes`).
+  The user: "the bots are very bad voters... not as instant as they were before. And blaming me so
+  much if there's no evidence... the rest don't vote with you". The cause: `BotRead` made most bots
+  leave the murderer out of their picks on purpose. Gone. Now each bot remembers, through the round,
+  who was by the bones as the lights came on, who was in a safe at a kill (cleared), a rare glimpse of
+  the knife, and who had an innocent shot; a player's accusation is followed by about two in three.
+  Sure of nobody, it holds its fire. Nothing but the glimpse knows who the murderer is.
+  Simulated with 8 guests: with no help from the player the murderer is shot at the first vote about
+  20% of the time, at later ones about 29%, and the guests win about 55% of rounds; an innocent player
+  is shot 1 or 2% of votes; if the player accuses the right one, about 81% the first time. Real rounds
+  run a little sharper than that (a bot murderer often stays by the bones): four at slightly stronger
+  settings were caught twice on the first vote and twice on the second. Turn `look` and `glance` in
+  BotVotes down or up for duller or sharper bots. The log's "votes" line says how many were right.
+- **THE TASKS' MARKS, where you're looking** (`controllers/Night/pointers`). The white triangles at the
+  screen's edges are gone (the user: "very weird... they should only show [when] I'm looking straight
+  so I can see them. Or maybe... a different color or highlighted better"). Now the minimap's yellow
+  "!" floats over each task you're facing, through walls, the nearest one bigger; and that task itself
+  has a yellow glow when it's in sight within 110 studs. Which way to turn is the minimap's to say.
+
+## The event's light opening, and a coin fix (2026-12-25)
+
+- **THE OPENING** (`controllers/EventDisplay`). The user: "since this is our first event, we'll do
+  nothing crazy... have the guns go in the sky, spin around, appear, and then they all fly into the
+  shop". The six appear one by one in front of wherever you're looking, circle and spin, fly into the
+  stall with a chime each, then NEW IN THE SHOP!. Once a visit, the first time you're free in the
+  lobby with the event on (it waits for the tutorial question, a window, a tour). The ring of items
+  round the tree and its prompt are gone.
+- **THE CANDY CANE** is a model: `ReplicatedStorage.CandyCane`, two unions built in Studio, IN THE
+  PLACE FILE (Ctrl+S). Flat pictures of canes are still the drawn one (`Event.CaneIcon` 0).
+- **ROBUX PRICES** as in `config/Event` (packs 49, 99, 199, 499, 999): the user makes the products
+  just before the update. They publish at 20:30 Nairobi, 26 Dec; it opens at 21:00.
+- **HALF THE COINS WERE ON THE OTHER MAP** since the yacht: `Doubloons.floorSpots` had every map's
+  floor in one list. Now it's tonight's map only, so guests find about twice the doubloons.
+- **ONE TASK MARK** (`Night/taskmark`): the round's yellow "!" and glow are the tutorial's too.
+- **THE FREE GUN's X** has its own row over the card, their left edges in line.
+- **THE EYE STAYS ALL THE DARK** (`Night/watched`): it opened every blackout for 3 s and then only
+  within 22 studs of the murderer. The user: "should be there for the whole night if I'm not in a safe
+  area. To keep the excitement up". Shut in a safe it goes. The heartbeat, the pupil and the red edges
+  are still stronger the nearer the murderer is.
+- **ROBLOX PLAYER LIST (Tab) IS OFF** (`controllers/RoundHud`, the user 2026-12-25). Roblox's menu (Esc > People) still lists the real players; a game cannot hide that.
+
+## Cheaters (2026-12-25, before the ads)
+
+The user: "hackers can hack and get all the guns or stuff, any crazy movements... or affect our
+rollbacks", then "make sure none of these have adverse effects... just saying it was catching you
+cheating and kicking you off". Every message the loaded services listen to was read.
+
+- **ALREADY SAFE**: prices, stock, coins, rewards, receipts and saves are all decided by the server
+  (one session per save; a purchase is recorded and saved before it's granted).
+- **NOBODY IS KICKED FOR MOVING.** `services/AntiCheat` only puts back. A lagging player may catch up
+  1.5 s of running in one leap; just after one, no stab and no coin for 1 s.
+- **SPEED**: each check used to give a fresh 6 studs, so twice the speed passed. Now it's a budget
+  that fills at 1.25 x their speed.
+- **WALLS**: put back when the map's wall lies between two checks, a body's width either side too.
+- **SECRETS** (`util/Own`): attributes on a Player go to every screen. The murderer's chance, queue,
+  boost, turn and "Watched" are now on a gui only that player gets. Kills and tasks are counted in
+  the round but shown on the player when it ends (`Records.add(..., true)`, `Records.tell`).
+- **THE TUTORIAL** couldn't be left out of a tour while its room streamed in, which left the movement
+  check off in the round: "PracticeSoon" holds the tours off.
+- **REPORTING A BODY** needs you within 30 studs. **FLOODING**: 60 messages a second each (`net`).
+- Not preventable: seeing through walls, or glowing players, on a cheat's own screen.
+
+## The first ad's numbers, and rounds that left new players behind (2026-12-26)
+
+- **THE NUMBERS** (Dec 26, 9:00, 73 new players): lobby 66, first round started 47, finished 23, second
+  started 16, third started 9. Ad: 13,652 seen, 366 clicks (2.7%), 49 plays so far (up to 48 h late),
+  5.52 USD. By picture: the skull with the title 3.4%, the red murderer 2.5%, the lantern 2.4%, the sofa
+  2.4%, the eyes in the dark 1.6%.
+- **AGES 16+ ONLY** till 100 "highly engaged" players (3 at 1:00) and a refundable 1,000 Robux fee:
+  Creator Hub > Publish settings > Manage audience.
+- **THE BUG**: a round started 12 s after a player landed, even while they were alone and still on "play
+  the tutorial?" or in the tutorial. They then waited out a round of bots: 231 s, measured in Studio.
+  Now a round waits if everyone here is still learning (`learning` in services/Rounds), and a round with
+  only bots in it ends as soon as someone is ready (`Night.abandoned`). Tested alone in Studio on 2026-12-26, not with two players.
+- **TRACKING**: the "Tour" funnel (Stop 1, 2, 3...) is replaced by "Round" (its steps: below).
+- Roblox shows custom events ("Left") about a day or more late; funnels within hours.
+
+### The same day: a new player's first turns, and tracking to the next round
+
+- **A NEW PLAYER IS THE MURDERER IN THEIR FIRST ROUND** (the user: "if a new player joins, they always get
+  murderer... to keep them hooked"), and again by their 7th if the draw hasn't picked them in between; then
+  the draw like anyone's. `newcomer` in Night/odds, `NewPlayerAgain` in config/Night, `MurdererStart` in the
+  save. Anyone who had finished a round before this isn't new. A bought turn still goes first; a new
+  player's turn uses up no boost; several new players take turns.
+- **IT NEVER SAYS SO**: the ordinary role card. The lobby's chance is hidden from everyone while a new
+  player is waiting (100% would give it away), except from someone holding a boost: Roblox's paid random
+  items rules want the true number shown.
+- **A LEARNER IS WAITED FOR** if there's no other player ready, even with others sitting out.
+- **A ROUND WITH ONLY BOTS LEFT** isn't cut off any more: its clock runs out in 10 to 20 s, and it ends like
+  any round, by the time, a kill or a vote. A ghost who floats back in puts the clock back.
+- **THE FUNNELS**: Onboarding 24 steps (+ Tutorial answered, Countdown seen, First thing done, First kill,
+  First meeting, Second countdown seen, up to the 7th round); Round 10 steps, to "Next round started"; Tutorial 14 steps, to "Real round started". Roblox's
+  filters read only a funnel's FIRST step, so role, which round and alone/with players go on "Started".
+  "Left" says murderer, guest, or how long they'd been a ghost. "WaitedForRound" is the seconds waited.
+  Look only at dates after the publish: the steps' numbers changed.
+- **HOLES FOUND BY QUITTING ON PURPOSE** (the user: "make sure we understand exactly where people are
+  leaving"): "Joined" waited up to 5 s, so whoever left at once was never counted; a living player who quit
+  was told as a ghost, and a murderer quitting ended the round first, so they counted as having FINISHED it
+  (old "Left" and "First tour finished" numbers carry both mistakes). Now each player's place is noted twice
+  a second (`spot` in services/Analytics) and the last note is what "Left" says. It names the lobby window
+  that was up ("window FreeGun"), and "server closed" for a publish or restart. The frame rate is measured
+  in the first 15 s too: before, only of players who stayed 2 minutes.
+- **PUBLISHED 26 Dec 2026, 14:11 Nairobi (11:11 UTC)** with all of the above. Read the funnels from 27 Dec on:
+  earlier numbers are the old steps, the lobby bug and the wrong "Left". Ad pictures left alone until then.
+
+## The pull-back bug, five minutes, and THE LAMPS (2026-12-26, afternoon)
+
+- **NOBODY IS EVER MOVED BY THE MOVEMENT CHECK** (the user: "returning people, that's a very bad bug... we can
+  just log it"). What pulled a player back up the Dino Hall balcony was `keepIn` (services/Night): it took 20
+  studs of falling for falling out of the map, over and over, and out of the meeting's ring too. Now it acts
+  only 16 studs under the ground floor. services/AntiCheat only logs: "OddMove", and a count in the save
+  (`Suspicion`). After a leap a stab, a throw and a coin still wait a second.
+- **ROUNDS 5 MINUTES, 20 S OF LIGHT** after each blackout (counted from the lights coming ON), **EASIER STABS**
+  (8.5 studs all round you, live for 0.35 s). Published on their own first: v1274, 14:38 Nairobi.
+- **THE THROW**: a second button beside STAB (Q, L2). One a second, straight ahead, into the first guest in the
+  way; walls stop it; everyone sees and hears it.
+- **LAMPS**: everyone, the murderer too, carries a lantern while the lights are on (`shared/util/Lamp`): its flame
+  wavers, gutters in the flicker and is blown out, with a puff of smoke, as the dark comes. Only your own gives
+  real light. The first one, built from plain parts, was rejected ("looks nothing like the one in the
+  advertising thumbnail... trash"): it is now that picture's hurricane lantern, its outline traced from it
+  (Desktop\Roblox Assets\Skullduggery\Lamp: lantern.py, then tone.py and finish.py), as `ReplicatedStorage.Lantern`.
+  **The murderer's is only pretence** (the user): it's put down as the knife comes out and in hand again 0.4 s
+  before the lights, so nothing shows who had none. The rooms stay almost as bright as before: dimmed properly,
+  the dark-floored ones were lost ("don't make it too dark").
+- **THE DARK IS A FIGHT** (`services/Night/darkfight`, `controllers/Night/fight`): every guest's revolver is out,
+  and you see yours over the dark (`Night/darkview`): held up at the lower right in your own bony hand, kicking
+  as you fire. (Drawn where the skeleton holds it, it pointed straight away from you, a grey smudge: "I don't
+  understand what's happening with the gun".) **3 bullets each for the whole round**, three brass rounds by SHOOT.
+  A hit stuns the murderer 3 s, never kills; they can't be stunned again for 3 s after. A guest hit isn't hurt.
+  Every shot lights the room for half a second for whoever's near: a glimpse of the murderer's colour.
+  The vote and the safes stay as they were.
+- **THE MURDERER'S EYES** (`Night/eyes`) are the only thing that shows: from in front, not through walls, not to
+  ghosts, and shut 1.2 s before the lights (or following them would name someone). Yellow and rolling while
+  stunned; the stun is always lifted before the lights come on. **The drawn eye that watched you is gone**, so
+  eyes always mean the murderer; the heartbeat, red edges and WATCH YOUR BACK stay.
+- **THE TUTORIAL**: stab one guest, THROW at the other; then as a guest: the clock, glowing eyes, SHOOT, run to the
+  safe while they're stunned, report, accuse.
+- **BOTS** throw now and then, and fire at eyes they see at most once each a blackout, mostly missing.
+- **THE SHOT**: the winners' muzzle star (`Paper.flash`), an orange streak over the dark, sparks where it lands.
+  Neon shows yellower than its colour: the lantern's glass is #FF7A1E to come out amber.
+- **PUBLISHED 26 Dec 2026, 17:12 Nairobi (14:12 UTC), v1287**, with everything in this section.

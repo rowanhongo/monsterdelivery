@@ -42,11 +42,13 @@ local BOB = 0.25 -- studs up and down
 -- dull it; the shine flashes on top of that
 local COIN_GLOW = 1.8
 local SHINE = 0.9
+local LIT = 90 -- studs from the camera: past it a coin keeps still, unlit (40 of them on a phone)
 
 type Coin = {
 	part: BasePart,
 	mesh: SpecialMesh,
 	star: UIScale,
+	glow: PointLight?,
 	at: Vector3,
 	phase: number,
 	taken: boolean,
@@ -203,6 +205,7 @@ function Coins.start()
 							part = part,
 							mesh = mesh,
 							star = star,
+							glow = part:FindFirstChildOfClass("PointLight"),
 							at = at,
 							phase = k * 1.7,
 							taken = false,
@@ -222,8 +225,13 @@ function Coins.start()
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local alive = S.role ~= nil and not S.out
+		local eye = workspace.CurrentCamera.CFrame.Position
 		for k, c in coins do
-			if not c.taken then
+			local close = (c.at - eye).Magnitude < LIT
+			if c.glow and c.glow.Enabled ~= close then
+				c.glow.Enabled = close
+			end
+			if not c.taken and close then
 				local y = math.sin(t * 2 + c.phase) * BOB
 				-- on its edge, spinning round the up axis
 				c.part.CFrame = CFrame.new(c.at + Vector3.new(0, y, 0))

@@ -55,12 +55,16 @@ local Config = require(ReplicatedStorage.Shared.config.Night)
 local Device = require(ReplicatedStorage.Shared.util.Device)
 local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Net = require(ReplicatedStorage.Shared.net)
-local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
+local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
+local Chunky = require(script.Parent.chunky)
 local Gal = require(script.Parent.gallery)
 local Paper = require(script.Parent.paper)
 local TweenService = game:GetService("TweenService")
 local S = require(script.Parent.state)
 local Cursor = require(script.Parent.Parent.Parent.ui.Cursor)
+local Focus = require(script.Parent.Parent.Parent.ui.Focus)
+local Keys = require(script.Parent.Parent.Parent.ui.Keys)
+local Input = require(script.Parent.Parent.Input)
 
 local Ghost = {}
 
@@ -171,7 +175,6 @@ function Ghost.start()
 
 	------------------------------------------------------------------ the look
 	local marks: { [Model]: Highlight } = {}
-	local tags: { [Model]: BillboardGui } = {}
 	local watching: Model? = nil -- the guest this ghost follows (the follow bar), else nil
 	local faded: { [Model]: { fade: number, at: number } } = {}
 	local function look(m: Model)
@@ -202,7 +205,7 @@ function Ghost.start()
 				end
 			end
 		end
-		-- another ghost: a soft glow round it and its name over it
+		-- another ghost: a soft glow round it (its name: Night/names)
 		local other = ghost and seeIt and m ~= player.Character
 		local h = marks[m]
 		if other and h == nil then
@@ -217,30 +220,6 @@ function Ghost.start()
 		elseif not other and h then
 			h:Destroy()
 			marks[m] = nil
-		end
-		local tag = tags[m]
-		if other and tag == nil then
-			local b = make("BillboardGui", {
-				Name = "GhostName",
-				Size = UDim2.fromOffset(220, 26),
-				StudsOffsetWorldSpace = Vector3.new(0, 4.2, 0),
-				MaxDistance = 140,
-				LightInfluence = 0,
-				Adornee = m:FindFirstChild("Head") or m.PrimaryPart,
-			}, gui)
-			words(b, {
-				Size = UDim2.fromScale(1, 1),
-				FontFace = UiFont.HEAVY,
-				TextSize = 16,
-				TextColor3 = colourOf(m:GetAttribute("BoneColour")),
-				TextStrokeColor3 = Color3.new(0, 0, 0),
-				TextStrokeTransparency = 0.2,
-				Text = string.upper(nameOf(m)),
-			})
-			tags[m] = b :: BillboardGui
-		elseif not other and tag then
-			tag:Destroy()
-			tags[m] = nil
 		end
 	end
 
@@ -269,7 +248,7 @@ function Ghost.start()
 		BackgroundTransparency = 1,
 	}, dock)
 	local touch = Device.prefersTouch()
-	local function arrow(x: number, label: string, key: string): TextButton
+	local function arrow(x: number, label: string, key: string, pad: Enum.KeyCode): TextButton
 		local b = plate("TextButton", follow, {
 			AnchorPoint = Vector2.new(x, 0),
 			Position = UDim2.fromScale(x, 0),
@@ -281,7 +260,7 @@ function Ghost.start()
 			AutoButtonColor = true,
 		})
 		if not touch then
-			words(b, {
+			local cap = words(b, {
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, -2),
 				Size = UDim2.fromOffset(40, 12),
@@ -289,11 +268,12 @@ function Ghost.start()
 				TextColor3 = LABEL,
 				Text = key,
 			})
+			Keys.cap(cap, key, pad, 30)
 		end
 		return b
 	end
-	local prev = arrow(0, "<", "Q")
-	local nxt = arrow(1, ">", "E")
+	local prev = arrow(0, "<", "Q", Enum.KeyCode.ButtonL1)
+	local nxt = arrow(1, ">", "E", Enum.KeyCode.ButtonR1)
 	local followPlate = plate("Frame", follow, {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
@@ -506,33 +486,69 @@ function Ghost.start()
 	})
 	Gal.corner(closedWord, 6)
 
-	-- the PREDICT button: brass, bottom left on a computer, on a phone up the left side, clear of
-	-- the stick
-	local predict = make("TextButton", {
-		Name = "PredictButton",
-		AnchorPoint = if touch then Vector2.new(0, 0.5) else Vector2.new(0, 1),
-		Position = if touch then UDim2.new(0, 16, 0.42, 0) else UDim2.new(0, 16, 1, -16),
-		Size = UDim2.fromOffset(if touch then 150 else 190, 50),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		FontFace = Gal.LABEL_BOLD,
-		TextSize = 22,
-		TextColor3 = Gal.NIGHT,
-		Text = if touch then "PREDICT" else "PREDICT  [B]",
-		AutoButtonColor = true,
-		Visible = false,
+	-- PREDICT and LOBBY, two big cartoon buttons like the tutorial's YES and NO (the user,
+	-- 2026-12-24: "shape them like the ones for yes or no. I really liked the shape of that").
+	-- Bottom left on a computer; on a phone under the WATCHING card, clear of the stick
+	local BUTTON_W, BUTTON_H = if touch then 170 else 210, if touch then 56 else 60
+	local pair = make("Frame", {
+		Name = "Buttons",
+		AnchorPoint = if touch then Vector2.zero else Vector2.new(0, 1),
+		Position = if touch then UDim2.fromOffset(12, 120) else UDim2.new(0, 16, 1, -18),
+		Size = UDim2.fromOffset(BUTTON_W, BUTTON_H * 2 + 12),
+		BackgroundTransparency = 1,
 	}, gui)
-	Gal.corner(predict, 8)
-	local predictFill = make("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new(Gal.BRASS_HI, Gal.BRASS),
-	}, predict)
-	local predictEdge = make("UIStroke", {
-		Color = Paper.INK,
-		Thickness = 2.5,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, predict)
-	S.fit(predict)
+	S.fit(pair)
+	local function predictWords(): string
+		return if Device.mode() == "Keys" then "PREDICT [B]" else "PREDICT"
+	end
+	-- (a frame of its own, for its breathing: the button's own scale is its press)
+	local predictHold = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 1),
+		Size = UDim2.fromOffset(BUTTON_W, BUTTON_H),
+		BackgroundTransparency = 1,
+	}, pair)
+	local predictChunk = Chunky.new(predictHold, "PredictButton", predictWords(), "green", 30)
+	local predict = predictChunk.button
+	predict.Position = UDim2.fromScale(0.5, 0.5)
+	predict.Size = UDim2.fromScale(1, 1)
+	predict.Visible = false
+
+	-- BACK TO LOBBY (the user, 2026-12-24: "there should be a button to go back to the lobby so that
+	-- I'm not just stuck watching... I want to like maybe shop, I want to check my inventory"), over
+	-- the PREDICT button, red to its green. The lobby's WATCH button brings them back.
+	local home = Chunky.new(pair, "BackToLobby", "LOBBY", "red", 30).button
+	home.Position = UDim2.new(0.5, 0, 0, BUTTON_H / 2)
+	home.Size = UDim2.fromOffset(BUTTON_W, BUTTON_H)
+	home.Visible = false
+	-- (on a phone: under the WATCHING card, wherever Night/hud has put it)
+	local function placePair()
+		local badge = S.badge
+		if touch and badge then
+			local at = badge.AbsolutePosition - gui.AbsolutePosition
+			pair.Position = UDim2.fromOffset(at.X + 2, at.Y + badge.AbsoluteSize.Y + 12)
+		end
+	end
+	placePair()
+	local wentAt = 0
+	local function leave()
+		if not home.Visible or os.clock() - wentAt < 2 then
+			return
+		end
+		wentAt = os.clock()
+		UiSound.play(UiSound.CLICK, 1)
+		Net.fire("NightLeave")
+	end
+	home.Activated:Connect(leave)
+	Input.onPressed("Menu", leave)
+	for b, code in { [home] = Enum.KeyCode.DPadLeft, [predict] = Enum.KeyCode.ButtonY } do
+		Keys.glyph(b, code, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -4, 0, 6),
+			Size = UDim2.fromOffset(42, 42),
+			ZIndex = 6,
+		})
+	end
 
 	local myVictim: Model? = nil
 	local stamped: Model? = nil -- the pick last stamped down
@@ -552,7 +568,7 @@ function Ghost.start()
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Visible = false,
 	})
-	local predictPulse = make("UIScale", {}, predict)
+	local predictPulse = make("UIScale", {}, predictHold)
 	-- your pick, outlined red while the lights are out (ghosts see in the dark)
 	local pickMark = make("Highlight", {
 		Name = "MyPick",
@@ -657,6 +673,7 @@ function Ghost.start()
 	end
 	S.changed:Connect(function(what: string)
 		if what == "layout" then
+			placePair()
 			fitDock()
 		end
 	end)
@@ -807,11 +824,8 @@ function Ghost.start()
 		end
 		panel.Visible = on
 		fitDock()
-		-- (open: the button pressed in, a bone ring round it)
-		predictEdge.Thickness = if on then 4 else 2.5
-		predictFill.Color = if on
-			then ColorSequence.new(Gal.BRASS, Gal.BRASS_LO)
-			else ColorSequence.new(Gal.BRASS_HI, Gal.BRASS)
+		-- (open: dark, and it shuts it)
+		predictChunk.set(if on then "CLOSE" else predictWords(), if on then "dark" else "green")
 		Cursor.need("GhostBets", on)
 		if on then
 			rebuild()
@@ -819,6 +833,16 @@ function Ghost.start()
 	end
 	predict.Activated:Connect(function()
 		setPanel(not panel.Visible)
+	end)
+	Focus.add({ panel }, {
+		back = function()
+			setPanel(false)
+		end,
+	})
+	Device.onMode(function()
+		if not panel.Visible then
+			predictChunk.set(predictWords(), "green")
+		end
 	end)
 	-- (not refused when "processed": Q and E are also bound to old actions that may claim them;
 	-- only typing in a box, the chat, is left alone)
@@ -830,11 +854,11 @@ function Ghost.start()
 		then
 			return
 		end
-		if io.KeyCode == Enum.KeyCode.B then
+		if io.KeyCode == Enum.KeyCode.B or io.KeyCode == Enum.KeyCode.ButtonY then
 			setPanel(not panel.Visible)
-		elseif io.KeyCode == Enum.KeyCode.Q then
+		elseif io.KeyCode == Enum.KeyCode.Q or io.KeyCode == Enum.KeyCode.ButtonL1 then
 			cycle(-1)
-		elseif io.KeyCode == Enum.KeyCode.E then
+		elseif io.KeyCode == Enum.KeyCode.E or io.KeyCode == Enum.KeyCode.ButtonR1 then
 			cycle(1)
 		end
 	end)
@@ -911,6 +935,8 @@ function Ghost.start()
 		[Enum.KeyCode.LeftShift] = -1,
 		[Enum.KeyCode.LeftControl] = -1,
 		[Enum.KeyCode.C] = -1,
+		[Enum.KeyCode.ButtonA] = 1,
+		[Enum.KeyCode.ButtonB] = -1,
 	}
 	local held: { [Enum.KeyCode]: boolean } = {}
 	local jumpUntil = 0
@@ -966,7 +992,11 @@ function Ghost.start()
 		end
 	end
 	UserInputService.InputBegan:Connect(function(io)
-		if upKeys[io.KeyCode] and UserInputService:GetFocusedTextBox() == nil then
+		if
+			upKeys[io.KeyCode]
+			and UserInputService:GetFocusedTextBox() == nil
+			and not (Device.mode() == "Pad" and Focus.up())
+		then
 			held[io.KeyCode] = true
 		end
 	end)
@@ -1049,9 +1079,13 @@ function Ghost.start()
 		local ghost = amGhost()
 		local on = ghost and workspace:GetAttribute("NightPhase") == "Night"
 		local dying = S.hushed()
-		dock.Visible = on and not dying
+		dock.Visible = on and not dying and not S.closeUps
 		-- (in the dark there's nothing to call: the button's gone till the lights are on)
-		predict.Visible = on and not dying and not DARK[workspace:GetAttribute("NightStage") :: any]
+		if dock.Visible and not home.Visible then
+			placePair()
+		end
+		home.Visible = dock.Visible
+		predict.Visible = dock.Visible and not DARK[workspace:GetAttribute("NightStage") :: any]
 		-- your record under the button; the button breathes while a call is open and unmade
 		local stage = workspace:GetAttribute("NightStage")
 		local callOpen = stage == "roam" or stage == "flicker"
@@ -1108,12 +1142,6 @@ function Ghost.start()
 			if m.Parent == nil then
 				h:Destroy()
 				marks[m] = nil
-			end
-		end
-		for m, t in tags do
-			if m.Parent == nil then
-				t:Destroy()
-				tags[m] = nil
 			end
 		end
 		-- MY GHOST FLIES where you steer and look

@@ -457,6 +457,9 @@ export type Bot = {
 	darkStop: number?, -- the stop its last blackout choice was for
 	darkStill: boolean?, -- and whether it stands still through that blackout
 	roamStamp: number?, -- the lights-on its plans below are for
+	darkAt: number?, -- when the murderer means to switch the lights off (server time)
+	mayKill: number?, -- how many it's after in this dark
+	killStop: number?, -- and which dark that's for
 	taskAt: number?, -- when it goes to do a task (never: math.huge)
 	hides: boolean?, -- whether it makes for a safe
 	tries: number?, -- the walks to a task that failed, this lights-on
@@ -731,6 +734,9 @@ export type Hooks = {
 	stab: (me: State.Participant, target: State.Participant?) -> (),
 	report: (me: State.Participant, body: Model) -> boolean,
 	bodies: () -> { { model: Model, at: Vector3 } },
+	lights: (me: State.Participant) -> (),
+	throw: (State.Participant, any) -> (),
+	clear: (Vector3, Vector3) -> boolean,
 }
 
 -- an open floor spot anywhere from `near` to `far` studs off
@@ -750,21 +756,24 @@ local function before(base: CFrame, out: number): Vector3
 	return (base * CFrame.new(rng:NextNumber(-1.2, 1.2), 0, out)).Position
 end
 
--- LIGHTS ON: about the whole map as players are. Some go and do a task, some make for a safe as
--- the time runs down, whoever comes on a body reports it, and the murderer closes in on someone.
+-- LIGHTS ON: about the whole map as players are. Some go and do a task, some keep by an unlocked
+-- safe once the lights can go, whoever comes on a body reports it, and the murderer closes in on
+-- someone and switches the lights off, in its own time.
 -- (Half do a task, one each a lights-on, never two at the same one while another is free: on their
 -- own they mostly fall one or two short, so the players' own are what opens the safes.)
 local TASK_CHANCE, HIDE_CHANCE = 0.5, 0.65
-local claims: { [any]: number } = {} -- station -> the lights-on (its end) a bot took it in
+local claims: { [any]: number } = {} -- station -> the lights-on a bot took it in
 local function roam(b: Bot, me: State.Participant, hooks: Hooks)
 	local root = State.root(me)
-	local ends = workspace:GetAttribute("NightStageEndsAt")
-	if root == nil or type(ends) ~= "number" then
+	local lightsAt = workspace:GetAttribute("NightLightsAt")
+	if root == nil or type(lightsAt) ~= "number" then
 		task.wait(0.3)
 		return
 	end
-	if b.roamStamp ~= ends then
-		b.roamStamp = ends
+	local lit = State.lit
+	if b.roamStamp ~= lit then
+		b.roamStamp = lit
+		b.darkAt = lightsAt + rng:NextNumber(1, 9)
 		b.taskAt = if rng:NextNumber() < TASK_CHANCE
 			then os.clock() + rng:NextNumber(1, 9)
 			else math.huge
@@ -802,19 +811,20 @@ local function roam(b: Bot, me: State.Participant, hooks: Hooks)
 		hooks.report(me, body)
 		return
 	end
-	local left = ends - workspace:GetServerTimeNow()
+	local now = workspace:GetServerTimeNow()
+	local soon = now > lightsAt - 3 -- the lights may go any moment
 	local waiting = Tasks.waiting()
-	if os.clock() >= (b.taskAt or math.huge) and #waiting > 0 and left > 9 then
+	if os.clock() >= (b.taskAt or math.huge) and #waiting > 0 then
 		b.taskAt = math.huge
 		local free = {}
 		for _, w in waiting do
-			if claims[w.model] ~= ends then
+			if claims[w.model] ~= lit then
 				table.insert(free, w)
 			end
 		end
 		local from = if #free > 0 then free else waiting
 		local s = from[rng:NextInteger(1, #from)]
-		claims[s.model] = ends
+		claims[s.model] = lit
 		if walkTo(b, before(s.base, 4.6), stop) then
 			local to = s.base.Position
 			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(to.X, root.Position.Y, to.Z))
@@ -833,7 +843,7 @@ local function roam(b: Bot, me: State.Participant, hooks: Hooks)
 		end
 		return
 	end
-	if left < 9 and b.hides and workspace:GetAttribute("NightSafes") == "ready" then
+	if soon and b.hides and workspace:GetAttribute("NightSafes") == "ready" then
 		local best, bestD = nil, 130
 		for _, c in Safes.all() do
 			local d = (c.base.Position - root.Position).Magnitude
@@ -847,9 +857,16 @@ local function roam(b: Bot, me: State.Participant, hooks: Hooks)
 		end
 		task.wait(0.4)
 		return
-	elseif left < 9 and me.role == "Murderer" then
+	elseif soon and me.role == "Murderer" then
 		local target = prey(me)
 		local tr = State.root(target)
+		local at = b.darkAt or lightsAt
+		local near = tr ~= nil and (tr.Position - root.Position).Magnitude < 26
+		if now >= at and (near or now >= at + 8) then
+			hooks.lights(me)
+			task.wait(0.3)
+			return
+		end
 		if tr and (tr.Position - root.Position).Magnitude > 14 then
 			local goal = tr.Position
 			walkTo(b, goal, function()
@@ -917,16 +934,49 @@ local function hide(b: Bot, me: State.Participant)
 end
 
 -- the murderer in the dark: after the nearest guest who isn't in a safe
+-- (one or two a time, seldom three: players may kill as many as they can, but a bot that never
+-- misses would clear a room)
 local function hunt(b: Bot, me: State.Participant, hooks: Hooks)
+	local n = tonumber(workspace:GetAttribute("NightStop")) or 0
+	if b.killStop ~= n then
+		b.killStop = n
+		local r = rng:NextNumber()
+		b.mayKill = if r < 0.55 then 1 elseif r < 0.9 then 2 else 3
+	end
+	if (b.mayKill or 0) <= 0 then
+		hide(b, me)
+		return
+	end
 	local target = prey(me)
 	local tr, mr = State.root(target), State.root(me)
 	if target == nil or tr == nil or mr == nil then
 		task.wait(0.4)
 		return
 	end
+	if me.model and me.model:GetAttribute("Stunned") ~= nil then
+		task.wait(0.2)
+		return
+	end
 	local d = (tr.Position - mr.Position).Magnitude
-	if d <= Config.KillRange then
+	-- (now and then a throw, not quite where they are)
+	if d > 11 and d < 34 and rng:NextNumber() < 0.12 and hooks.clear(mr.Position, tr.Position) then
+		mr.CFrame =
+			CFrame.lookAt(mr.Position, Vector3.new(tr.Position.X, mr.Position.Y, tr.Position.Z))
+		hooks.throw(
+			me,
+			tr.Position + Vector3.new(rng:NextNumber(-3.5, 3.5), 0, rng:NextNumber(-3.5, 3.5))
+		)
+		task.wait(0.7)
+		if not target.alive then
+			b.mayKill = (b.mayKill or 1) - 1
+		end
+		return
+	end
+	if d <= Config.BotKillRange then
 		hooks.stab(me, target)
+		if not target.alive then
+			b.mayKill = (b.mayKill or 1) - 1
+		end
 		task.wait(1)
 	elseif d < 12 then
 		b.humanoid:MoveTo(tr.Position)

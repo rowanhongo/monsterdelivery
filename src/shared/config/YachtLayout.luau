@@ -203,8 +203,8 @@ YachtLayout.MapLane = Color3.fromHex("#5A4330")
 -- Moonlight on open water; the haze closes the sea's edge off.
 YachtLayout.Lighting = {
 	OutdoorAmbient = Color3.fromRGB(128, 136, 168),
-	Brightness = 1.3,
-	ExposureCompensation = 0.45,
+	Brightness = 1.2,
+	ExposureCompensation = 0.38,
 }
 YachtLayout.LightingEffects = {
 	Sky_Atmosphere = {

@@ -48,28 +48,32 @@ function Coins.deal(spots: { Vector3 })
 			local picks: { Vector3 } = {}
 			-- (a few hundred of the map's thousands, each player's own: plenty to spread from)
 			local pool: { Vector3 } = {}
-			for _ = 1, math.min(260, #spots) do
+			for _ = 1, math.min(400, #spots) do
 				table.insert(pool, spots[rng:NextInteger(1, #spots)])
 			end
 			if #pool > 0 then
 				table.insert(picks, table.remove(pool, rng:NextInteger(1, #pool)) :: Vector3)
 			end
-			while #picks < want and #pool > 0 do
-				local scored = {}
+			-- (`near`: how far each is from the nearest coin down, kept as they go down)
+			local near = table.create(#pool, math.huge)
+			while #picks > 0 and #picks < want and #pool > 0 do
+				local last = picks[#picks]
+				local first, second = 1, 1
 				for i, at in pool do
-					local near = math.huge
-					for _, q in picks do
-						near = math.min(near, (at - q).Magnitude)
+					near[i] = math.min(near[i], (at - last).Magnitude)
+					if i == 1 then
+						continue
+					elseif near[i] > near[first] then
+						first, second = i, first
+					elseif second == first or near[i] > near[second] then
+						second = i
 					end
-					table.insert(scored, { i = i, d = near })
 				end
-				table.sort(scored, function(x, y)
-					return x.d > y.d
-				end)
 				-- (one of the two farthest: three let two coins land close; the user, 2026-12-07,
 				-- "space out the coins better")
-				local pick = scored[rng:NextInteger(1, math.min(2, #scored))]
-				table.insert(picks, table.remove(pool, pick.i) :: Vector3)
+				local pick = if rng:NextInteger(1, 2) == 1 then first else second
+				table.insert(picks, table.remove(pool, pick) :: Vector3)
+				table.remove(near, pick)
 			end
 			local mine: { [number]: Vector3 } = {}
 			local list = {}
@@ -130,11 +134,7 @@ local function onCoin(player: Player, index: any)
 	end
 	AntiCheat.now(player)
 	local r = State.root(p)
-	if
-		r == nil
-		or AntiCheat.movedBack(player)
-		or (r.Position - at).Magnitude > Config.Coins.reach
-	then
+	if r == nil or AntiCheat.leapt(player) or (r.Position - at).Magnitude > Config.Coins.reach then
 		return
 	end
 	(mine :: any)[index] = nil

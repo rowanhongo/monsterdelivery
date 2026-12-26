@@ -27,9 +27,27 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.config.Night)
+local Lids = require(script.Parent.lids)
+local DarkView = require(script.Parent.darkview)
 local S = require(script.Parent.state)
 
 local Blackout = {}
+
+-- THE TUTORIAL'S OWN LIGHTS (controllers/Practice), whatever the tour's doing: "flicker", or dark
+-- as "Murderer" or "Learner" sees it; nil: lit
+local practising: string? = nil
+function Blackout.practice(what: string?)
+	practising = what
+end
+
+-- what the lights are doing on this screen: "lit", "flicker" (and the seconds left of it) or "dark"
+local lights, darkAt = "lit", 0
+function Blackout.lights(): (string, number)
+	return lights, darkAt - os.clock()
+end
+function Blackout.practising(): boolean
+	return practising ~= nil
+end
 
 local player = Players.LocalPlayer
 
@@ -51,6 +69,12 @@ local DARK = Color3.fromRGB(7, 7, 12)
 -- the murderer's and the ghosts' sight in the dark: the lit room, graded (over the bright look)
 local SIGHT = {
 	Murderer = { tint = Color3.fromRGB(255, 196, 196), saturation = -0.45, contrast = 0.12 },
+	-- (through a safe's slot: moonlight, enough to tell whose bones go by. That's the clue you get
+	-- for doing the tasks; 2026-12-24, it was as black in there as out in the room)
+	Safe = { tint = Color3.fromRGB(150, 166, 205), saturation = -0.15, contrast = 0.05 },
+	-- (the tutorial's guest: dim, or its gold line and the safe went black with the rest and nobody
+	-- could find it; the user, 2026-12-24)
+	Learner = { tint = Color3.fromRGB(112, 124, 172), saturation = -0.25, contrast = 0.05 },
 	Ghost = { tint = Color3.fromRGB(200, 222, 255), saturation = -0.55, contrast = 0.05 },
 }
 
@@ -76,12 +100,19 @@ local DARK_EFFECTS = {
 	Sky_Atmosphere = { Density = 0.25 },
 }
 
--- whose eyes this screen has in the dark: "Guest" (the dark: guests and ghosts) or "Murderer" (sees)
+-- whose eyes this screen has in the dark: "Guest" (the dark: guests and ghosts), "Safe" (a
+-- guest at a safe's slot) or "Murderer" (sees)
 local function eyesOf(): string
+	if practising then
+		return if player:GetAttribute("InSafe") ~= nil then "Safe" else practising
+	end
 	if S.out or player:GetAttribute("Ghost") == true then
 		return "Guest"
 	end
-	return if S.role == "Murderer" then "Murderer" else "Guest"
+	if S.role == "Murderer" then
+		return "Murderer"
+	end
+	return if player:GetAttribute("InSafe") ~= nil then "Safe" else "Guest"
 end
 
 -- swap the dark look in (returns what to put back)
@@ -130,6 +161,8 @@ local function play(which: string, at: Vector3?): Sound
 	return s
 end
 
+Blackout.play = play
+
 -- every skeleton on the tour (players and the Studio bots)
 local function skeletons(): { Model }
 	local out = {}
@@ -149,19 +182,24 @@ end
 
 -- the glowing eyes off in the dark (or anyone could follow them), back on after
 local function eyes(on: boolean)
+	if on then
+		Lids.clear()
+		return
+	end
 	for _, m in skeletons() do
-		for _, d in m:GetDescendants() do
-			if d:IsA("BasePart") and d.Name == "EyeGlow" then
-				d.LocalTransparencyModifier = if on then 0 else 1
-			end
-		end
+		Lids.set(m, true)
 	end
 end
 
+-- A SHOT LIGHTS THE DARK (the user, 2026-12-26: "every time you shoot, it like does a spark, and then you
+-- can see a bit"): when the last one near you was, and how strongly
+local flashAt, flashK = -10, 0
+local FLASH = Color3.fromRGB(255, 226, 178)
+local FLASH_FOR = 0.55
 local function flash(at: Vector3)
 	local p = Instance.new("Part")
 	p.Shape = Enum.PartType.Ball
-	p.Size = Vector3.one * 1.4
+	p.Size = Vector3.one * 0.8
 	p.Material = Enum.Material.Neon
 	p.Color = Color3.fromHex("#FFD36B")
 	p.Anchored = true
@@ -176,69 +214,170 @@ local function flash(at: Vector3)
 	l.Range = 16
 	l.Brightness = 4
 	l.Parent = p
+	-- (in the dark it lights the room for a blink: `lit`, below)
+	local far = (workspace.CurrentCamera.CFrame.Position - at).Magnitude
+	if far < Config.Guns.flash then
+		flashAt = os.clock()
+		flashK = 1 - 0.7 * far / Config.Guns.flash
+	end
 	TweenService:Create(p, TweenInfo.new(0.15), { Size = Vector3.one * 0.2, Transparency = 1 })
 		:Play()
 	Debris:AddItem(p, 0.3)
 end
 
--- A BULLET: a bright slug flies from the muzzle to `to`, leaving a streak that fades, and a puff
--- where it lands
-local BULLET_SPEED = 180 -- studs a second (slow enough to see, a pistol is far faster)
+-- A BULLET: a thin streak, white hot at its head and fading to orange behind, from the muzzle to `to`,
+-- with sparks and a breath of dust where it lands
+local BULLET_SPEED = 220 -- studs a second (slow enough to see, a pistol is far faster)
+local TAIL = 16 -- studs of streak behind it
+local function burst(at: Vector3, back: Vector3)
+	local a = Instance.new("Attachment")
+	a.CFrame = CFrame.lookAlong(at, back)
+	a.Parent = workspace.Terrain
+	local function emit(props: { [string]: any }, n: number)
+		local e = Instance.new("ParticleEmitter")
+		e.Enabled = false
+		e.EmissionDirection = Enum.NormalId.Front
+		for k, v in props do
+			(e :: any)[k] = v
+		end
+		e.Parent = a
+		e:Emit(n)
+	end
+	emit({
+		Texture = "rbxasset://textures/particles/sparkles_main.dds",
+		Color = ColorSequence.new(Color3.fromHex("#FFF3C4"), Color3.fromHex("#FF8A2E")),
+		LightEmission = 1,
+		LightInfluence = 0,
+		Size = NumberSequence.new(0.35, 0),
+		Lifetime = NumberRange.new(0.2, 0.45),
+		Speed = NumberRange.new(9, 22),
+		SpreadAngle = Vector2.new(55, 55),
+		Acceleration = Vector3.new(0, -40, 0),
+	}, 14)
+	emit({
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(Color3.fromHex("#E9DEC8")),
+		LightInfluence = 0.4,
+		Size = NumberSequence.new(0.4, 1.6),
+		Transparency = NumberSequence.new(0.55, 1),
+		Lifetime = NumberRange.new(0.35, 0.6),
+		Speed = NumberRange.new(2, 4),
+		SpreadAngle = Vector2.new(40, 40),
+	}, 4)
+	Debris:AddItem(a, 1)
+end
+-- the same over the dark (Night/darkview), which would grey a streak in the room to a thread: three
+-- slivers, orange outside and white hot within, while nothing's in the way
+local HOT = {
+	{ colour = "#FF6A14", wide = 0.22, long = 1, faint = 0.5 },
+	{ colour = "#FFB42E", wide = 0.15, long = 0.7, faint = 0.25 },
+	{ colour = "#FFFBE6", wide = 0.1, long = 0.35, faint = 0 },
+}
+local clear = RaycastParams.new()
+clear.FilterType = Enum.RaycastFilterType.Exclude
+clear.RespectCanCollide = true
+local function darkBullet(from: Vector3, to: Vector3)
+	local way, length = (to - from).Unit, (to - from).Magnitude
+	local m = Instance.new("Model")
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.one * 0.05
+	root.Transparency = 1
+	root.CFrame = CFrame.identity
+	root.Parent = m
+	m.PrimaryPart = root
+	for i, h in HOT do
+		local p = Instance.new("Part")
+		p.Name = "Hot" .. i
+		p.Color = Color3.fromHex(h.colour)
+		p.Size = Vector3.one * h.wide
+		p.Transparency = h.faint
+		p.CFrame = CFrame.identity
+		local ball = Instance.new("SpecialMesh")
+		ball.MeshType = Enum.MeshType.Sphere
+		ball.Parent = p
+		p.Parent = m
+	end
+	local key = {}
+	local t0 = os.clock()
+	local landed = false
+	local copy: Model? = nil
+	copy = DarkView.add(key, m, function()
+		local gone = (os.clock() - t0) * BULLET_SPEED
+		local head, tail = math.min(gone, length), math.clamp(gone - TAIL, 0, length)
+		if gone >= length and not landed then
+			landed = true
+			burst(to, -way)
+		end
+		if gone >= length + TAIL or not (copy and copy.PrimaryPart) then
+			DarkView.drop(key)
+			return nil
+		end
+		local at = CFrame.lookAlong(from + way * head, way)
+		local long = math.max(head - tail, 0.2)
+		for i, h in HOT do
+			local p = copy:FindFirstChild("Hot" .. i)
+			if p and p:IsA("BasePart") then
+				p.Size = Vector3.new(h.wide, h.wide, long * h.long)
+				p.CFrame = copy.PrimaryPart.CFrame * CFrame.new(0, 0, long * h.long / 2)
+			end
+		end
+		local eye = workspace.CurrentCamera.CFrame.Position
+		clear.FilterDescendantsInstances = { player.Character :: Instance }
+		return if workspace:Raycast(eye, (at.Position - eye) * 0.95, clear) == nil then at else nil
+	end)
+	m:Destroy()
+end
+
 local function bullet(from: Vector3, to: Vector3)
 	local span = to - from
 	local length = span.Magnitude
 	if length < 0.5 then
 		return
 	end
-	local streak = Instance.new("Part")
-	streak.Name = "Streak"
-	streak.Anchored = true
-	streak.CanCollide = false
-	streak.CanQuery = false
-	streak.CanTouch = false
-	streak.CastShadow = false
-	streak.Material = Enum.Material.Neon
-	streak.Color = Color3.fromHex("#FFE3A0")
-	streak.Transparency = 0.2
-	streak.Size = Vector3.new(0.16, 0.16, 0.05)
-	streak.Parent = workspace
-	local slug = streak:Clone()
-	slug.Name = "Slug"
-	slug.Size = Vector3.new(0.35, 0.35, 1.8)
-	slug.Color = Color3.fromHex("#FFC94A")
-	slug.Transparency = 0
-	slug.Parent = workspace
+	if lights == "dark" then
+		darkBullet(from, to)
+		return
+	end
+	local tail, head = Instance.new("Attachment"), Instance.new("Attachment")
+	tail.Position, head.Position = from, from
+	tail.Parent, head.Parent = workspace.Terrain, workspace.Terrain
+	local streak = Instance.new("Beam")
+	streak.Name = "Bullet"
+	streak.Attachment0, streak.Attachment1 = tail, head
+	streak.FaceCamera = true
+	streak.Segments = 1
+	streak.Width0, streak.Width1 = 0.03, 0.2
+	streak.LightEmission = 1
+	streak.LightInfluence = 0
+	streak.Brightness = 1.3
+	streak.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromHex("#FF6A1E")),
+		ColorSequenceKeypoint.new(0.7, Color3.fromHex("#FFA22E")),
+		ColorSequenceKeypoint.new(1, Color3.fromHex("#FFE9B0")),
+	})
+	streak.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.6, 0.35),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	streak.Parent = head
+	local way = span.Unit
 	local t0 = os.clock()
-	local flight = length / BULLET_SPEED
+	local landed = false
 	local conn: RBXScriptConnection
 	conn = RunService.RenderStepped:Connect(function()
-		local f = math.min((os.clock() - t0) / flight, 1)
-		local head = from + span * f
-		slug.CFrame = CFrame.lookAt(head, to)
-		streak.Size = Vector3.new(0.16, 0.16, math.max(length * f, 0.05))
-		streak.CFrame = CFrame.lookAt(from:Lerp(head, 0.5), to)
-		if f >= 1 then
+		local gone = (os.clock() - t0) * BULLET_SPEED
+		head.Position = from + way * math.min(gone, length)
+		tail.Position = from + way * math.clamp(gone - TAIL, 0, length)
+		if gone >= length and not landed then
+			landed = true
+			burst(to, -way)
+		end
+		if gone >= length + TAIL then
 			conn:Disconnect()
-			slug:Destroy()
-			TweenService:Create(streak, TweenInfo.new(0.6), { Transparency = 1 }):Play()
-			Debris:AddItem(streak, 0.65)
-			-- the puff of bone dust where it lands
-			local puff = Instance.new("Part")
-			puff.Shape = Enum.PartType.Ball
-			puff.Anchored = true
-			puff.CanCollide = false
-			puff.CanQuery = false
-			puff.CanTouch = false
-			puff.CastShadow = false
-			puff.Material = Enum.Material.SmoothPlastic
-			puff.Color = Color3.fromHex("#F4EBD9")
-			puff.Size = Vector3.one * 0.4
-			puff.Position = to
-			puff.Parent = workspace
-			TweenService
-				:Create(puff, TweenInfo.new(0.3), { Size = Vector3.one * 2.2, Transparency = 1 })
-				:Play()
-			Debris:AddItem(puff, 0.35)
+			tail:Destroy()
+			head:Destroy()
 		end
 	end)
 end
@@ -255,6 +394,17 @@ local function muzzle(m: Model): Vector3?
 		return head and head.Position
 	end
 	return (barrel.CFrame * CFrame.new(-barrel.Size.X / 2, 0, 0)).Position
+end
+
+Blackout.muzzle = function(m: Model?): Vector3?
+	return if m then muzzle(m) else nil
+end
+-- a shot in the dark: the bang, the flash that lights the room, the bullet (from `seen`, if it's your own:
+-- the muzzle on your screen)
+function Blackout.shot(from: Vector3, to: Vector3, seen: Vector3?)
+	play("bang", from)
+	flash(from)
+	bullet(seen or from, to)
 end
 
 function Blackout.start()
@@ -348,6 +498,10 @@ function Blackout.start()
 		local inNight = workspace:GetAttribute("NightPhase") == "Night" and S.role ~= nil
 		local black = inNight and workspace:GetAttribute("Blackout") == true
 		local flicker = inNight and workspace:GetAttribute("Flicker") == true
+		if practising then
+			flicker = practising == "flicker"
+			black = not flicker
+		end
 		if flicker and not black then
 			flickerSince = flickerSince or os.clock()
 			local at = Config.Stage.flicker - POWER_DOWN_LEAD
@@ -365,6 +519,22 @@ function Blackout.start()
 				end)
 			end
 		end
+		if black then
+			lights = "dark"
+		elseif flicker then
+			if lights ~= "flicker" then
+				lights = "flicker"
+				local ends = workspace:GetAttribute("NightStageEndsAt")
+				darkAt = os.clock()
+					+ (
+						if practising or type(ends) ~= "number"
+							then 1.3
+							else ends - workspace:GetServerTimeNow()
+					)
+			end
+		else
+			lights = "lit"
+		end
 		if flicker and not black then
 			-- the lights stutter: short random drops into the dark
 			local dip = math.random() < 0.35
@@ -378,6 +548,14 @@ function Blackout.start()
 			setOut(black)
 			if out and eyesOf() ~= seeing then
 				drawDark() -- (dying mid-blackout opens a ghost's eyes)
+			end
+			if out and SIGHT[seeing] == nil then
+				-- (held bright a moment, then gone)
+				local f = math.clamp((os.clock() - flashAt) / FLASH_FOR, 0, 1)
+				local k = flashK * (1 - f * f)
+				grade.TintColor = DARK:Lerp(FLASH, k)
+				grade.Brightness = -0.05 * (1 - k)
+				grade.Saturation = -0.5 + 0.4 * k
 			end
 		end
 		-- the murderer's outlines

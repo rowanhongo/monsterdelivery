@@ -9,7 +9,8 @@
 --     on a lit sign: red and LOCKED, then green and SAFE. Green and a shield mean it everywhere else
 --     too (the map, the sign seen through the walls, its E).
 --   * DEALT as the lights come on, in different rooms, never where the last ones stood; on
---     everyone's map from then, the murderer's too. Shut and padlocked.
+--     everyone's map from then, the murderer's too. Shut and padlocked. They stay, locked or
+--     unlocked, till the lights go out with the tasks done; then there are new ones.
 --   * OPEN at the flicker, if the tasks were all done (Night/tasks): then it's a race. One each: E
 --     gets in, the door shuts, and nobody can tell who's inside. The knife can't reach in, nor
 --     out: the murderer may take one, and gives up that kill.
@@ -23,6 +24,7 @@ local Logger = require(ReplicatedStorage.Shared.util.Logger)
 local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local TourPlaces = require(ReplicatedStorage.Shared.config.TourPlaces)
 
+local Analytics = require(script.Parent.Parent.Analytics) :: any
 local AntiCheat = require(script.Parent.Parent.AntiCheat)
 local Parts = require(script.Parent.parts)
 local State = require(script.Parent.state)
@@ -286,6 +288,9 @@ local function build(base: CFrame, parent: Instance): (Model, BasePart)
 	return m, grip
 end
 
+-- (services/Practice has one of its own)
+Safes.build = build
+
 function Safes.clear()
 	Safes.release()
 	for _, c in list do
@@ -348,6 +353,21 @@ function Safes.deal(count: number)
 	log:info("dealt", { count = #list })
 end
 
+-- the same ones go on, `count` at most (fewer guests are left)
+function Safes.keep(count: number)
+	while #list > count do
+		local c = table.remove(list) :: Safe
+		c.model:Destroy()
+	end
+end
+
+-- out of the way for a meeting (it may be in a safe's room), and back
+function Safes.stow(away: boolean)
+	for _, c in list do
+		c.model.Parent = if away then nil else folder
+	end
+end
+
 function Safes.all(): { Safe }
 	return list
 end
@@ -407,6 +427,7 @@ function Safes.enter(p: Participant, c: Safe): boolean
 	if p.player then
 		p.player:SetAttribute("InSafe", c.base)
 	end
+	Analytics.acted(p.player)
 	log:info("in", { who = p.id })
 	return true
 end
@@ -433,6 +454,7 @@ function Safes.release()
 						* CFrame.Angles(0, math.pi, 0)
 				)
 				root.Anchored = false
+				AntiCheat.moved(p.player, root.Position)
 				-- (anchoring hands a body back to whichever screen is nearest, and a slow one let
 				-- bots drop through the floor: 2026-12-24, a meeting said 7 guests and 4 stood in it)
 				if p.bot then

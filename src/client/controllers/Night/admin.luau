@@ -82,6 +82,12 @@ function Admin.start()
 	oc.CornerRadius = UDim.new(0, 6)
 	oc.Parent = open
 	open.Parent = gui
+	-- (off on a phone's screen, where it sat over the lobby's cards: T opens the panel)
+	local function shown()
+		open.Visible = not S.phone()
+	end
+	shown()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(shown)
 
 	local panel = S.panel(gui, "Panel")
 	panel.AnchorPoint = Vector2.new(0, 0.5)
@@ -151,6 +157,16 @@ function Admin.start()
 	row({ { "BE THE MURDERER", "beMurderer" }, { "BE A GUEST", "beInnocent" } })
 	row({ { "RED MURDERER, EVERY TOUR", "redMurderer" } })
 	row({ { "START IT NOW", "startNow" } })
+
+	heading("SEE IT AS")
+	order += 1
+	local console: TextButton
+	console = button(panel, "CONSOLE BUTTONS: OFF", order, function()
+		local on = player:GetAttribute("TestPad") ~= true
+		player:SetAttribute("TestPad", if on then true else nil)
+		console.Text = if on then "CONSOLE BUTTONS: ON" else "CONSOLE BUTTONS: OFF"
+	end)
+	console.Size = UDim2.new(1, 0, 0, 32)
 
 	local function showStatus()
 		local phase = workspace:GetAttribute("NightPhase") or "Idle"

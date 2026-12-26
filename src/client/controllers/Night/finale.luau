@@ -24,6 +24,7 @@
 --     the good calls of the night roll up the middle of the screen, quickly, each name in its bone
 --     colour (services/Night.finish writes them). Then the result card (Night/hud, which asks
 --     Finale.cardDelay when to show it).
+--   * THE ONES WHO SHOT THE MURDERER (2026-12-25), before the credits: Night/shooters.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +37,7 @@ local Track = require(script.Parent.Parent.Parent.ui.Track)
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
+local Shooters = require(script.Parent.shooters)
 
 local Finale = {}
 
@@ -50,12 +52,17 @@ local SOUNDS = {
 	cheer = { id = "rbxassetid://2789429656", volume = 0.7 },
 	-- "Wander Waltz (sting)", APM Music: a devilish mystery waltz, 5.5 s (everyone)
 	murderer = { id = "rbxassetid://9041915227", volume = 0.9 },
+	-- the kill's own swing (Night/hands): the murderer's knife
+	stab = { id = "rbxassetid://102755180901852", volume = 0.8 },
+	-- "Revolver Gunshot" (Night/blackout's), quieter: each shooter's cut
+	bang = { id = "rbxassetid://120771468205926", volume = 0.45 },
 }
 local SCRAPS = 110 -- confetti pieces
 local STORM = 5 -- seconds they keep falling
 local BANNER_TIME = 10 -- seconds the banner stays (the round's end: services/Night + Rounds)
 -- the credits: from this long after the banner, each line this many seconds, rolling this fast
 local CREDITS_AT = 2.2
+local SHOOTERS_AT = 1.5
 local CREDIT_LINE = 0.55
 local CREDITS_LEAST = 2.6
 
@@ -103,10 +110,36 @@ local function creditsTime(data: any): number
 	return math.max(CREDITS_LEAST, 1.2 + n * CREDIT_LINE)
 end
 
--- when the result card should show (Night/hud): after the credits, if there are any
+-- who gets the wall (Night/shooters): the ones who shot the murderer, if that's how it ended, or
+-- the murderer who got away with it
+local function starsOf(data: any): { Shooters.Shooter }
+	if type(data) ~= "table" then
+		return {}
+	elseif data.winner == "Murderer" then
+		return if data.murdererColour ~= ""
+			then {
+				{
+					name = data.murderer,
+					colour = data.murdererColour,
+					knife = data.knife or "Steel",
+					userId = data.murdererId,
+				},
+			}
+			else {}
+	end
+	return if data.caught == true and type(data.shooters) == "table" then data.shooters else {}
+end
+
+-- when the credits roll: after them
+local function creditsAt(data: any): number
+	local n = #starsOf(data)
+	return if n > 0 then SHOOTERS_AT + Shooters.time(n) else CREDITS_AT
+end
+
+-- when the result card should show (Night/hud): after the shooters and the credits, if any
 function Finale.cardDelay(data: any): number
 	local roll = creditsTime(data)
-	return if roll > 0 then CREDITS_AT + roll else 0.6
+	return if roll > 0 or #starsOf(data) > 0 then creditsAt(data) + roll else 0.6
 end
 
 function Finale.start()
@@ -306,6 +339,9 @@ function Finale.start()
 			elseif data.caught then "THE MURDERER WAS CAUGHT"
 			else "THE GUESTS SURVIVED THE TOUR"
 		gui.Enabled = true
+		banner.Visible = true
+		banner.Position = UDim2.fromScale(0.5, 0.2)
+		strip.Position = UDim2.new(0.5, 0, 0.2, 50)
 		curator(false)
 		-- slammed down like a stamp
 		local size = S.scale()
@@ -363,8 +399,30 @@ function Finale.start()
 		end
 		-- the credits, then the card (Night/hud)
 		local list = if type(data.credits) == "table" then data.credits else {}
+		local shot = starsOf(data)
+		if #shot > 0 then
+			Shooters.play(shot, SHOOTERS_AT, function()
+				-- (the banner makes way for the cuts, and is back over the team photo, higher up)
+				banner.Visible = false
+				strip.Visible = false
+			end, function()
+				play(if murdererWon then SOUNDS.stab else SOUNDS.bang)
+			end, function()
+				if mine == stamp then
+					if not murdererWon then
+						stripText.Text = "THEY SHOT THE MURDERER"
+					end
+					banner.Position = UDim2.fromScale(0.5, 0.13)
+					strip.Position = UDim2.new(0.5, 0, 0.13, 50 * size)
+					banner.Visible = true
+					strip.Visible = true
+				end
+			end, function()
+				return mine == stamp and gui.Enabled
+			end)
+		end
 		if #list > 0 then
-			task.delay(CREDITS_AT, function()
+			task.delay(creditsAt(data), function()
 				if mine == stamp then
 					credits(list, mine)
 				end

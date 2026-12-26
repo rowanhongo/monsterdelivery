@@ -154,17 +154,27 @@ local remotes: { [string]: Kind } = {
 	-- THE NIGHT, the murder tour (services/Night <-> controllers/Night). Roles are secret, so a
 	-- player's own role goes to that player only; public state is on workspace attributes
 	-- (NightPhase, NightStage, NightStageEndsAt).
-	-- server -> player `NightRole(info: {role, colour})` at the start
+	-- server -> player `NightRole(info: {role, colour})` at the start; {gone = true} as a ghost goes
+	-- back to the lobby
 	NightRole = "Event",
 	-- client -> server `NightStab(target: Model?)`: a swing of your knife (only the murderer's
 	-- kills, only in the dark, only up close; the server picks and checks)
 	NightStab = "Event",
-	-- client -> server `NightAim(target: Model?)`: who your revolver points at in the vote
+	-- client -> server `NightThrow(at: Vector3)`: the murderer's knife, thrown that way (in the dark)
+	NightThrow = "Event",
+	-- client -> server `NightShoot(at: Vector3)`: a guest's revolver fired in the dark (3 a round)
+	NightShoot = "Event",
+	-- client -> server `NightAim(target: Model?, sure: boolean)`: who your revolver points at in the
+	-- vote, and whether you've pressed LOCK IN
 	NightAim = "Event",
 	-- client -> server `NightAccuse(target: Model)`: the meeting's caller says who they think it is
 	NightAccuse = "Event",
 	-- client -> server `NightMeeting()`: EMERGENCY MEETING pressed
 	NightMeeting = "Event",
+	-- client -> server `NightLights()`: LIGHTS OUT pressed (the murderer's; the server checks)
+	NightLights = "Event",
+	-- client -> server `NightLeave()`: a ghost's BACK TO LOBBY
+	NightLeave = "Event",
 	-- client -> server `NightTask(what: "done" | "stop")`: the task I started at a station (its E)
 	NightTask = "Event",
 	-- client -> server `NightBet(who: Model)`: a ghost's guess at who dies next
@@ -178,11 +188,12 @@ local remotes: { [string]: Kind } = {
 	Wardrobe = "Event",
 	-- server -> player `WardrobeSaid(what: "done" | "short" | "gone", info: table)`: how that went
 	WardrobeSaid = "Event",
-	-- client -> server `Rewards(action: "daily" | "mission" | "back", record: string?)`: claim
-	-- today's daily reward, a record's next mission step or the welcome back gift
+	-- client -> server `Rewards(action: "daily" | "mission" | "back" | "favorite" | "group" |
+	-- "asked" | "free", record: string?)`: claim today's daily reward, a record's next mission step,
+	-- the welcome back gift, or the free gun ("favorite", "group": its steps; "asked": it came up)
 	-- (services/Rewards; the state is on player attributes)
 	Rewards = "Event",
-	-- server -> player `RewardsSaid(what: "daily" | "mission", got: table)`: what that paid
+	-- server -> player `RewardsSaid(what: "daily" | "mission" | "back", got: table)`: what that paid
 	RewardsSaid = "Event",
 	-- client -> server `Club(action: "claim")`: the SKULL CLUB's month's doubloons (services/Club)
 	Club = "Event",
@@ -198,6 +209,11 @@ local remotes: { [string]: Kind } = {
 	EventShop = "Event",
 	-- client -> server `ShopBoost()`: prompt the murderer boost's Robux purchase (services/Night/boost)
 	ShopBoost = "Event",
+	-- client -> server `Practice(what: "asked" | "start" | "done" | "skip" | "knife" | "belt" |
+	-- "stab" | "throw" | "gun" | "shoot" | "step", step: string or where it's aimed)`: the tutorial (services/Practice)
+	Practice = "Event",
+	-- client -> server `ShopTurn()`: prompt the purchase of a sure turn as the murderer (the same)
+	ShopTurn = "Event",
 	-- client -> server `Spectate()`: watch the tour going on now as a ghost (services/Rounds)
 	Spectate = "Event",
 	-- server -> all `NightEvent(kind: string, data: table)`: curator, killed, shot, verdict,

@@ -8,17 +8,20 @@
 --   Sent from the server only (Roblox's rule: events come from game servers, never the client or
 --   Studio). In Studio each event is printed instead ("[Analytics] ..."), to check the wiring.
 --
---   THE FUNNELS (10 allowed; 7 used):
---     First session (onboarding, once per player): ONBOARD below, joining to the third tour's end.
---       Only for a player who had finished fewer than 3 tours when they joined.
---     Tour (each tour, each player): Started, Role card, Mingle, Stop 1, Stop 2, ... (one step per
---       stop's lights out). How it ended is the "TourFinished" event: a tour's length varies, and
---       Roblox counts a skipped step as done, so no "finished" step after the stops.
---     Shop (each opening), RobuxOffer (each offer seen: Packs, SkullClub, MurderBoost, DoublePass,
---       PrivateServer), Invite, Rewards, Inventory: FUNNELS below.
+--   THE FUNNELS (10 on the dashboard; all 10 used, one by the old "Tour", which stopped at every
+--     lights out and said nothing once the round went free-roam: nothing is sent to it now):
+--     First session (onboarding, once per player): ONBOARD below, joining to the seventh round's
+--       end. Only for a player who had finished fewer than 7 when they joined. (Steps were put in
+--       between on 2026-12-26: look at dates after it, or old and new numbers mix.)
+--     Round (each round, each player; since 2026-12-26): Started to the NEXT round started. Split
+--       by murderer or guest, which round of theirs, and alone or with players: said on its first
+--       step, the only one Roblox's filters read.
+--     Shop (each opening), RobuxOffer (each offer seen: Packs, SkullClub, MurderBoost, MurderTurn, DoublePass,
+--       PrivateServer), Invite, Rewards, Inventory, Tutorial: FUNNELS below.
 --   THE EVENTS THAT SAY WHY (Custom events; 100 names allowed): Left (where they were, as what,
 --     how long), PromptClosed (a Robux prompt shut without buying), CantAfford, Died, Vote,
---     TourFinished, WatchedTour, SitOut, Predict, Fps, ShopTab, FriendJoined.
+--     TourFinished, WatchedTour, SitOut, Predict, Fps, ShopTab, FriendJoined, TutorialAnswer,
+--     TutorialSkipped (after which step), WaitedForRound (seconds in the lobby before one).
 --   THE DOUBLOONS (Economy): every doubloon earned (Source) and spent (Sink), with what for.
 --   Every event carries up to 3 custom fields (Roblox's limit), always strings; the device
 --   (phone/tablet/computer/console, said by the client: services/Analytics/track) rides on the
@@ -28,7 +31,10 @@
 --   Analytics.onboard(player, step, fields?)       the first-session funnel's step (by name)
 --   Analytics.step(player, funnel, step, fields?, key?)  a recurring funnel's step; step 1 starts
 --                                                  a new session (`key`: one per offer)
---   Analytics.tourStop(player, n)                  the Tour funnel's "Stop n"
+--   Analytics.arrived(player)                      in the lobby, free to be put in a round
+--   Analytics.backInLobby(player)                  out of a round, waiting for the next
+--   Analytics.roundStarted / acted / roundOver     a round's steps, in both funnels
+--   Analytics.answered / tutorial(player, step)    the tutorial's question, and its steps
 --   Analytics.event(player, name, value?, fields?) a custom event
 --   Analytics.earn / Analytics.spend(player, amount, why, sku?)  doubloons in and out
 --   Analytics.tours(player)                        tours finished (the profile's record)
@@ -55,31 +61,75 @@ local STUDIO = RunService:IsStudio()
 local ONBOARD = {
 	"Joined",
 	"Loaded",
+	"Tutorial answered",
 	"In the lobby",
-	"First tour started",
-	"Intro",
+	"Countdown seen",
+	"First round started",
+	"Intro watched",
 	"Role card",
 	"Lights on",
+	"First thing done",
 	"First lights out",
+	"First kill",
+	"First meeting",
 	"First vote",
-	"First tour finished",
+	"First round over",
 	"Result card",
 	"Back in the lobby",
-	"Second tour started",
-	"Second tour finished",
-	"Third tour started",
-	"Third tour finished",
+	"Second countdown seen",
+	"Second round started",
+	"Second round over",
+	"Third round started",
+	"Third round over",
+	"Fifth round over",
+	"Seventh round over",
 }
-local ONBOARD_TOURS = 3 -- onboarding is followed for players with fewer tours than this
+local STARTED = { "First round started", "Second round started", "Third round started" }
+local OVER = {
+	[1] = "First round over",
+	[2] = "Second round over",
+	[3] = "Third round over",
+	[5] = "Fifth round over",
+	[7] = "Seventh round over",
+}
+local ONBOARD_TOURS = 7 -- onboarding is followed for players with fewer tours than this
 
--- THE OTHER FUNNELS' STEPS, in order (the Tour's stops come after its three: tourStop)
+-- THE OTHER FUNNELS' STEPS, in order
 local FUNNELS: { [string]: { string } } = {
-	Tour = { "Started", "Role card", "Lights on" },
+	Round = {
+		"Started",
+		"Role card",
+		"Lights on",
+		"First thing done",
+		"First lights out",
+		"First meeting",
+		"First vote",
+		"Round over",
+		"Back in the lobby",
+		"Next round started",
+	},
 	Shop = { "Opened", "Item looked at", "Buy pressed", "Bought" },
 	RobuxOffer = { "Seen", "Prompt opened", "Bought" },
 	Invite = { "Window opened", "Invite prompt", "Invite sent", "Friend joined" },
 	Rewards = { "Opened", "Claimed" },
+	FreeGun = { "Opened", "Favorited", "Got it" },
 	Inventory = { "Opened", "Item looked at", "Equipped" },
+	Tutorial = {
+		"Asked",
+		"Said yes",
+		"Started",
+		"Lights put out",
+		"First kill",
+		"Murderer part done",
+		"At the task",
+		"Task done",
+		"Dark, run to the safe",
+		"In the safe",
+		"Body reported",
+		"Murderer picked",
+		"Finished",
+		"Real round started",
+	},
 }
 
 local FIELD_KEYS = {
@@ -90,6 +140,12 @@ local FIELD_KEYS = {
 
 type Who = {
 	joined: number,
+	since: number?, -- waiting for a round since
+	acted: boolean, -- has done something this round
+	where: string?, -- where they are, and as what (spot)
+	as: string?,
+	window: string?, -- the lobby window up on their screen
+	tutorial: string?, -- the last step of the tutorial they reached
 	device: string,
 	onboarding: boolean,
 	sent: { [number]: boolean },
@@ -98,6 +154,7 @@ type Who = {
 	watched: boolean,
 }
 local who: { [Player]: Who } = {}
+local closing = false -- the server's shutting down (a publish, a restart): nobody chose to leave
 
 local function of(player: Player): Who
 	local w = who[player]
@@ -107,6 +164,7 @@ local function of(player: Player): Who
 			device = "unknown",
 			onboarding = false,
 			sent = {},
+			acted = false,
 			sessions = {},
 			toursHere = 0,
 			watched = false,
@@ -219,12 +277,99 @@ function Analytics.step(
 	funnelStep(player, funnel, n, step, fields, key)
 end
 
--- the Tour funnel's stop `n` (its lights out): after Started, Role card, Mingle
-function Analytics.tourStop(player: Player, n: number)
-	if not playing(player) or n < 1 or n > 90 then
+-- in the lobby, the tutorial answered or played: from here on they're waiting for a round
+function Analytics.arrived(player: Player)
+	local w = of(player)
+	w.since = w.since or os.clock()
+	Analytics.onboard(player, "In the lobby")
+end
+
+-- the clock's running to a round they'll be in
+function Analytics.countdown(player: Player)
+	local t = Analytics.tours(player)
+	if t <= 1 then
+		Analytics.onboard(player, if t == 0 then "Countdown seen" else "Second countdown seen")
+	end
+end
+
+-- a lobby window came up on their screen, or the last one went (nil)
+function Analytics.window(player: Player, name: string?)
+	of(player).window = name
+end
+
+-- "play the tutorial?": "yes", "no", or "no answer" (a round took them with it still up)
+function Analytics.answered(player: Player, answer: string)
+	Analytics.onboard(player, "Tutorial answered", { answer })
+	Analytics.event(player, "TutorialAnswer", 1, { answer, Analytics.device(player) })
+	if answer == "yes" then
+		Analytics.tutorial(player, "Said yes")
+	end
+end
+
+function Analytics.tutorial(player: Player, step: string)
+	if playing(player) then
+		of(player).tutorial = step
+		Analytics.step(player, "Tutorial", step)
+	end
+end
+
+-- A ROUND THEY'RE IN STARTS, their `nth` ever. What a round is split by goes on its FIRST step:
+-- Roblox's filters read no other (docs: funnel events, "Use funnel filters").
+function Analytics.roundStarted(player: Player, nth: number, role: string, players: number)
+	if not playing(player) then
 		return
 	end
-	funnelStep(player, "Tour", #FUNNELS.Tour + n, "Stop " .. n, nil, nil)
+	local w = of(player)
+	w.acted = false
+	local which = if nth <= 3 then "round " .. nth elseif nth <= 7 then "round 4-7" else "round 8+"
+	if w.sessions["Round:"] then
+		Analytics.step(player, "Round", "Next round started") -- (the last one's final step)
+	end
+	Analytics.step(player, "Round", "Started", {
+		role,
+		which,
+		if players == 1 then "alone" else "with players",
+	})
+	if STARTED[nth] then
+		Analytics.onboard(player, STARTED[nth], { role })
+	end
+	if w.tutorial == "Finished" then
+		w.tutorial = nil
+		Analytics.step(player, "Tutorial", "Real round started")
+	end
+	if w.since then
+		Analytics.event(player, "WaitedForRound", math.floor(os.clock() - w.since), { which })
+		w.since = nil
+	end
+end
+
+-- they've done something in the round: a task, a coin, a safe, a report, a meeting, the lights
+function Analytics.acted(player: Player?)
+	if player == nil or not playing(player) or of(player).acted then
+		return
+	end
+	of(player).acted = true
+	Analytics.step(player, "Round", "First thing done")
+	if Analytics.tours(player) == 0 then
+		Analytics.onboard(player, "First thing done")
+	end
+end
+
+function Analytics.roundOver(player: Player, nth: number, fields: { any })
+	Analytics.step(player, "Round", "Round over", fields)
+	if OVER[nth] then
+		Analytics.onboard(player, OVER[nth], fields)
+	end
+end
+
+-- out of a round and waiting for the next (its end, or a ghost who went back early)
+function Analytics.backInLobby(player: Player)
+	local w = of(player)
+	w.since = os.clock()
+	if Analytics.tours(player) == 1 then
+		Analytics.onboard(player, "Back in the lobby")
+	end
+	Analytics.step(player, "Round", "Back in the lobby")
 end
 
 ------------------------------------------------------------------------------------- the events
@@ -297,10 +442,6 @@ function Analytics.watched(player: Player)
 	end
 end
 
-function Analytics.hasWatched(player: Player): boolean
-	return of(player).watched
-end
-
 function Analytics.device(player: Player): string
 	return of(player).device
 end
@@ -326,27 +467,57 @@ local function bucket(n: number): string
 	return "6+"
 end
 
--- WHERE THEY WERE WHEN THEY LEFT: the loading screen, the lobby, or the tour's stage, and as what
+-- WHERE THEY ARE, and as what: the loading screen, the tutorial's question, the tutorial, the lobby
+-- (and what's up on their screen, or what the round is doing without them), or the round's stage
+local function spot(player: Player, w: Who): (string, string)
+	if player:GetAttribute("Landed") ~= true then
+		return "loading", "loading"
+	elseif
+		player:GetAttribute("Practising") ~= nil or player:GetAttribute("PracticeSoon") == true
+	then
+		return "tutorial", "after " .. (w.tutorial or "Said yes")
+	elseif player:GetAttribute("InRound") == true then
+		local where = tostring(workspace:GetAttribute("NightStage") or "round over")
+		local State = require(script.Parent.Night.state) :: any
+		local p = State.ofPlayer(player)
+		if p == nil then
+			return where, "tour"
+		elseif p.spectator then
+			return where, "watching"
+		elseif p.alive then
+			return where, if p.role == "Murderer" then "murderer" else "guest"
+		end
+		-- (straight after dying, or after watching a while?)
+		local dead = os.clock() - (p.outAt or 0)
+		return where,
+			if dead < 15
+				then "ghost under 15s"
+				elseif dead < 60 then "ghost 15-60s"
+				else "ghost 60s+"
+	elseif player:GetAttribute("Arrived") ~= true then
+		return "tutorial question", "tutorial question"
+	elseif w.window then
+		return "lobby", "window " .. w.window
+	elseif player:GetAttribute("Afk") == true then
+		return "lobby", "sitting out"
+	elseif workspace:GetAttribute("RoundState") == "Playing" then
+		return "lobby", "round on without them"
+	end
+	return "lobby", "next round soon"
+end
+
+-- THEY'VE LEFT: told as they were a moment before (Analytics.start notes it twice a second). Asked
+-- only now it was wrong: the round puts a leaver out first, so the living were told as ghosts, and
+-- a murderer's leaving had already ended the round (found by a test, 2026-12-26).
 local function left(player: Player)
 	local w = who[player]
 	who[player] = nil
 	if w == nil or player.UserId <= 0 then
 		return
 	end
-	local where, as = "lobby", "lobby"
-	if player:GetAttribute("Landed") ~= true then
-		where, as = "loading", "loading"
-	elseif player:GetAttribute("InRound") == true then
-		where = tostring(workspace:GetAttribute("NightStage") or "tour")
-		local ok, State = pcall(function()
-			return require(script.Parent.Night.state) :: any
-		end)
-		local p = if ok then State.ofPlayer(player) else nil
-		as = if p == nil
-			then "tour"
-			elseif p.spectator then "watching"
-			elseif p.alive then "alive"
-			else "ghost"
+	local where, as = w.where or "loading", w.as or "loading"
+	if closing then
+		where, as = "server closed", "server closed"
 	end
 	local minutes = math.floor((os.clock() - w.joined) / 6) / 10
 	local fields = fieldsOf({ where, as, bucket(w.toursHere) })
@@ -377,14 +548,26 @@ function Analytics.start()
 	Data.onLoaded(function(player: Player)
 		local w = of(player)
 		w.onboarding = Analytics.tours(player) < ONBOARD_TOURS
-		-- (a moment for the client to say its device, which rides on every step)
-		task.spawn(function()
-			local t = os.clock() + 5
-			while w.device == "unknown" and player.Parent and os.clock() < t do
-				task.wait(0.25)
+		-- (at once: it waited up to 5 s for the client to say its device, and whoever left in those
+		-- seconds was never counted, 2026-12-26. Roblox's own filter knows the device.)
+		Analytics.onboard(player, "Joined")
+	end)
+	task.spawn(function()
+		while true do
+			for player, w in who do
+				if player.Parent then
+					w.where, w.as = spot(player, w)
+				end
 			end
-			Analytics.onboard(player, "Joined")
-		end)
+			task.wait(0.5)
+		end
+	end)
+	-- (the last one out is told of as the server shuts: a moment for it to be sent)
+	game:BindToClose(function()
+		closing = true
+		if not STUDIO then
+			task.wait(2)
+		end
 	end)
 end
 

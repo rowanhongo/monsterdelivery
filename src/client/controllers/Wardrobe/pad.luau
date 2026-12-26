@@ -152,8 +152,10 @@ function Pad.build(
 	at: { number },
 	radius: number,
 	open: { number },
-	look: Look
+	look: Look,
+	whole: boolean? -- a whole disc round `at` (the free gun's), not a half
 ): (Folder, Vector3)
+	local arc = if whole then math.pi * 2 else math.pi
 	local centre = Pad.world(at[1], at[2], FLOOR)
 	local o = Vector3.new(open[1], 0, -open[2]).Unit
 	local side = o:Cross(Vector3.yAxis) -- along the straight edge
@@ -176,10 +178,10 @@ function Pad.build(
 		material: Enum.Material
 	): { BasePart }
 		local made = {}
-		local SLICES = 24
-		local step = math.pi / SLICES
+		local SLICES = if whole then 48 else 24
+		local step = arc / SLICES
 		for k = 0, SLICES - 1 do
-			local a = -math.pi / 2 + (k + 0.5) * step
+			local a = -arc / 2 + (k + 0.5) * step
 			local u = dir(a) -- the slice's middle line
 			local ch = r * math.cos(step / 2) -- centre to the chord's middle
 			local c = r * math.sin(step / 2) -- half the chord
@@ -205,8 +207,8 @@ function Pad.build(
 	end
 	halfDisc("Base", centre, radius, 0, BASE_H, BASE, Enum.Material.SmoothPlastic)
 	-- the glowing top, inset from the bevel round its arc and off the counter
-	local topMid = centre + o * INSET
-	local topR = radius - INSET * 1.6
+	local topMid = if whole then centre else centre + o * INSET
+	local topR = radius - INSET * (if whole then 1 else 1.6)
 	glow.tops = halfDisc("Top", topMid, topR, BASE_H, TOP_H, look.colour, Enum.Material.Neon)
 
 	-- THE FORCE FIELD round the arc, glowing the pad's colour, in bands running round it (each
@@ -219,12 +221,12 @@ function Pad.build(
 	}, folder)
 	local tint = look.colour:Lerp(Color3.new(1, 1, 1), 0.2)
 	local fieldR = radius - 0.12
-	local count = math.max(24, math.floor(fieldR * 6))
+	local count = math.max(24, math.floor(fieldR * 6)) * (if whole then 2 else 1)
 	for band, see in FIELD_BANDS do
 		local y = BASE_H + (band - 0.5) * BAND_H
 		local points: { [number]: Attachment } = {}
 		for i = 0, count do
-			local a = -math.pi / 2 + i * math.pi / count
+			local a = -arc / 2 + i * arc / count
 			local out = dir(a)
 			local along = dir(a + math.pi / 2) -- round the arc
 			local at = Instance.new("Attachment")
@@ -253,7 +255,9 @@ function Pad.build(
 	local motes = part({
 		Name = "Motes",
 		Size = Vector3.new(radius * 1.4, 0.2, radius * 1.4),
-		CFrame = CFrame.new(centre + o * radius * 0.45 + Vector3.new(0, BASE_H + 0.3, 0)),
+		CFrame = CFrame.new(
+			centre + o * (if whole then 0 else radius * 0.45) + Vector3.new(0, BASE_H + 0.3, 0)
+		),
 		Transparency = 1,
 	}, folder)
 	ui("ParticleEmitter", {

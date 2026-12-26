@@ -2975,11 +2975,19 @@ MuseumLayout.LightingEffects = {
 -- wall readable, a clear step darker.
 MuseumLayout.TourLighting = {
 	Brightness = 0.8,
-	Ambient = Color3.fromRGB(140, 132, 136),
+	-- (only just dimmer than it was, 140,132,136 at 0.3: looked at side by side, the lamp everyone
+	-- carries shows as it is, and a real dimming lost the dark-floored rooms; the user, 2026-12-26:
+	-- "don't make it too dark")
+	Ambient = Color3.fromRGB(132, 124, 129),
 	OutdoorAmbient = Color3.fromRGB(110, 112, 124),
 	EnvironmentDiffuseScale = 0.5,
 	EnvironmentSpecularScale = 0.35,
-	ExposureCompensation = 0.3,
+	ExposureCompensation = 0.28,
+}
+-- the tutorial's room, over it (controllers/Practice)
+MuseumLayout.PracticeLighting = {
+	Ambient = Color3.fromRGB(165, 156, 156),
+	ExposureCompensation = 0.55, -- (it was 1.1 before everyone had a lamp: with one it burnt white)
 }
 MuseumLayout.TourLightingEffects = {
 	Sky_ColorCorrectionEffect = {

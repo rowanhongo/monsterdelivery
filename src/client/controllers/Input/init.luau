@@ -21,6 +21,7 @@ local UserInputService = game:GetService("UserInputService")
 local Definitions = require(script.definitions)
 local Device = require(ReplicatedStorage.Shared.util.Device)
 local Logger = require(ReplicatedStorage.Shared.util.Logger)
+local Focus = require(script.Parent.Parent.ui.Focus)
 local Touch = require(script.touch)
 
 local log = Logger.new("Input")
@@ -119,7 +120,12 @@ function Input.init()
 		buildBindings(action, definition, touchButtons[definition.Name])
 		actions[definition.Name] = action
 
+		-- (with a window up, a controller's D-pad moves between its buttons)
+		local dpad = definition.Gamepad ~= nil and definition.Gamepad.Name:sub(1, 4) == "DPad"
 		action.Pressed:Connect(function()
+			if dpad and Device.mode() == "Pad" and Focus.up() then
+				return
+			end
 			fire(pressListeners[definition.Name], definition.Name, "pressed")
 		end)
 		action.Released:Connect(function()

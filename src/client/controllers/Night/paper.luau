@@ -25,6 +25,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local StorkRig = require(ReplicatedStorage.Shared.util.StorkRig)
+local Focus = require(script.Parent.Parent.Parent.ui.Focus)
+local Keys = require(script.Parent.Parent.Parent.ui.Keys)
 
 local Paper = {}
 
@@ -580,6 +582,51 @@ function Paper.storkHead(parent: GuiObject): ViewportFrame?
 	return vp
 end
 
+-- A SHOT'S STAR, put at a muzzle for a blink (the winners' cuts, and your own gun in the dark)
+function Paper.flash(parent: Instance, size: number, z: number): Frame
+	local flash = make("Frame", {
+		Name = "Flash",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = z,
+	}, parent)
+	for i = 0, 7 do
+		local long = (if i % 2 == 0 then 380 else 240) * size
+		local ray = make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(long, 26 * size),
+			Rotation = i * 22.5,
+			BackgroundColor3 = Color3.fromHex("#FFE27A"),
+			BorderSizePixel = 0,
+			ZIndex = z,
+		}, flash)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, ray)
+		make("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+		}, ray)
+	end
+	make(
+		"UICorner",
+		{ CornerRadius = UDim.new(1, 0) },
+		make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(100 * size, 100 * size),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			ZIndex = z + 1,
+		}, flash)
+	)
+	return flash
+end
+
 ------------------------------------------------------------------------------ windows of paper
 
 -- A TORN FOOT under `parent`: teeth of `colour` hanging off its bottom edge (squares turned on their
@@ -679,7 +726,14 @@ local function shrinkOf(o: Instance): number
 	return s
 end
 
-function Paper.close(parent: Instance, props: { [string]: any }, onClose: () -> ()): TextButton
+-- (`corner`: where its own top-left corner sits instead, in the window's units, to line up with
+-- what's under it)
+function Paper.close(
+	parent: Instance,
+	props: { [string]: any },
+	onClose: () -> (),
+	corner: Vector2?
+): TextButton
 	local b = make("TextButton", {
 		Name = "Close",
 		Size = UDim2.fromOffset(Paper.CLOSE, Paper.CLOSE),
@@ -698,6 +752,14 @@ function Paper.close(parent: Instance, props: { [string]: any }, onClose: () -> 
 	end
 	make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
 	b.Activated:Connect(onClose)
+	-- (a controller: this window's buttons are picked by themselves, and B is the X)
+	Focus.add({ parent }, { back = onClose })
+	Keys.glyph(b, Enum.KeyCode.ButtonB, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.fromScale(0.7, 0.7),
+		ZIndex = (b.ZIndex :: number) + 1,
+	})
 	-- (in the screen's terms: see Paper.CLOSE)
 	local function place()
 		local cam = workspace.CurrentCamera
@@ -707,10 +769,18 @@ function Paper.close(parent: Instance, props: { [string]: any }, onClose: () -> 
 		local v = cam.ViewportSize
 		local ref =
 			math.clamp(math.min((v.Y - 60) / CLOSE_REF.Y, (v.X - 40) / CLOSE_REF.X), 0.45, 1)
+		-- (a thumb's size on a phone, not the 20 px its windows' shrink would make it)
+		local phone = v.Y < 500
+		if phone then
+			ref = 0.72
+		end
 		local k = ref / math.max(shrinkOf(parent), 0.01)
 		b.AnchorPoint = Vector2.zero
 		b.Size = UDim2.fromOffset(Paper.CLOSE * k, Paper.CLOSE * k)
-		b.Position = UDim2.fromOffset(Paper.CLOSE_IN * k, Paper.CLOSE_IN * k)
+		local into = (if phone then 11 else Paper.CLOSE_IN) * k
+		b.Position = if corner
+			then UDim2.fromOffset(corner.X, corner.Y)
+			else UDim2.fromOffset(into, into)
 		b.TextSize = math.floor(24 * k + 0.5)
 	end
 	place()

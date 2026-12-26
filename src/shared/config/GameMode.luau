@@ -34,9 +34,11 @@ GameMode.services = {
 	"Shop", -- the stall: today's stock (changes daily) and the doubloon packs
 	"Records", -- everyone's records (kills, wins, doubloons, murderers caught) and the lobby's leaderboards
 	"Rewards", -- the daily rewards (7 days, the Mini Skull first) and the missions' pay (config/Rewards)
+	"Badges", -- the game's Roblox badges: WELCOME, for everyone who joins
 	"Club", -- the SKULL CLUB subscription: who's a member, its months' doubloons (config/Club)
 	"Voice", -- who hears whom on voice chat: quiet in the dark and on the move, ghosts to ghosts
 	"Rounds", -- the whole server's rounds: intermission in the lobby, then the map (config/Rounds)
+	"Practice", -- the tutorial: a private copy of the Foyer for whoever's playing it
 	"Matchmaking", -- tells Roblox's matchmaker which servers are about to start a tour
 	"Doors",
 	"Cctv",
@@ -64,6 +66,7 @@ GameMode.controllers = {
 	"MapVote", -- the MAP VOTE: a photo of each map to click, in the lobby (services/MapVote counts)
 	"SideMenu", -- the lobby's side buttons, Society of Suspects' order (shop, rewards, items...)
 	"Rewards", -- the REWARDS (daily) and RECORDS (missions) window, from the side menu
+	"FreeGun", -- the FREE GUN stand in the lobby, and its page: the GLACIER for a like and a favorite
 	"Club", -- the SKULL CLUB's chat tag and its month's doubloons (the shop sells it)
 	"LobbyWisps", -- wind wisps blowing through the lobby
 	"GateEyes", -- yellow eyes in the trees past the gate, opening the longer you look
@@ -75,8 +78,10 @@ GameMode.controllers = {
 	"CosmeticMotion", -- the hats' moving pieces and OBSIDIAN's rolling cylinder
 	"Boards", -- the lobby's leaderboards made scrollable on your screen (services/Records draws them)
 	"LobbyLife", -- fireflies, chimney smoke, flickering lanterns in the lobby (config/LobbyLayout.Life)
+	"Practice", -- THE TUTORIAL: a minute as the murderer, then as a guest; asked the first time you join
 	"Arrival", -- after the loading screen: straight into the lobby, then the curator's first lessons
-	"Emotes", -- Roblox's emote wheel: "." / D-pad down / the EMOTES tag on a phone; shut in the vote
+	"Emotes", -- Roblox's emote wheel: "." / D-pad down / its button; shut in the vote
+	"Controls", -- a controller's buttons pictured (D-pad right), and the lobby's menus on it (D-pad left)
 	"Record", -- R: a clean screen for filming, the owner and Studio only (2026-12-23)
 	"DebugStats", -- FPS and ping at the top (the user, 2026-11-25); live too FOR NOW (2026-12-20)
 }

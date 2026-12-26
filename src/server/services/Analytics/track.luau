@@ -18,11 +18,18 @@ local Track = {}
 local PER_MINUTE = 40
 
 local DEVICES = { phone = true, tablet = true, computer = true, console = true }
-local WINDOWS = { Shop = "Shop", Inventory = "Inventory", Rewards = "Rewards", Invite = "Invite" }
+local WINDOWS = {
+	Shop = "Shop",
+	Inventory = "Inventory",
+	Rewards = "Rewards",
+	Invite = "Invite",
+	FreeGun = "FreeGun",
+}
 local OFFERS = {
 	Packs = true,
 	SkullClub = true,
 	MurderBoost = true,
+	MurderTurn = true,
 	DoublePass = true,
 	PrivateServer = true,
 	CanePacks = true,
@@ -73,7 +80,10 @@ function Track.init(Analytics: any)
 					{ Analytics.device(player), place }
 				)
 			end
+		elseif what == "window_shut" then
+			Analytics.window(player, nil)
 		elseif what == "window" then
+			Analytics.window(player, word(a))
 			local funnel = WINDOWS[a]
 			local how = word(b) or "-"
 			if funnel == "Invite" then

@@ -15,6 +15,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.net)
+local Practice = require(script.Parent.Practice)
 local Guide = require(script.guide)
 
 local Arrival = {}
@@ -37,6 +38,12 @@ function Arrival.start()
 		player:SetAttribute("ArrivalShot", true)
 		-- here: the tours may run (services/Rounds)
 		Net.fire("Landed")
+		-- THE FIRST TIME EVER, before any tour: play the tutorial? (controllers/Practice; the user,
+		-- 2026-12-24: "They're not put into a game immediately. There should be a pop-up")
+		local okPractice, whyNot = pcall(Practice.offer)
+		if not okPractice then
+			warn("[Arrival] tutorial failed: " .. tostring(whyNot))
+		end
 		-- in: services/Rounds may put you in a tour now; then the curator's guide (Arrival/guide)
 		-- says what the tour's doing, the first time; the daily rewards wait till that's done
 		Net.fire("Arrived")

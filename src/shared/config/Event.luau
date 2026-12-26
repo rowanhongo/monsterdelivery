@@ -75,7 +75,8 @@ Event.Packs = {
 } :: { Pack }
 
 -- the cane's picture (an image id): 0 = the drawn sweet that stands in for it (ui/Cane). Its model:
--- a Model "CandyCane" in ReplicatedStorage; without one, controllers/Night/coins builds a plain one
+-- the Model "CandyCane" in ReplicatedStorage (built in Studio 2026-12-25, it lives in the place
+-- file); without it controllers/Night/coins shows the drawn one
 Event.CaneIcon = 0
 
 -- a picture for the board instead of the event's own thumbnail (an image id; 0 = the thumbnail)

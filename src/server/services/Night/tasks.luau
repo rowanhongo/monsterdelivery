@@ -3,8 +3,9 @@
 --
 -- THE TASKS (the user, 2026-12-24: "every time the lights come on, people need to do the tasks so
 -- that the safe zones open. If they don't complete the tasks when the lights are on, the safe
--- zones don't open"). Each lights-on, a few of the map's stations break (config/Night.tasksFor);
--- anyone mends any of them in a few seconds, and once all are mended the safes unlock.
+-- zones don't open"). A few of the map's stations break (config/Night.tasksFor); anyone mends any of
+-- them in a few seconds, and once all are mended the safes unlock. Ones still broken when the lights
+-- go (or a meeting's called) wait for the next lights-on: what's done stays done.
 --   * E at a station starts it on that player's screen (controllers/Night/tasks plays it there and
 --     says when it's done); the server only checks they're there, and took a fair time over it.
 --   * More than one may be at the same station: whoever finishes first mends it for everyone.
@@ -23,6 +24,7 @@ local TourPlaces = require(ReplicatedStorage.Shared.config.TourPlaces)
 
 local Parts = require(script.Parent.parts)
 local Props = require(script.Parent.taskProps)
+local Analytics = require(script.Parent.Parent.Analytics) :: any
 local Records = require(script.Parent.Parent.Records) :: any
 local State = require(script.Parent.state)
 
@@ -131,13 +133,40 @@ function Tasks.deal(count: number, done: () -> ())
 	log:info("dealt", { count = n })
 end
 
--- no more for now (the lights are going, or a meeting): the ones not done are just dropped
-function Tasks.shut()
-	whenDone = nil
+-- the lights are going, or a meeting: nobody carries on with one, but it's still to do after
+function Tasks.pause()
 	for id in begun do
 		State.tell(State.get(id), "NightEvent", "taskOver", {})
 	end
 	table.clear(begun)
+	for _, s in stations do
+		s.prompt.Enabled = false
+	end
+end
+
+-- the lights are on again with some undone: on with them, `count` in all at most (fewer are left)
+function Tasks.resume(count: number)
+	local total = tonumber(workspace:GetAttribute("NightTasks")) or 0
+	for _, s in stations do
+		if s.broken and total > count then
+			mark(s, false)
+			total -= 1
+		elseif s.broken then
+			s.prompt.Enabled = true
+		end
+	end
+	publish(total)
+	if left() == 0 and whenDone then
+		local f = whenDone
+		whenDone = nil
+		f()
+	end
+end
+
+-- no more at all
+function Tasks.shut()
+	whenDone = nil
+	Tasks.pause()
 	for _, s in stations do
 		if s.broken then
 			mark(s, false)
@@ -160,13 +189,14 @@ function Tasks.finish(p: Participant, s: Station)
 	if not p.alive or not s.broken or State.stage ~= "roam" then
 		return
 	end
+	Analytics.acted(p.player)
 	if p.role == "Murderer" then
 		State.tell(p, "NightEvent", "taskFaked", {})
 		return
 	end
 	mark(s, false)
 	publish()
-	Records.add(p.player, "Tasks", 1)
+	Records.add(p.player, "Tasks", 1, true) -- (told at the end: it proves they're a guest)
 	log:info("done", { who = p.id, task = s.id, left = left() })
 	Net.fireAllClients("NightEvent", "taskDone", { model = s.model, left = left() })
 	for id, b in begun do

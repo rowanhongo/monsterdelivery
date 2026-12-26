@@ -3,9 +3,7 @@
 --
 -- YOUR KNIFE AND YOUR REVOLVER (services/Night/hands wears them on every skeleton, draws them for
 -- everyone at once and poses the arm for every screen).
---   * THE KNIFE is out only in the dark: click (R2 on a pad, the STAB button on a phone) swings it at
---     whoever is in front of you. Everyone swings the same (so swinging gives nobody away); only the
---     murderer's kills (services/Night).
+--   * IN THE DARK (the stab, the throw, the guests' three bullets): Night/fight.
 --   * THE VOTE (2026-12-06), in a ring (third pass: services/Night stands everyone in a ring facing
 --     in, after the body shot, Night/body): the camera goes over your right shoulder with a sight
 --     in the middle, looking across the ring.
@@ -14,6 +12,10 @@
 --     be on "isn't good"; it was "if it hovers over that person, it will lock them in", 2026-12-08).
 --     A click picks whoever is under the sight (`NightAim`), with a lock's clunk, PICKED on the
 --     name, and the revolver stays on them while you look about; click someone else to change.
+--     ONE TAP IS THE VOTE (the user, 2026-12-24: "it's very hard for them. So we should tell them tap
+--     someone to select... don't have to let them lock in again"): the screen says TAP SOMEONE!
+--     (CLICK, with a mouse), big, till you do. LOCK IN (E, the button, ButtonY) is only for who
+--     wants it: your pick can't change after, and once every player has, the vote ends early.
 --     SKIP VOTE (X, the button, ButtonX) votes for nobody, and so does never picking anyone (as in
 --     Among Us and Werewolf: only votes cast count). You can change your mind until the last
 --     3 seconds tick down on the tour bar's clock (Night/hud; no second countdown here, the user:
@@ -22,8 +24,9 @@
 --     room; the one you point at turns red.
 --   * NO MOUSE POINTER while you aim on PC, and ON A PHONE YOU TAP THE PERSON (the user, 2026-12-06:
 --     "I'm seeing my mouse... if I'm on mobile, I should just be able to tap the person"): a tap
---     picks whoever is nearest it on screen and the camera turns to them; dragging still turns the
---     camera and lets the sight choose again.
+--     picks whoever is nearest it on screen, anywhere on their body, and the camera eases round to
+--     them; dragging still turns the camera. No sight in the middle there: it looked as if you had
+--     to aim with it.
 
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
@@ -35,8 +38,10 @@ local UserInputService = game:GetService("UserInputService")
 
 local Aim = require(ReplicatedStorage.Shared.util.Aim)
 local Config = require(ReplicatedStorage.Shared.config.Night)
+local Device = require(ReplicatedStorage.Shared.util.Device)
+local Keys = require(script.Parent.Parent.Parent.ui.Keys)
 local Net = require(ReplicatedStorage.Shared.net)
-local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
+local Chunky = require(script.Parent.chunky)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 local ThirdPerson = require(script.Parent.Parent.ThirdPerson)
@@ -46,26 +51,10 @@ local Hands = {}
 local player = Players.LocalPlayer
 local RED = Color3.fromHex("#E8394A")
 local GOLD = Color3.fromHex("#FFC94A")
--- THE KNIFE'S TWO SOUNDS (the user, 2026-12-06: "a different sound for when I did not slash someone
--- on time, and then there's a sound for when I did"): every swing is a blade's swish (2026-12-07:
--- "it should be a sword swing sound, not just a whoosh": steel through air, with its ring); the
--- heavy swoosh-and-stab is only heard when the knife kills (services/Night tells the murderer:
--- "stabHit")
-local WHOOSH = "rbxassetid://5789211405" -- "sword_swing_fast_whoosh_blade_ring_001", 0.3 s
-local STAB = "rbxassetid://102755180901852" -- the old swing sound, now the kill's
 -- THE LAST SECONDS TICK (the user, 2026-12-07: "the timer counter for 3, 2, 1 needs a sound"): a
 -- clock's single tick ("clock tick", Creator Store, 0.18 s) on 3, 2 and 1, each a little lower
 -- and louder; LOCKED is the same tick slowed right down, a heavy clunk
 local TICK = "rbxassetid://134410911353980"
-
-local function knifeSound(id: string, volume: number)
-	local s = Instance.new("Sound")
-	s.SoundId = id
-	s.Volume = volume
-	s.Parent = workspace.CurrentCamera
-	s:Play()
-	game:GetService("Debris"):AddItem(s, 3)
-end
 
 -- THE AIM CAMERA: over the right shoulder, this far (studs, from the head's height)
 local SHOULDER = Vector3.new(2.4, 0.8, 8)
@@ -74,7 +63,7 @@ local MOUSE_TURN = 0.0045 -- radians a pixel
 local TOUCH_TURN = 0.006
 local STICK_TURN = 2.6 -- radians a second at full tilt
 local PITCH_MIN, PITCH_MAX = math.rad(-35), math.rad(30)
-local TAP_REACH = 90 -- pixels (at S.scale() 1) from a tap to a skeleton's head or chest
+local TAP_REACH = 110 -- pixels (at S.scale() 1) from a tap to a skeleton, head to feet
 
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
 	local o = Instance.new(class)
@@ -186,31 +175,40 @@ local function under(): Model?
 	return aimed(Config.AimCone, Config.AimRange, false)
 end
 
-local lastSwing = 0
-local heardKill = false -- (this dark's kill already heard on this screen)
-local function swing()
-	if not inTour() or workspace:GetAttribute("NightStage") ~= "blackout" then
-		return
-	end
-	local now = os.clock()
-	if now - lastSwing < Config.StabCooldown then
-		return
-	end
-	lastSwing = now
-	knifeSound(WHOOSH, 0.7)
-	local target = aimed(math.cos(math.rad(40)), Config.KillRange + 3, true)
-	-- THE KILL HEARD AT ONCE (the user, 2026-12-21: "I'm killing people and it's not immediately
-	-- registering"): the murderer's knife on someone in reach plays the stab now, not a round trip
-	-- later. The server still decides who dies; its "stabHit" then isn't played twice
+-- THE NEAREST GUEST IN REACH OF YOUR BODY, not behind a wall (2026-12-26: it asked the camera, which
+-- hangs well behind you, so it mostly found nobody). Someone behind you only when nobody's in front
+local function nearest(range: number): Model?
 	local me = player.Character
-	if S.role == "Murderer" and target and me and not heardKill then
-		if (target:GetPivot().Position - me:GetPivot().Position).Magnitude <= Config.KillRange then
-			heardKill = true
-			knifeSound(STAB, 0.9)
+	local root = me and me:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root == nil then
+		return nil
+	end
+	local list = others()
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.RespectCanCollide = true
+	local ignore: { Instance } = { me :: Instance }
+	for _, m in list do
+		table.insert(ignore, m)
+	end
+	params.FilterDescendantsInstances = ignore
+	local best, cost = nil, math.huge
+	for _, m in list do
+		local r = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if r then
+			local to = r.Position - root.Position
+			local d = to.Magnitude
+			local c = d + (if root.CFrame.LookVector:Dot(to) < 0 then range else 0)
+			if d <= range and c < cost and workspace:Raycast(root.Position, to, params) == nil then
+				best, cost = m, c
+			end
 		end
 	end
-	Net.fire("NightStab", target)
+	return best
 end
+
+Hands.nearest = nearest
+Hands.others = others
 
 local function myRoot(): BasePart?
 	local c = player.Character
@@ -224,21 +222,6 @@ function Hands.start()
 		IgnoreGuiInset = true,
 		DisplayOrder = 7,
 	}, player:WaitForChild("PlayerGui"))
-	-- your knife found someone
-	S.changed:Connect(function(what: string, kind: any)
-		if what == "event" and kind == "stabHit" then
-			if not heardKill then
-				knifeSound(STAB, 0.9)
-			end
-			heardKill = true
-		end
-	end)
-	-- (a new dark, a new kill to hear)
-	workspace:GetAttributeChangedSignal("NightStage"):Connect(function()
-		if workspace:GetAttribute("NightStage") ~= "blackout" then
-			heardKill = false
-		end
-	end)
 	-- THE SIGHT in the vote, and who it's on
 	local sight = make("Frame", {
 		Name = "Sight",
@@ -275,30 +258,50 @@ function Hands.start()
 	})
 	S.fit(who)
 	S.fit(sight)
-	-- SKIP VOTE (the user, 2026-12-21: "Skip should be very clear"): under the sight's tag, big;
-	-- X on a keyboard (the pointer is locked to the sight while you aim), ButtonX on a pad, a tap
-	-- on a phone
-	local skipButton = make("TextButton", {
-		Name = "SkipVote",
+	-- WHAT TO DO, big, till it's done
+	local ask = make("TextLabel", {
+		Name = "Ask",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -40),
-		Size = UDim2.fromOffset(250, 62),
-		BackgroundColor3 = Paper.INK,
-		AutoButtonColor = false,
-		FontFace = UiFont.TITLE,
-		TextSize = 30,
-		TextColor3 = Paper.WHITE,
-		TextStrokeTransparency = 0,
-		Text = "SKIP VOTE",
+		Position = UDim2.new(0.5, 0, 1, -82),
+		Size = UDim2.fromOffset(620, 50),
+		BackgroundTransparency = 1,
+		FontFace = Chunky.FONT,
+		TextSize = 44,
+		TextColor3 = GOLD,
+		Text = "",
 		Visible = false,
 	}, gui)
-	make("UICorner", { CornerRadius = UDim.new(0, 12) }, skipButton)
-	local skipStroke = make(
-		"UIStroke",
-		{ Color = Paper.WHITE, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
-		skipButton
-	)
-	S.fit(skipButton)
+	make("UIStroke", { Color = Paper.INK, Thickness = 4 }, ask)
+	S.fit(ask)
+	local askPop = ask:FindFirstChildOfClass("UIScale")
+	-- SKIP VOTE (the user, 2026-12-21: "Skip should be very clear") and LOCK IN, side by side at the
+	-- foot; X and E on a keyboard (the pointer is locked to the sight while you aim), ButtonX and
+	-- ButtonY on a pad, a tap on a phone. LOCK IN is there once you've picked.
+	local choices = make("Frame", {
+		Name = "Choices",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -14),
+		Size = UDim2.fromOffset(500, 64),
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, gui)
+	S.fit(choices)
+	local skipButton = Chunky.new(choices, "SkipVote", "SKIP", "dark", 28)
+	skipButton.button.Size = UDim2.fromOffset(220, 60)
+	local lockButton = Chunky.new(choices, "LockIn", "LOCK IN", "green", 28)
+	for b, code in
+		{ [skipButton.button] = Enum.KeyCode.ButtonX, [lockButton.button] = Enum.KeyCode.ButtonY }
+	do
+		Keys.glyph(b, code, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(1, -4, 0, 4),
+			Size = UDim2.fromOffset(40, 40),
+			ZIndex = 6,
+		})
+	end
+	lockButton.button.Size = UDim2.fromOffset(220, 60)
+	lockButton.button.Position = UDim2.new(0.5, 118, 0.5, 0)
+	local sure = false -- you've pressed LOCK IN
 	local skipped = false
 	local lastTick = -1
 	-- everyone's outline in the vote (their bone colour; red on the one you point at)
@@ -310,28 +313,6 @@ function Hands.start()
 		end
 		table.clear(outlines)
 	end
-	-- STAB on a phone
-	local stabButton = make("TextButton", {
-		Name = "Stab",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -30, 1, -150),
-		Size = UDim2.fromOffset(86, 86),
-		BackgroundColor3 = S.INK,
-		BackgroundTransparency = 0.15,
-		FontFace = UiFont.TITLE,
-		TextSize = 22,
-		TextColor3 = S.BONE,
-		Text = "STAB",
-		Visible = false,
-	}, gui)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, stabButton)
-	make(
-		"UIStroke",
-		{ Color = RED, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border },
-		stabButton
-	)
-	stabButton.Activated:Connect(swing)
-
 	-- the aim camera's turn
 	local aiming = false
 	-- THE VIEW STAYS WHERE YOU AIMED once the vote locks (the user, 2026-12-07: "the camera switches
@@ -350,20 +331,48 @@ function Hands.start()
 	local tapped: Model? = nil
 	local function onScreen(m: Model, at: Vector2): number
 		local cam = workspace.CurrentCamera
-		local best = math.huge
-		for _, name in { "Head", "UpperTorso", "Torso" } do
-			local part = m:FindFirstChild(name) :: BasePart?
-			if part then
-				local p, visible = cam:WorldToScreenPoint(part.Position)
-				if visible then
-					best = math.min(best, (Vector2.new(p.X, p.Y) - at).Magnitude)
-				end
-			end
+		local root = m:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root == nil then
+			return math.huge
 		end
-		return best
+		-- (to the line from the top of their head to their feet)
+		local up = root.CFrame.UpVector
+		local a, seenA = cam:WorldToScreenPoint(root.Position + up * 2.6)
+		local b, seenB = cam:WorldToScreenPoint(root.Position - up * 2.8)
+		if not (seenA or seenB) or a.Z <= 0 or b.Z <= 0 then
+			return math.huge
+		end
+		local from, to = Vector2.new(a.X, a.Y), Vector2.new(b.X, b.Y)
+		local along = to - from
+		local k = if along.Magnitude > 0
+			then math.clamp((at - from):Dot(along) / along:Dot(along), 0, 1)
+			else 0
+		return (from + along * k - at).Magnitude
 	end
+	local function clunk(volume: number, speed: number)
+		local s = Instance.new("Sound")
+		s.SoundId = TICK
+		s.Volume = volume
+		s.PlaybackSpeed = speed
+		s.Parent = SoundService
+		s:Play()
+		Debris:AddItem(s, 2)
+	end
+	-- the votes are in (or you've locked yours): nothing changes now
+	local function closed(): boolean
+		local ends = workspace:GetAttribute("NightStageEndsAt")
+		return sure
+			or held
+			or workspace:GetAttribute("NightStage") ~= "vote"
+			or (
+				type(ends) == "number"
+				and ends - workspace:GetServerTimeNow() <= Config.CloseUps + 0.05
+			)
+	end
+	-- where the camera eases round to after a tap (yaw, pitch), till it's dragged
+	local turnTo: Vector2? = nil
 	UserInputService.TouchTapInWorld:Connect(function(at: Vector2, processedByUI: boolean)
-		if not aiming or processedByUI then
+		if not aiming or processedByUI or closed() then
 			return
 		end
 		local pick, pickD = nil, TAP_REACH * S.scale()
@@ -376,6 +385,9 @@ function Hands.start()
 		if pick == nil then
 			return
 		end
+		if pick ~= tapped then
+			clunk(1.3, 0.7)
+		end
 		tapped = pick
 		skipped = false
 		-- the camera turns to them (from the head, as the aim camera pivots)
@@ -385,19 +397,17 @@ function Hands.start()
 			local d = chest.Position - (root.Position + Vector3.new(0, HEAD_UP, 0))
 			if d.Magnitude > 0.1 then
 				d = d.Unit
-				yaw = math.atan2(-d.X, -d.Z)
-				pitch = math.clamp(math.asin(d.Y), PITCH_MIN, PITCH_MAX)
+				turnTo = Vector2.new(
+					math.atan2(-d.X, -d.Z),
+					math.clamp(math.asin(d.Y), PITCH_MIN, PITCH_MAX)
+				)
 			end
 		end
 	end)
-	-- a click while you aim: locks in whoever is under the sight (or lets go, on nobody)
-	local function lockIn()
-		local ends = workspace:GetAttribute("NightStageEndsAt")
-		local closing = if workspace:GetAttribute("NightStage") == "vote"
-			then Config.CloseUps
-			else 0
-		if type(ends) == "number" and ends - workspace:GetServerTimeNow() <= closing + 0.05 then
-			return -- everyone's locked already
+	-- a click while you aim: picks whoever is under the sight
+	local function pickUnder()
+		if closed() then
+			return
 		end
 		local m = under()
 		if m == nil or m == tapped then
@@ -405,41 +415,27 @@ function Hands.start()
 		end
 		tapped = m
 		skipped = false
-		local clunk = Instance.new("Sound")
-		clunk.SoundId = TICK
-		clunk.Volume = if m then 1.3 else 0.6
-		clunk.PlaybackSpeed = if m then 0.7 else 1.2
-		clunk.Parent = SoundService
-		clunk:Play()
-		Debris:AddItem(clunk, 2)
+		clunk(1.3, 0.7)
 	end
 	-- SKIP VOTE: a vote for nobody
 	local function skip()
-		local ends = workspace:GetAttribute("NightStageEndsAt")
-		if
-			held
-			or workspace:GetAttribute("NightStage") ~= "vote"
-			or (
-				type(ends) == "number"
-				and ends - workspace:GetServerTimeNow() <= Config.CloseUps + 0.05
-			)
-		then
+		if closed() or skipped then
 			return
 		end
 		tapped = nil
-		if skipped then
+		skipped = true
+		clunk(1.1, 0.9)
+	end
+	-- LOCK IN: done choosing
+	local function lockIn()
+		if closed() or (tapped == nil and not skipped) then
 			return
 		end
-		skipped = true
-		local clunk = Instance.new("Sound")
-		clunk.SoundId = TICK
-		clunk.Volume = 1.1
-		clunk.PlaybackSpeed = 0.9
-		clunk.Parent = SoundService
-		clunk:Play()
-		Debris:AddItem(clunk, 2)
+		sure = true
+		clunk(1.5, 0.55)
 	end
-	skipButton.Activated:Connect(skip)
+	skipButton.button.Activated:Connect(skip)
+	lockButton.button.Activated:Connect(lockIn)
 	UserInputService.InputBegan:Connect(function(io: InputObject, processed: boolean)
 		if processed then
 			return
@@ -447,15 +443,16 @@ function Hands.start()
 		if (io.KeyCode == Enum.KeyCode.X or io.KeyCode == Enum.KeyCode.ButtonX) and aiming then
 			skip()
 			return
+		elseif (io.KeyCode == Enum.KeyCode.E or io.KeyCode == Enum.KeyCode.ButtonY) and aiming then
+			lockIn()
+			return
 		end
 		if
 			io.UserInputType == Enum.UserInputType.MouseButton1
 			or io.KeyCode == Enum.KeyCode.ButtonR2
 		then
 			if aiming and not held then
-				lockIn()
-			else
-				swing()
+				pickUnder()
 			end
 		end
 	end)
@@ -467,6 +464,9 @@ function Hands.start()
 			yaw -= io.Delta.X * MOUSE_TURN
 			pitch = math.clamp(pitch - io.Delta.Y * MOUSE_TURN, PITCH_MIN, PITCH_MAX)
 		elseif io.UserInputType == Enum.UserInputType.Touch and not processed then
+			if io.Delta.Magnitude > 2 then
+				turnTo = nil
+			end
 			yaw -= io.Delta.X * TOUCH_TURN
 			pitch = math.clamp(pitch - io.Delta.Y * TOUCH_TURN, PITCH_MIN, PITCH_MAX)
 		elseif io.KeyCode == Enum.KeyCode.Thumbstick2 then
@@ -485,7 +485,9 @@ function Hands.start()
 		pitch = 0
 		stick = Vector2.zero
 		tapped = nil
+		turnTo = nil
 		skipped = false
+		sure = false
 		lastTick = -1
 		cam.CameraType = Enum.CameraType.Scriptable
 		-- no pointer while aiming: the sight is the pointer
@@ -528,6 +530,16 @@ function Hands.start()
 				yaw -= stick.X * STICK_TURN * dt
 				pitch = math.clamp(pitch + stick.Y * STICK_TURN * 0.6 * dt, PITCH_MIN, PITCH_MAX)
 			end
+			local to = turnTo
+			if to then
+				local k = 1 - math.exp(-9 * dt)
+				local off = (to.X - yaw + math.pi) % (2 * math.pi) - math.pi
+				yaw += off * k
+				pitch += (to.Y - pitch) * k
+				if math.abs(off) < 0.005 then
+					turnTo = nil
+				end
+			end
 			local turn = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
 			local pivot = root.Position + Vector3.new(0, HEAD_UP, 0)
 			local want = pivot + turn:VectorToWorldSpace(SHOULDER)
@@ -559,7 +571,7 @@ function Hands.start()
 		-- everyone in the ring, you too, shuffled
 		local faces: { Model } = others()
 		local me = player.Character
-		if me and me:FindFirstChild("Head") then
+		if me and me:FindFirstChild("Head") and not S.out then
 			table.insert(faces, me)
 		end
 		local rng = Random.new()
@@ -662,19 +674,41 @@ function Hands.start()
 		heldArms = now
 	end)
 
+	-- GHOSTS SEE THE CLOSE-UPS TOO (the user, 2026-12-24: "that part players see multiple faces
+	-- before the reveal, ghosts should see those too"): the camera's borrowed for them and handed
+	-- back as the shots go. The living's faces only.
+	local function ghostCloseUps(stage: any)
+		local ends = workspace:GetAttribute("NightStageEndsAt")
+		local on = S.out
+			and S.role ~= nil
+			and stage == "vote"
+			and workspace:GetAttribute("NightPhase") == "Night"
+		if on and not S.closeUps then
+			if
+				type(ends) == "number"
+				and ends - workspace:GetServerTimeNow() <= Config.CloseUps + 0.05
+				and not S.hushed()
+			then
+				S.closeUps = true
+				workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
+				startCloseUps()
+			end
+		elseif S.closeUps and not on then
+			S.closeUps = false
+			closeUps = nil
+			workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+		end
+	end
+
 	local current: Model? = nil
 	local sentAt = 0
+	local sentSure = false
+	local keysFor: Device.Mode? = nil -- (what the buttons are lettered for)
 	RunService.RenderStepped:Connect(function()
-		local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-		local touchAim = UserInputService:GetLastInputType() == Enum.UserInputType.Touch
+		local mode = Device.mode()
+		local touchAim = mode == "Touch"
 		local stage = workspace:GetAttribute("NightStage")
-		-- (the murderer's only: an innocent's swing does nothing, so they get no button; the
-		-- user, 2026-12-10, "they're getting this stab button when they're not the murderer")
-		stabButton.Visible = touch
-			and inTour()
-			and stage == "blackout"
-			and S.role == "Murderer"
-			and not S.out
+		ghostCloseUps(stage)
 		local voting = inTour() and stage == "vote"
 		-- (after the vote: still, through the shots and the verdict)
 		local holding = aiming and inTour() and (stage == "shot" or stage == "verdict")
@@ -702,11 +736,12 @@ function Hands.start()
 		elseif aiming and not voting and not holding then
 			stopAim()
 		end
-		sight.Visible = voting
+		sight.Visible = voting and not touchAim
 		if not voting then
 			current = nil
 			who.Visible = false
-			skipButton.Visible = false
+			ask.Visible = false
+			choices.Visible = false
 			if next(outlines) then
 				clearOutlines()
 			end
@@ -724,7 +759,8 @@ function Hands.start()
 		if closeUps ~= nil then
 			sight.Visible = false
 			who.Visible = false
-			skipButton.Visible = false
+			ask.Visible = false
+			choices.Visible = false
 			if next(outlines) then
 				clearOutlines()
 			end
@@ -750,10 +786,11 @@ function Hands.start()
 		end
 		local hover = under()
 		local m = if locked then current else t
-		if not locked and (m ~= current or os.clock() - sentAt > 0.5) then
+		if not locked and (m ~= current or sure ~= sentSure or os.clock() - sentAt > 0.5) then
+			sentSure = sure
 			current = m
 			sentAt = os.clock()
-			Net.fire("NightAim", m)
+			Net.fire("NightAim", m, sure)
 		end
 		-- the outlines
 		local seen: { [Model]: boolean } = {}
@@ -773,9 +810,9 @@ function Hands.start()
 			if o == m then
 				hl.OutlineColor = RED
 				hl.FillColor = RED
-				hl.FillTransparency = 0.7
+				hl.FillTransparency = 0.35
 				hl.OutlineTransparency = 0
-			elseif o == hover and not locked then
+			elseif o == hover and not locked and not touchAim and not sure then
 				-- (who the sight is on, white: click to pick them)
 				hl.OutlineColor = Color3.new(1, 1, 1)
 				hl.FillTransparency = 1
@@ -792,7 +829,6 @@ function Hands.start()
 				outlines[o] = nil
 			end
 		end
-		who.Visible = true
 		local function named(x: Model): string
 			return string.format(
 				"%s (%s)",
@@ -800,33 +836,46 @@ function Hands.start()
 				string.upper(tostring(x:GetAttribute("BoneColour") or ""))
 			)
 		end
-		if m then
-			whoText.Text = "PICKED: " .. named(m)
-			whoText.TextColor3 = Paper.BLOOD
-			sightStroke.Color = if locked then GOLD else RED
-		elseif locked then
-			whoText.Text = "VOTE SKIPPED"
-			whoText.TextColor3 = Paper.INK
-			sightStroke.Color = Color3.new(1, 1, 1)
-		elseif hover and not touchAim then
-			whoText.Text = named(hover) .. "  ·  CLICK TO PICK"
-			whoText.TextColor3 = Paper.INK
-			sightStroke.Color = Color3.new(1, 1, 1)
-		else
-			whoText.Text = if touchAim
-				then "TAP SOMEONE TO PICK THEM"
-				else "POINT AT SOMEONE TO PICK THEM"
-			whoText.TextColor3 = Paper.INK
-			sightStroke.Color = Color3.new(1, 1, 1)
+		-- who's under the sight, by name (a mouse or a pad: a tap needs no aiming)
+		who.Visible = hover ~= nil and hover ~= m and not touchAim and not sure
+		if hover then
+			whoText.Text = named(hover)
 		end
-		-- SKIP VOTE: lit while it's your choice
-		skipButton.Visible = not locked
-		skipButton.Text = if skipped
-			then "VOTE SKIPPED"
-			elseif touch then "SKIP VOTE"
-			else "SKIP VOTE  [X]"
-		skipButton.BackgroundColor3 = if skipped then Paper.BLOOD else Paper.INK
-		skipStroke.Color = if skipped then Paper.WHITE else Paper.PAPER
+		sightStroke.Color = if hover and hover == m then RED else Color3.new(1, 1, 1)
+		-- what to do, then what you did
+		ask.Visible = true
+		if m then
+			ask.Text = (if sure then "LOCKED IN: " else "PICKED: ") .. string.upper(nameOf(m))
+			ask.TextColor3 = Color3.new(1, 1, 1)
+		elseif skipped then
+			ask.Text = if sure then "LOCKED IN: NOBODY" else "SKIPPED"
+			ask.TextColor3 = Color3.new(1, 1, 1)
+		else
+			ask.Text = if touchAim
+				then "TAP SOMEONE!"
+				elseif mode == "Pad" then string.format(
+					"AIM, THEN PRESS %s!",
+					Keys.name("", Enum.KeyCode.ButtonR2)
+				)
+				else "CLICK SOMEONE!"
+			ask.TextColor3 = GOLD
+		end
+		-- (a slow throb while it's still to do)
+		local idle = m == nil and not skipped
+		if askPop then
+			askPop.Scale = S.scale() * (if idle then 1 + 0.05 * math.sin(os.clock() * 6) else 1)
+		end
+		choices.Visible = not locked and not sure
+		lockButton.button.Visible = not idle
+		skipButton.button.Visible = not skipped
+		local both = lockButton.button.Visible and skipButton.button.Visible
+		skipButton.button.Position = UDim2.new(0.5, if both then -118 else 0, 0.5, 0)
+		lockButton.button.Position = UDim2.new(0.5, if both then 118 else 0, 0.5, 0)
+		if keysFor ~= mode then
+			keysFor = mode
+			skipButton.set(if mode == "Keys" then "SKIP  [X]" else "SKIP", "dark")
+			lockButton.set(if mode == "Keys" then "LOCK IN  [E]" else "LOCK IN", "green")
+		end
 	end)
 end
 

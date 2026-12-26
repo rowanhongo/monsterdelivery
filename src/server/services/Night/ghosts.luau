@@ -363,6 +363,7 @@ function Ghosts.clear()
 		ghostFolder = nil
 	end
 	table.clear(victimBets)
+	lastVictim = nil
 	table.clear(Ghosts.rightVictims)
 	for _, pl in Players:GetPlayers() do
 		if pl:GetAttribute("Ghost") == true then
@@ -444,24 +445,44 @@ function Ghosts.bringAlong()
 	end
 end
 
--- the lights are on again: the bets placed now are for the next blackout
+-- who died in this blackout: there may be several, and calling any one of them is right
+local lastVictim: string? = nil
+
+-- the lights are on again: the bets placed now are for the next blackout (the ones still standing
+-- after a blackout with a murder in it missed)
 function Ghosts.newRoom()
+	if lastVictim then
+		for ghost in victimBets do
+			State.tell(State.get(ghost), "NightEvent", "betWrong", { name = lastVictim })
+		end
+	end
+	lastVictim = nil
 	table.clear(victimBets)
 	crowd()
 end
 
 -- someone died in the blackout: who called it
 function Ghosts.died(victim: State.Participant)
-	for ghost, who in victimBets do
-		local g = State.get(ghost)
+	lastVictim = victim.name
+	victimBets[victim.id] = nil
+	for ghost, who in table.clone(victimBets) do
 		if who == victim.id then
+			victimBets[ghost] = nil
 			Ghosts.rightVictims[ghost] = (Ghosts.rightVictims[ghost] or 0) + 1
-			State.tell(g, "NightEvent", "betRight", { name = victim.name })
-		else
-			State.tell(g, "NightEvent", "betWrong", { name = victim.name })
+			State.tell(State.get(ghost), "NightEvent", "betRight", { name = victim.name })
 		end
 	end
-	table.clear(victimBets)
+	crowd()
+end
+
+-- `p`'s ghost goes back to the lobby (Night's leave): their body's about to be a fresh one
+function Ghosts.left(p: State.Participant)
+	victimBets[p.id] = nil
+	local pl = p.player
+	if pl then
+		pl.DevCameraOcclusionMode = StarterPlayer.DevCameraOcclusionMode
+		pl:SetAttribute("Ghost", nil)
+	end
 	crowd()
 end
 

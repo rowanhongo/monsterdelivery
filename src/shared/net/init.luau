@@ -111,6 +111,39 @@ end
 local REFUSAL_LOG_WINDOW = 1
 local refusals: { [string]: { At: number, Count: number } } = {}
 
+-- NO FLOODING (2026-12-25): a cheat can fire a remote thousands of times a second to slow the server
+-- for everyone. Each player may send MOST at once and PER_SECOND after that, all remotes together
+-- (a player on every button at once sends about 10 a second); the rest are dropped unread.
+local MOST, PER_SECOND = 120, 60
+local spare: { [Player]: { n: number, at: number, told: boolean } } = {}
+local function allowed(player: Player, name: string): boolean
+	local now = os.clock()
+	local s = spare[player]
+	if s == nil then
+		if player.Parent == nil then
+			return false
+		end
+		s = { n = MOST, at = now, told = false }
+		spare[player] = s
+	end
+	s.n = math.min(MOST, s.n + (now - s.at) * PER_SECOND)
+	s.at = now
+	if s.n < 1 then
+		if not s.told then
+			s.told = true
+			log:warn("flooding, dropped", { player = player.Name, remote = name })
+		end
+		return false
+	end
+	s.n -= 1
+	return true
+end
+if isServer then
+	game:GetService("Players").PlayerRemoving:Connect(function(player)
+		spare[player] = nil
+	end)
+end
+
 export type Response = { Ok: boolean, Reason: string?, [string]: any }
 
 -- Binds a handler to a client -> server request.
@@ -122,6 +155,9 @@ function Net.handle(name: string, handler: (player: Player, ...any) -> any)
 	local remote = getRemote(name, "Function") :: RemoteFunction
 
 	remote.OnServerInvoke = function(player: Player, ...)
+		if not allowed(player, name) then
+			return { Ok = false, Reason = "TooMany" }
+		end
 		local ok, result = pcall(handler, player, ...)
 
 		if not ok then
@@ -167,7 +203,11 @@ end
 function Net.listen(name: string, callback: (player: Player, ...any) -> ()): RBXScriptConnection
 	assert(isServer, "[Net] listen() is server-only")
 	local remote = getRemote(name, "Event") :: RemoteEvent
-	return remote.OnServerEvent:Connect(callback)
+	return remote.OnServerEvent:Connect(function(player: Player, ...)
+		if allowed(player, name) then
+			callback(player, ...)
+		end
+	end)
 end
 
 -- Server -> client push. Always an Event, never an invoke (see definitions.luau).

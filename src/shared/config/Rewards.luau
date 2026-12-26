@@ -54,6 +54,19 @@ Rewards.Week7 = {
 	{ kind = "Knife", id = "Butterfly" },
 } :: { Item }
 
+-- THE FREE GUN (the user, 2026-12-25: "someone likes and favorites the game, they get... the glacier
+-- gun... It's only available to like favorite and follow the group if we should make the group"):
+-- for favoriting the game, joining the group once there is one, and a like. A LIKE can't be seen by a
+-- game (Roblox has no call for it), so that step takes the player's word (the user, the same day:
+-- "they should definitely have to like and favorite to get it").
+-- `group`: the Roblox group's id; 0 while there's none, and that step isn't shown
+-- `asks`: how many times it may come up by itself, after a round and once a day at most ("we don't
+-- spam them... we ask them after they've done one round")
+Rewards.Free = { kind = "Revolver", id = "Glacier", group = 0, asks = 3 }
+
+-- the game's Roblox badges (services/Badges)
+Rewards.Badges = { welcome = 153976286046218 }
+
 -- days since your last claim that still go on from your place (more: the week starts over)
 Rewards.Grace = 3
 
@@ -111,7 +124,7 @@ Rewards.Missions = {
 	},
 	{
 		stat = "Caught",
-		title = "Shoot the murderer",
+		title = "Vote out the murderer",
 		steps = {
 			{ at = 1, pay = 50 },
 			{ at = 3, pay = 100 },

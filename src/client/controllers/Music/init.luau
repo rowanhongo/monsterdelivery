@@ -22,6 +22,7 @@ local SoundService = game:GetService("SoundService")
 local UserInputService = game:GetService("UserInputService")
 
 local AudioBus = require(ReplicatedStorage.Shared.util.AudioBus)
+local Own = require(ReplicatedStorage.Shared.util.Own)
 
 local MUSEUM_ID = "rbxassetid://80586845389169" -- "Horror Chase" (Creator Store, Roblox-licensed)
 local LOBBY_ID = "rbxassetid://129035818054365" -- "Mystery Crime Scene Creepy Horror Suspense"
@@ -121,7 +122,7 @@ function Music.start()
 	local chasedUntil = 0
 	local function choose()
 		local inLobby = player:GetAttribute("InLobby") == true
-		local w = player:GetAttribute("Watched")
+		local w = Own.get(player, "Watched")
 		if type(w) == "number" and w > 0 then
 			chasedUntil = os.clock() + CHASE_HOLD
 		end
