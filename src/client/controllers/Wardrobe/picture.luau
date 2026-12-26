@@ -14,13 +14,13 @@ local ItemIcons = require(ReplicatedStorage.Shared.config.ItemIcons)
 local Effects = require(script.Parent.effects)
 local Icons = require(script.Parent.Parent.SideMenu.icons)
 
--- (an event item not photographed yet: its kind's icon stands in)
+-- (one not photographed yet: its kind's icon stands in)
 local STAND_IN = { Hats = "HATS", Knife = "KNIVES", Revolver = "REVOLVERS" }
 
 local function picture(parent: GuiObject, kind: string, item: any)
 	local image, at = ItemIcons.get(kind, item.id)
 	if image == nil or at == nil then
-		if item.event and STAND_IN[kind] then
+		if STAND_IN[kind] then
 			Icons.tab(STAND_IN[kind], 1.9)(parent :: Frame)
 		end
 		return

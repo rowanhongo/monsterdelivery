@@ -832,9 +832,7 @@ Paper.gloss = gloss
 function Paper.purse(
 	parent: Instance,
 	props: { [string]: any },
-	onPlus: (() -> ())?,
-	-- another money's (the event's canes): its bar's three colours, and its picture on the end
-	look: { top: Color3, mid: Color3, low: Color3, draw: (Frame) -> () }?
+	onPlus: (() -> ())?
 ): (Frame, TextLabel)
 	local holder = make("Frame", {
 		Name = "Purse",
@@ -859,9 +857,9 @@ function Paper.purse(
 	make("UIGradient", {
 		Rotation = 90,
 		Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, if look then look.top else GOLD_TOP),
-			ColorSequenceKeypoint.new(0.45, if look then look.mid else GOLD),
-			ColorSequenceKeypoint.new(1, if look then look.low else GOLD_LOW),
+			ColorSequenceKeypoint.new(0, GOLD_TOP),
+			ColorSequenceKeypoint.new(0.45, GOLD),
+			ColorSequenceKeypoint.new(1, GOLD_LOW),
 		}),
 	}, bar)
 	make("UIStroke", {
@@ -908,13 +906,10 @@ function Paper.purse(
 		-- (big over the bar's end, as MM2's: the picture has a wide empty margin round the coin)
 		Size = UDim2.fromOffset(80, 80),
 		BackgroundTransparency = 1,
-		Image = if look then "" else Paper.COIN,
+		Image = Paper.COIN,
 		ScaleType = Enum.ScaleType.Fit,
 		ZIndex = 2,
 	}, holder)
-	if look then
-		look.draw(coin)
-	end
 	-- the star that winks on the coin's rim
 	local star = make("Frame", {
 		Name = "Star",

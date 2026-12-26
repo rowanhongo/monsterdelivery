@@ -7,7 +7,7 @@
 -- out as Murder Mystery 2's Round Ending Screen is, in our paper look:
 --   * PICTURES on the left: the murderer's skull in their bone colour, crossed out if they were
 --     caught, and the knife they did it with (worn skins get seen);
---   * THE TOTAL in a big dark plate: the doubloons, and the event's candy canes beside them;
+--   * THE TOTAL in a big dark plate: the doubloons;
 --   * under it at most four SHORT ROWS, a word or two and a number, the biggest first.
 -- The total counts up and the rows drop in one by one.
 
@@ -17,7 +17,6 @@ local Bones = require(ReplicatedStorage.Shared.util.Bones)
 local ClubConfig = require(ReplicatedStorage.Shared.config.Club)
 local Cosmetics = require(ReplicatedStorage.Shared.config.Cosmetics)
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
-local Cane = require(script.Parent.Parent.Parent.ui.Cane)
 local UiClub = require(script.Parent.Parent.Parent.ui.Club)
 local picture = require(script.Parent.Parent.Wardrobe.picture)
 local Gal = require(script.Parent.gallery)
@@ -214,7 +213,6 @@ function Result.build(parent: Instance): View
 			Padding = UDim.new(0, 8),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}, plate)
-		local canes = if type(data.canes) == "table" then data.canes else nil
 		local counting: { { label: TextLabel, to: number } } = {}
 		local function sum(order: number, icon: any, size: number, colour: Color3, to: number)
 			icon(plate, { LayoutOrder = order, Size = UDim2.fromOffset(size, size) })
@@ -222,7 +220,7 @@ function Result.build(parent: Instance): View
 				LayoutOrder = order + 1,
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromScale(0, 1),
-				TextSize = if canes then 42 else 50,
+				TextSize = 50,
 				TextColor3 = colour,
 				Text = "+0",
 			})
@@ -230,20 +228,10 @@ function Result.build(parent: Instance): View
 		end
 		local pay = data.doubloons or 0
 		sum(1, Gal.coin, 72, GOLD, pay) -- (the coin's picture has a wide clear edge)
-		if canes then
-			make(
-				"Frame",
-				{ LayoutOrder = 3, Size = UDim2.fromOffset(6, 1), BackgroundTransparency = 1 },
-				plate
-			)
-			sum(4, Cane.icon, 42, Paper.WHITE, canes.total or 0)
-		end
-
 		-- THE ROWS: the biggest first; what doesn't fit is added up as OTHER, so they make the total
-		local rows: { { word: string, value: string, colour: Color3, cane: boolean? } } = {}
-		local daily = if canes then canes.daily or 0 else 0
-		local club = pay > 0 and daily == 0 and not clubSaid and UiClub.offered()
-		local room = ROWS - (if daily > 0 or club then 1 else 0)
+		local rows: { { word: string, value: string, colour: Color3 } } = {}
+		local club = pay > 0 and not clubSaid and UiClub.offered()
+		local room = ROWS - (if club then 1 else 0)
 		local lines = table.clone(data.lines or {})
 		table.sort(lines, function(a, b)
 			return a[2] > b[2]
@@ -263,14 +251,7 @@ function Result.build(parent: Instance): View
 		if other > 0 then
 			table.insert(rows, { word = "OTHER", value = "+" .. other, colour = GREEN })
 		end
-		if daily > 0 then
-			table.insert(rows, {
-				word = "FIRST TOUR TODAY",
-				value = "+" .. daily,
-				colour = Paper.BLOOD,
-				cane = true,
-			})
-		elseif club then
+		if club then
 			clubSaid = true
 			table.insert(rows, {
 				word = "SKULL CLUB GETS",
@@ -313,19 +294,12 @@ function Result.build(parent: Instance): View
 			})
 			words(row, {
 				Position = UDim2.fromOffset(10, 0),
-				Size = UDim2.new(1, if r.cane then -44 else -20, 1, 0),
+				Size = UDim2.new(1, -20, 1, 0),
 				TextSize = size + 2,
 				TextColor3 = r.colour,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				Text = r.value,
 			})
-			if r.cane then
-				Cane.icon(row, {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -8, 0.5, 0),
-					Size = UDim2.fromOffset(22, 22),
-				})
-			end
 			table.insert(made, row)
 		end
 

@@ -3004,3 +3004,27 @@ cheating and kicking you off". Every message the loaded services listen to was r
 - **THE SHOT**: the winners' muzzle star (`Paper.flash`), an orange streak over the dark, sparks where it lands.
   Neon shows yellower than its colour: the lantern's glass is #FF7A1E to come out amber.
 - **PUBLISHED 26 Dec 2026, 17:12 Nairobi (14:12 UTC), v1287**, with everything in this section.
+
+## The event becomes the shop's new things (2026-12-26, evening)
+
+- **NO EVENT, NO CANDY CANES** (the user, half an hour after it opened: "I don't think I'll have time for the
+  candy canes... just let people buy them with doubloons... you can get rid of the event stuff"). Gone: the
+  board and countdown on the gate, the "?" teaser, the EVENT window, canes in the rooms and on the result
+  card, the 11 Robux products that were never made (config/Event, Shop/event, ui/Cane, EventBoard,
+  EventDisplay). Canes picked up in that half hour turn into doubloons one for one on the next join
+  (services/Shop). The model `ReplicatedStorage.CandyCane` is still in the place, unused.
+- **THE SIX ARE ALWAYS FOR SALE** (`new = true` in config/Cosmetics): NEW IN THE SHOP, first on TODAY, and in their
+  kind's tab; never in the hourly picks, never on a bot. At their tier's price: knives and revolvers GODLY
+  16,500, hats LEGENDARY 6,600.
+- **IN THE SKY** (controllers/NewItems): they float in a ring over the stall from the moment you come in; once a
+  visit, when you're free to look, they fly down, circle in front of you, fly back, and NEW IN THE SHOP! lands.
+- **PHOTOS**: ItemIcons3 (Desktop\Roblox Assets\Skullduggery\to import\Icons), shot like the first two sheets.
+- `player:SetAttribute("DevDoubloons", n)` on the server gives test doubloons in Studio.
+- **BOTH NEW GUNS FREE** (the user, the same evening: "make the [Silbon] and the Krampus guns free for
+  those who are in the update. Tell them you get all this free stuff"): config/Cosmetics.Gift. Everyone who
+  joins before 4 Jan 2027 18:00 UTC (the end of the event on the game's Roblox page) gets the Krampus and El
+  Silbon REVOLVERS for keeps as they come in (services/Wardrobe); the window FREE GUNS! says so once, with
+  TAKE!, which puts the Krampus one on (controllers/UpdateGift). After that date they cost 16,500 each. The
+  knives and hats are for doubloons all along.
+- LIVE as v1294, 2026-12-26 18:55 UTC. Checked in Studio on the phone view: the window, TAKE, OWNED in the
+  shop, the sky show after it, a knife bought (and refused with no doubloons), a round and its result card.

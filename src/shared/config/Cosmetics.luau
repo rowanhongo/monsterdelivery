@@ -30,17 +30,15 @@ export type Item = {
 	reward: boolean?, -- only from the daily rewards (config/Rewards)
 	invite: boolean?, -- only for bringing friends (config/Night.Crew.milestones)
 	fan: boolean?, -- only for liking and favoriting the game (config/Rewards.Free)
-	-- only from an event's own shop (the Krampus & El Silbon event, 26 Dec 2026 - 4 Jan 2027:
-	-- config/Event): never in the hourly stock, never free, never on a bot, and not listed in the
-	-- doubloon shop's catalogue; an owner wears it like anything else
-	event: boolean?,
+	-- NEW, AND ALWAYS FOR SALE (the user, 2026-12-26, of the Krampus & El Silbon six: "these ones you
+	-- can just buy directly with doubloons"): in every player's shop all the time, first on its front
+	-- page, never one of the hour's picks; never on a bot
+	new: boolean?,
 }
 export type Skin = Item & {
 	-- its model, ReplicatedStorage.WeaponModels "<Shape>_<Skin>" (util/Weapons)
 	model: string,
 }
-
-local Event = require(script.Parent.Event)
 
 local Cosmetics = {}
 
@@ -59,10 +57,10 @@ Cosmetics.Hats = {
 	{ id = "Crown", name = "CROWN", price = 0, rarity = "Godly", invite = true },
 	-- (the daily rewards' third day: config/Rewards)
 	{ id = "Candle", name = "CANDLE", price = 0, rarity = "Uncommon", reward = true },
-	-- THE EVENT'S HATS (2026-12-22, modelled to the posters' silhouettes): the Krampus horns' bell
+	-- KRAMPUS & EL SILBON'S HATS (2026-12-22, modelled to the posters' silhouettes): the Krampus horns' bell
 	-- swings (controllers/CosmeticMotion)
-	{ id = "Krampus", name = "KRAMPUS HORNS", price = 0, rarity = "Legendary", event = true },
-	{ id = "Sombrero", name = "SILBON SOMBRERO", price = 0, rarity = "Legendary", event = true },
+	{ id = "Krampus", name = "KRAMPUS HORNS", price = 6600, rarity = "Legendary", new = true },
+	{ id = "Sombrero", name = "SILBON SOMBRERO", price = 6600, rarity = "Legendary", new = true },
 } :: { Item }
 
 -- NO PETS (2026-12-18; the user: "they're not adding anything, so you can remove them... Everywhere
@@ -163,22 +161,22 @@ Cosmetics.Knife = {
 		rarity = "Godly",
 		model = "Butterfly_Obsidian",
 	},
-	-- THE EVENT'S KNIVES (2026-12-22): KRAMPUS a karambit with glowing red stripes, embers and a
+	-- KRAMPUS & EL SILBON'S KNIVES (2026-12-22): KRAMPUS a karambit with glowing red stripes, embers and a
 	-- swinging chain and bell; EL SILBON a dagger with a femur hilt, a glowing blue wind and wisps
 	{
 		id = "Krampus",
 		name = "KRAMPUS",
-		price = 0,
+		price = 16500,
 		rarity = "Godly",
-		event = true,
+		new = true,
 		model = "Karambit_Krampus",
 	},
 	{
 		id = "Silbon",
 		name = "EL SILBON",
-		price = 0,
+		price = 16500,
 		rarity = "Godly",
-		event = true,
+		new = true,
 		model = "Knife_Silbon",
 	},
 } :: { Skin }
@@ -244,23 +242,23 @@ Cosmetics.Revolver = {
 		rarity = "Godly",
 		model = "Revolver_Obsidian",
 	},
-	-- THE EVENT'S REVOLVERS (2026-12-22): KRAMPUS spiked, a chain and two swinging bells, glowing
+	-- KRAMPUS & EL SILBON'S REVOLVERS (2026-12-22): KRAMPUS spiked, a chain and two swinging bells, glowing
 	-- red claws and embers; EL SILBON a bayonet under the barrel, bone teeth on the butt, a sack
 	-- swinging on a string, a glowing blue wind and wisps
 	{
 		id = "Krampus",
 		name = "KRAMPUS",
-		price = 0,
+		price = 16500,
 		rarity = "Godly",
-		event = true,
+		new = true,
 		model = "Revolver_Krampus",
 	},
 	{
 		id = "Silbon",
 		name = "EL SILBON",
-		price = 0,
+		price = 16500,
 		rarity = "Godly",
-		event = true,
+		new = true,
 		model = "Revolver_Silbon",
 	},
 } :: { Skin }
@@ -332,7 +330,7 @@ function Cosmetics.hour(now: number?): (number, number)
 	return h, (h + 1) * 3600
 end
 
--- an item by kind and id (an event's only once the event has started: config/Event.live)
+-- an item by kind and id
 function Cosmetics.find(kind: string, id: string): any
 	local list = (Cosmetics :: any)[kind]
 	if type(list) ~= "table" then
@@ -340,9 +338,6 @@ function Cosmetics.find(kind: string, id: string): any
 	end
 	for _, item in list do
 		if item.id == id then
-			if item.event and not Event.live() then
-				return nil
-			end
 			return item
 		end
 	end
@@ -351,12 +346,22 @@ end
 
 -- everyone has it without buying or winning it (a kind's free one)
 function Cosmetics.free(item: any): boolean
-	return item ~= nil
-		and item.price == 0
-		and not item.reward
-		and not item.invite
-		and not item.fan
-		and not item.event
+	return item ~= nil and item.price == 0 and not item.reward and not item.invite and not item.fan
+end
+
+-- THE UPDATE'S GIFT (the user, 2026-12-26: "make the [Silbon] and the Krampus guns free for those
+-- who are in the update. Tell them you get all this free stuff"): everyone who joins before `till`
+-- gets these for keeps the moment they come in (services/Wardrobe), and a window says so once
+-- (controllers/UpdateGift). After it they cost their price again. `till` is the end of the update's event
+-- on the game's Roblox page, 4 Jan 2027 18:00 UTC. The first one is what TAKE puts on.
+Cosmetics.Gift = {
+	id = "Krampus2026",
+	till = 1799085600,
+	items = { { kind = "Revolver", id = "Krampus" }, { kind = "Revolver", id = "Silbon" } },
+}
+
+function Cosmetics.giving(): boolean
+	return os.time() < Cosmetics.Gift.till
 end
 
 -- the key an item is owned under ("Hats/Bowler")

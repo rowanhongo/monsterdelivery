@@ -73,8 +73,8 @@ local KNIFE_LIKELY = { Common = 4, Uncommon = 4, Rare = 3.5, Legendary = 2.5, Go
 local function anyOf(list: { any }, likely: { [string]: number }?): string?
 	local odds = likely or LIKELY
 	local function weight(item: any): number
-		-- (never an event's: nobody has one before it starts)
-		if item.event then
+		-- (never the new ones: seen on somebody, they're a player's)
+		if item.new then
 			return 0
 		end
 		-- (the daily rewards' things too: players have those as much as what's sold; the free

@@ -14,6 +14,7 @@
 --   NO PETS (2026-12-18; the user: "they're not adding anything, so you can remove them... Everywhere
 --   else"): the four pets, their shop tab, the pet hats, the bots' pets all went; an owner of one
 --   keeps nothing for it (services/Wardrobe drops the old keys).
+--   * THE UPDATE'S GIFT: things everyone gets for joining while it's on (config/Cosmetics.Gift).
 --   * Wardrobe.give: an item won, not bought (services/Rewards).
 
 local Players = game:GetService("Players")
@@ -127,6 +128,20 @@ local function dress(player: Player)
 	Hands.reskin(character)
 end
 
+-- THE UPDATE'S GIFT (config/Cosmetics.Gift): into their things as they come in, so nobody can miss
+-- it; "GiftNew" on them till they've pressed TAKE on the window that says so (controllers/UpdateGift)
+local function gift(player: Player)
+	local c = cosmetics(player)
+	local G = Cosmetics.Gift
+	if c == nil or c.Gift == G.id or not Cosmetics.giving() then
+		return
+	end
+	for _, e in G.items do
+		c.Owned[Cosmetics.key(e.kind, e.id)] = true
+	end
+	player:SetAttribute("GiftNew", true)
+end
+
 local lastAsk: { [Player]: number } = {}
 local function onWardrobe(player: Player, action: any, kind: any, id: any)
 	if not (Net.isString(action, 8) and Net.isString(kind, 16) and Net.isString(id, 32)) then
@@ -199,6 +214,19 @@ local function onWardrobe(player: Player, action: any, kind: any, id: any)
 			return
 		end
 		c[slot] = ""
+	elseif action == "gift" then
+		-- (TAKE pressed: they've been told, and the first of them goes on)
+		if player:GetAttribute("GiftNew") ~= true then
+			return
+		end
+		player:SetAttribute("GiftNew", nil)
+		c.Gift = Cosmetics.Gift.id
+		local first = Cosmetics.Gift.items[1]
+		if kind ~= first.kind or id ~= first.id then
+			return
+		end
+		c[slot] = id
+		Analytics.event(player, "GiftTaken", 1, { Cosmetics.Gift.id })
 	else
 		return
 	end
@@ -228,25 +256,6 @@ function Wardrobe.give(player: Player, kind: string, id: string): boolean
 	publish(player)
 	dress(player)
 	return true
-end
-
--- put on something they own already, said with `done` as a buy (an event item bought for Robux:
--- services/Shop)
-function Wardrobe.bought(player: Player, kind: string, id: string)
-	local c = cosmetics(player)
-	if c == nil then
-		return
-	end
-	if owns(c, kind, id) then
-		for _, k in Cosmetics.Kinds do
-			if k.kind == kind then
-				c[k.slot] = id
-			end
-		end
-		Net.fireClient("WardrobeSaid", player, "done", { action = "buy", kind = kind, id = id })
-	end
-	publish(player)
-	dress(player)
 end
 
 -- does `player` have it (bought, won, or a kind's free one)
@@ -286,6 +295,7 @@ end
 
 function Wardrobe.start()
 	Data.onLoaded(function(player: Player)
+		gift(player)
 		publish(player)
 		dress(player)
 	end)

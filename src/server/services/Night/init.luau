@@ -66,7 +66,6 @@ local Suspicion = require(script.suspicion)
 local Records = require(script.Parent.Records) :: any
 local Bodies = require(script.Parent.Bodies) :: any
 local Analytics = require(script.Parent.Analytics) :: any
-local EventShop = require(script.Parent.Shop.event)
 
 local log = Logger.new("Night")
 
@@ -682,15 +681,9 @@ end
 
 -- the doubloons each player picked up on this tour (the result's overview), cleared at its end
 local picked: { [Player]: number } = {}
-local pickedCanes: { [Player]: number } = {} -- and the event's candy canes (Shop/event)
 
 local function pay(player: Player?, amount: number, why: string)
 	if player == nil or amount <= 0 then
-		return
-	end
-	if why == "cane" then
-		pickedCanes[player] = (pickedCanes[player] or 0) + amount
-		EventShop.add(player, amount)
 		return
 	end
 	if why == "coin" then
@@ -739,7 +732,6 @@ local function finish(winner: string, reason: string)
 	local earned: { [string]: number } = {}
 	-- (and where it came from, for the rows of their result card: Night/result; a word or two each)
 	local overview: { [string]: { { any } } } = {}
-	local canes: { [string]: EventShop.Paid } = {} -- the event's candy canes, on the card too
 	for _, p in State.participants do
 		local lines = {}
 		local function line(what: string, n: number)
@@ -829,7 +821,6 @@ local function finish(winner: string, reason: string)
 				Analytics.roundOver(pl, t + 1, { how, as })
 				Analytics.tourDone(pl)
 			end
-			canes[p.id] = EventShop.tour(pl, won, pickedCanes[pl] or 0)
 			Analytics.earn(
 				pl,
 				picked[pl] or 0,
@@ -942,11 +933,9 @@ local function finish(winner: string, reason: string)
 			-- (all this tour paid you: the pickups too)
 			doubloons = (earned[p.id] or 0) + (if p.player then picked[p.player] or 0 else 0),
 			lines = overview[p.id],
-			canes = canes[p.id], -- (nil when there's no event on)
 		})
 	end
 	table.clear(picked)
-	table.clear(pickedCanes)
 	log:info("tour over", { winner = winner, reason = reason })
 end
 

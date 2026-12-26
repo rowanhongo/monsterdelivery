@@ -21,10 +21,10 @@
 --     buys, and it's worn at once ("auto equip it for me, and then tell me"); one press since
 --     2026-12-19. A pack pressed opens Roblox's prompt at once (SOON while its product isn't made). The foot counts down to the new
 --     stock, or says what just happened. Rarer things turn up less often.
---   * THE EVENT'S OWN SHOP (Shop/event): while it's open (config/Event.open) a big EVENT button stands
---     on the window's right side; pressed, the event's window takes this one's place, and BACK TO
---     SHOP is where the button was. (A tab of this window for an hour on 2026-12-22; the user:
---     "Can't be on the same page because how will it stand out?")
+--   * NEW THINGS (config/Cosmetics `new`; the user, 2026-12-26: "you can just add them to the shop...
+--     these ones you can just buy directly with doubloons"): always for sale, first on TODAY, and
+--     among their kind's tab. (They were an event's, with a window and candy canes of its own, for
+--     its first hour.)
 --   Buying is services/Wardrobe's "buy" (checks the stock and your doubloons).
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -48,7 +48,6 @@ local Club = require(script.Parent.Parent.ui.Club)
 local ClubConfig = require(ReplicatedStorage.Shared.config.Club)
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local Track = require(script.Parent.Parent.ui.Track)
-local EventShop = require(script.event)
 
 local Shop = {}
 
@@ -109,6 +108,21 @@ local function stock(): { Stocked }
 	return out
 end
 
+-- the new things, always for sale (config/Cosmetics): of one kind, or all of them
+local function fresh(kind: string?): { Stocked }
+	local out = {}
+	for _, k in Cosmetics.Kinds do
+		if kind == nil or k.kind == kind then
+			for _, item in (Cosmetics :: any)[k.kind] do
+				if item.new then
+					table.insert(out, { kind = k.kind, id = item.id, item = item })
+				end
+			end
+		end
+	end
+	return out
+end
+
 local function hms(seconds: number): string
 	local s = math.max(0, math.floor(seconds))
 	if s < 3600 then
@@ -119,7 +133,6 @@ end
 
 local TODAY = "TODAY"
 local DOUBLOONS = "DOUBLOONS"
-local EVENT = "EVENT" -- (asked of Shop.open: the event's window)
 
 -- THE PACKS' LOOK: each one's heap is its own picture (config/ItemIcons.Piles, by its id), and the
 -- ribbons on the bestsellers
@@ -200,10 +213,6 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		Locker.shut(l)
 	end
 	l.view.Activated:Connect(shut)
-	local event = EventShop.build(gui, l.holder, owned, close, function()
-		redraw()
-	end)
-
 	local function foot()
 		l.foot.Text = news
 			or string.format("Your shop gets a new stock in %s.", clockText.hour or "-")
@@ -230,6 +239,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 			name = item.name,
 			line = if have
 				then "Yours. Wear it or take it off in your Inventory."
+				elseif item.new then "New in the shop. Bought, it goes on at once."
 				else "In today's stock. Bought, it goes on at once.",
 		}, shut)
 		-- ONE PRESS BUYS (the user, 2026-12-19: the button "doesn't focus on the buy for 1,400"):
@@ -295,14 +305,47 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		end)
 	end
 
-	-- the stock (one kind's, or all of it), the rarest big, from `y`. Returns the y under it.
+	-- one thing for sale at `r`; pressed, it opens with BUY
+	local function listing(e: Stocked, r: Locker.Rect)
+		local key = Cosmetics.key(e.kind, e.id)
+		local have = owned(e.kind, e.id)
+		local colour, label = Locker.rarity(e.item)
+		local card = Locker.card(l, r, {
+			kind = e.kind,
+			item = e.item,
+			name = e.item.name,
+			colour = colour,
+			word = Locker.KIND_WORD[e.kind],
+			price = if have then nil else e.item.price,
+			tag = if have then "OWNED" else nil,
+			ribbon = label,
+			dim = have,
+		})
+		card.Activated:Connect(function()
+			openKey = key
+			UiSound.play(UiSound.CLICK, 0.7)
+			redraw()
+		end)
+		if openKey == key then
+			view(e.kind, e.id)
+		end
+	end
+
+	-- the hour's stock, or one kind's with its new things, the rarest big, from `y`. Returns the y
+	-- under it.
 	local function stockOf(y: number, kind: string?): number
-		local list = {}
+		local list = if kind then fresh(kind) else {}
 		for _, e in stock() do
 			if kind == nil or e.kind == kind then
 				table.insert(list, e)
 			end
 		end
+		table.sort(list, function(a, b)
+			if rank(a.item) ~= rank(b.item) then
+				return rank(a.item) > rank(b.item)
+			end
+			return a.item.price > b.item.price
+		end)
 		if #list == 0 then
 			return Locker.empty(
 				l,
@@ -311,30 +354,27 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 			)
 		end
 		return Locker.bento(l, y, #list, function(k, r)
-			local e = list[k]
-			local key = Cosmetics.key(e.kind, e.id)
-			local have = owned(e.kind, e.id)
-			local colour, label = Locker.rarity(e.item)
-			local card = Locker.card(l, r, {
-				kind = e.kind,
-				item = e.item,
-				name = e.item.name,
-				colour = colour,
-				word = Locker.KIND_WORD[e.kind],
-				price = if have then nil else e.item.price,
-				tag = if have then "OWNED" else nil,
-				ribbon = label,
-				dim = have,
-			})
-			card.Activated:Connect(function()
-				openKey = key
-				UiSound.play(UiSound.CLICK, 0.7)
-				redraw()
-			end)
-			if openKey == key then
-				view(e.kind, e.id)
-			end
+			listing(list[k], r)
 		end)
+	end
+
+	-- THE NEW THINGS, a column a kind, a row a set
+	local NEW_H = 176
+	local function newOnes(y: number): number
+		local w = math.floor((l.width - Locker.GAP * (#Cosmetics.Kinds - 1)) / #Cosmetics.Kinds)
+		local rows = 0
+		for c, k in Cosmetics.Kinds do
+			for row, e in fresh(k.kind) do
+				rows = math.max(rows, row)
+				listing(e, {
+					x = (c - 1) * (w + Locker.GAP),
+					y = y + (row - 1) * (NEW_H + Locker.GAP),
+					w = w,
+					h = NEW_H,
+				})
+			end
+		end
+		return y + rows * (NEW_H + Locker.GAP)
 	end
 
 	-- EVERYTHING THERE IS OF A KIND, under its stock, like a case's "you could get" (the user,
@@ -345,7 +385,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 	-- user, 2026-12-17: "make sure like people can't see the rates or what's coming next"): those
 	-- are the server's (services/Shop/stock), and so is each player's stock.
 	local function sellable(item: any): boolean
-		return item.price > 0 and not item.reward and not item.invite and not item.event
+		return item.price > 0 and not item.reward and not item.invite
 	end
 
 	-- one not in stock (or yours, or a reward), open in the item view
@@ -445,6 +485,9 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		for _, e in stock() do
 			stocked[Cosmetics.key(e.kind, e.id)] = true
 		end
+		for _, e in fresh(kind) do
+			stocked[Cosmetics.key(e.kind, e.id)] = true
+		end
 		return Locker.rows(l, y, #list, Locker.CARD, function(k, r)
 			local item = list[k]
 			local key = Cosmetics.key(kind, item.id)
@@ -526,12 +569,13 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		-- THE SKULL CLUB first (config/Club; the subscription the first offer in the shop, the way
 		-- Bloxburg and Slap Battles sell theirs): a press opens Roblox's subscribe prompt; MEMBER
 		-- once you are; not there while it's off sale
-		local y = 0
+		-- (the new things before it: what the sky over the stall sent you in for)
+		local y = newOnes(Locker.heading(l, 0, "NEW IN THE SHOP")) + 14
 		if Club.offered() and not Club.member() then
 			Track.once("shop:SkullClub", "offer_seen", "SkullClub", "shop")
 		end
 		if Club.offered() or Club.member() then
-			local card = Locker.club(l, { x = 0, y = 0, w = l.width, h = 170 }, {
+			local card = Locker.club(l, { x = 0, y = y, w = l.width, h = 170 }, {
 				price = Club.price(),
 				member = Club.member(),
 				perks = {
@@ -546,7 +590,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 					Club.prompt()
 				end
 			end)
-			y = 170 + 18
+			y += 170 + 18
 		end
 		y = stockHeading(y, "FOR SALE NOW", "hour")
 		y = odds(y)
@@ -615,10 +659,6 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 	end
 
 	redraw = function()
-		event.redraw()
-		if event.showing() then
-			return
-		end
 		l.mark(tab)
 		Locker.clear(l)
 		Locker.shut(l)
@@ -637,7 +677,7 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		foot()
 	end
 
-	for _, attr in { "Owned", "Doubloons", "DoublePass", "Canes" } do
+	for _, attr in { "Owned", "Doubloons", "DoublePass" } do
 		player:GetAttributeChangedSignal(attr):Connect(function()
 			if gui.Enabled then
 				redraw()
@@ -665,10 +705,6 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		if type(info) ~= "table" then
 			return
 		end
-		if event.showing() then
-			event.said(what, info)
-			return
-		end
 		if what == "short" then
 			say(
 				string.format(
@@ -694,10 +730,6 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 	end)
 	return gui,
 		function(t: string?)
-			-- (nil: only drawn again; anything asked for says which window)
-			if t ~= nil then
-				event.show(t == EVENT)
-			end
 			if t == DOUBLOONS then
 				tab = DOUBLOONS
 			elseif t ~= nil and tab == DOUBLOONS then
@@ -709,7 +741,6 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		function(day: string, hour: string)
 			clockText.day, clockText.hour = day, hour
 			foot()
-			event.tick(redraw)
 			for which, label in clocks do
 				if label.Parent then
 					label.Text = "NEW IN " .. clockText[which]
@@ -745,7 +776,6 @@ function Shop.start()
 	for _, p in Cosmetics.Packs do
 		Price.fetch(p.product)
 	end
-	EventShop.fetch()
 	Price.onKnown(function()
 		if gui.Enabled then
 			redraw()

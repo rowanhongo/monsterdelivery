@@ -396,15 +396,14 @@ local function economy(
 	flow: Enum.AnalyticsEconomyFlowType,
 	amount: number,
 	why: string,
-	sku: string?,
-	money: { name: string, balance: number }? -- not doubloons: the event's canes
+	sku: string?
 )
 	if not playing(player) or amount <= 0 then
 		return
 	end
 	local d = Data.get(player)
-	local balance = if money then money.balance elseif d then d.Doubloons or 0 else 0
-	local currency = if money then money.name else "Doubloons"
+	local balance = if d then d.Doubloons or 0 else 0
+	local currency = "Doubloons"
 	send("economy", function()
 		AnalyticsService:LogEconomyEvent(player, flow, currency, amount, balance, why, sku)
 	end, {
@@ -420,12 +419,12 @@ end
 
 -- Roblox's own transaction types where one fits (Gameplay, TimedReward, IAP, Shop), our own
 -- names otherwise ("Mission", "Invite", "SkullClub", "Pickup")
-function Analytics.earn(player: Player, amount: number, why: string, sku: string?, money: any?)
-	economy(player, Enum.AnalyticsEconomyFlowType.Source, amount, why, sku, money)
+function Analytics.earn(player: Player, amount: number, why: string, sku: string?)
+	economy(player, Enum.AnalyticsEconomyFlowType.Source, amount, why, sku)
 end
 
-function Analytics.spend(player: Player, amount: number, why: string, sku: string?, money: any?)
-	economy(player, Enum.AnalyticsEconomyFlowType.Sink, amount, why, sku, money)
+function Analytics.spend(player: Player, amount: number, why: string, sku: string?)
+	economy(player, Enum.AnalyticsEconomyFlowType.Sink, amount, why, sku)
 end
 
 ----------------------------------------------------------------------------- what's known of them

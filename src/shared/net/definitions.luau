@@ -182,7 +182,7 @@ local remotes: { [string]: Kind } = {
 	-- client -> server `NightCoin(index: number)`: you walked into one of your own floating coins
 	-- (services/Night/coins checks you're near it and pays one doubloon)
 	NightCoin = "Event",
-	-- client -> server `Wardrobe(action: "buy" | "equip" | "off", kind: string, id: string)`: buy (the
+	-- client -> server `Wardrobe(action: "buy" | "equip" | "off" | "gift", kind: string, id: string)`: buy (the
 	-- shop: only today's stock), wear (the inventory). services/Wardrobe; what's owned and worn comes
 	-- back on player attributes
 	Wardrobe = "Event",
@@ -204,9 +204,6 @@ local remotes: { [string]: Kind } = {
 	LobbyGo = "Event",
 	-- client -> server `ShopPack(id: string)`: prompt a doubloon pack's Robux purchase (services/Shop)
 	ShopPack = "Event",
-	-- client -> server `EventShop(action: "buy" | "robux" | "pack", id: string, kind: string?)`: an
-	-- event item for Candy Canes, the same for Robux, or a pack of canes (services/Shop/event)
-	EventShop = "Event",
 	-- client -> server `ShopBoost()`: prompt the murderer boost's Robux purchase (services/Night/boost)
 	ShopBoost = "Event",
 	-- client -> server `Practice(what: "asked" | "start" | "done" | "skip" | "knife" | "belt" |

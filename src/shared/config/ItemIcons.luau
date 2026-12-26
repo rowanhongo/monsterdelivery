@@ -19,6 +19,7 @@ ItemIcons.CELL = 256
 ItemIcons.Sheets = {
 	ItemIcons1 = 127111140056117, -- the twelve knives, then TOP HAT, FEZ, PROPELLER CAP, VIKING HELMET
 	ItemIcons2 = 102521270520159, -- the twelve revolvers, then HALO, CROWN, CANDLE
+	ItemIcons3 = 128722562578992, -- KRAMPUS & EL SILBON's six
 } :: { [string]: number }
 
 -- "Kind/id" = { sheet, x, y } (the cell's top left, px)
@@ -27,7 +28,9 @@ ItemIcons.At = {
 	["Hats/Crown"] = { "ItemIcons2", 256, 768 },
 	["Hats/Fez"] = { "ItemIcons1", 256, 768 },
 	["Hats/Halo"] = { "ItemIcons2", 0, 768 },
+	["Hats/Krampus"] = { "ItemIcons3", 512, 0 },
 	["Hats/PropCap"] = { "ItemIcons1", 512, 768 },
+	["Hats/Sombrero"] = { "ItemIcons3", 512, 256 },
 	["Hats/TopHat"] = { "ItemIcons1", 0, 768 },
 	["Hats/Viking"] = { "ItemIcons1", 768, 768 },
 	["Knife/Butterfly"] = { "ItemIcons1", 0, 512 },
@@ -36,10 +39,12 @@ ItemIcons.At = {
 	["Knife/Frost"] = { "ItemIcons1", 256, 512 },
 	["Knife/Gilded"] = { "ItemIcons1", 768, 0 },
 	["Knife/Karambit"] = { "ItemIcons1", 256, 256 },
+	["Knife/Krampus"] = { "ItemIcons3", 0, 0 },
 	["Knife/Midnight"] = { "ItemIcons1", 512, 512 },
 	["Knife/Obsidian"] = { "ItemIcons1", 768, 512 },
 	["Knife/Ruby"] = { "ItemIcons1", 512, 256 },
 	["Knife/Sakura"] = { "ItemIcons1", 0, 256 },
+	["Knife/Silbon"] = { "ItemIcons3", 0, 256 },
 	["Knife/Steel"] = { "ItemIcons1", 0, 0 },
 	["Knife/Tiger"] = { "ItemIcons1", 768, 256 },
 	["Revolver/Blued"] = { "ItemIcons2", 0, 0 },
@@ -48,11 +53,13 @@ ItemIcons.At = {
 	["Revolver/Glacier"] = { "ItemIcons2", 256, 512 },
 	["Revolver/Jade"] = { "ItemIcons2", 768, 256 },
 	["Revolver/Jungle"] = { "ItemIcons2", 0, 512 },
+	["Revolver/Krampus"] = { "ItemIcons3", 256, 0 },
 	["Revolver/Obsidian"] = { "ItemIcons2", 768, 512 },
 	["Revolver/Paintball"] = { "ItemIcons2", 256, 0 },
 	["Revolver/Pearl"] = { "ItemIcons2", 768, 0 },
 	["Revolver/Rose"] = { "ItemIcons2", 256, 256 },
 	["Revolver/Sakura"] = { "ItemIcons2", 512, 256 },
+	["Revolver/Silbon"] = { "ItemIcons3", 256, 256 },
 	["Revolver/Solar"] = { "ItemIcons2", 512, 512 },
 } :: { [string]: { any } }
 

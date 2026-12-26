@@ -951,7 +951,7 @@ function Hud.start()
 			end
 			-- (the card's own UIScale sizes it, but leaves its position alone: measured 2026-12-07)
 			-- ALL OF IT ON THE SCREEN: smaller when what's under the banner is too short for it (its
-			-- foot, the doubloons and the canes, ran off a phone's bottom edge: 2026-12-23)
+			-- foot, the doubloons, ran off a phone's bottom edge: 2026-12-23)
 			local whole = card.AbsoluteSize.Y / math.max(cardScale.Scale, 0.01)
 			local room = screen - math.max(under, 8) - 14
 			local size = if whole > 0 then math.min(S.scale(), room / whole) else S.scale()

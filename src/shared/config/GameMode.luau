@@ -70,8 +70,8 @@ GameMode.controllers = {
 	"Club", -- the SKULL CLUB's chat tag and its month's doubloons (the shop sells it)
 	"LobbyWisps", -- wind wisps blowing through the lobby
 	"GateEyes", -- yellow eyes in the trees past the gate, opening the longer you look
-	"EventBoard", -- the NEXT EVENT board in the lobby: picture, countdown, NOTIFY ME (config/Event)
-	"EventDisplay", -- the event's items: a silhouette cycling the six at the gate till the start, then the real ones round the tree
+	"UpdateGift", -- FREE GUNS!: the window that says what the update gave you (config/Cosmetics.Gift)
+	"NewItems", -- the shop's new things: shown in the sky as you come in, then floating over the stall
 	"RunPace", -- the skeleton's run clip timed to its stride, not Animate's 1.4x
 	"Night", -- the tour on your screen: role card, knife, revolver vote, blackouts, ghosts
 	"KnifeFlip", -- the Godly butterfly knife's flip in the hand (WeaponModels.Butterfly_Obsidian)

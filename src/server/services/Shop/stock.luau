@@ -13,7 +13,7 @@
 --     rerolls it. Two players' hours are separate rolls (a simulation, docs/skeleton/
 --     murder-tour.md: the same four things for two players about 1 time in 250).
 --   * Only the server rolls or knows anyone's stock; buying checks it (services/Wardrobe).
--- Never a free thing, a daily reward's or an invite's.
+-- Never a free thing, a daily reward's or an invite's, nor a `new` one (those are always for sale).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -47,7 +47,7 @@ local function pickOne(taken: { [string]: boolean }): Stocked?
 				item.price > 0
 				and not item.reward
 				and not item.invite
-				and not item.event
+				and not item.new
 				and not taken[key]
 			then
 				local t = item.rarity or "Common"
@@ -115,8 +115,12 @@ function Stock.of(player: Player): string?
 	return d.Shop.Stock
 end
 
--- whether the player's shop has it this hour
+-- whether the player's shop has it now: this hour's picks, or a new one (always for sale)
 function Stock.has(player: Player, kind: string, id: string): boolean
+	local item = Cosmetics.find(kind, id)
+	if item and item.new then
+		return true
+	end
 	local s = Stock.of(player)
 	if s == nil then
 		return false

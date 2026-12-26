@@ -36,6 +36,7 @@ export type ProfileData = {
 		Hat: string,
 		Knife: string,
 		Revolver: string,
+		Gift: string,
 	},
 	-- Skullduggery's records for the leaderboards (services/Records)
 	Records: { Kills: number, Wins: number, Earned: number, Caught: number, Tours: number },
@@ -47,8 +48,6 @@ export type ProfileData = {
 	-- the Crew bonus (config/Night.Crew, services/Night/crew): tours left at x2, whether this
 	-- player's own referred join was counted, how many friends they've brought
 	Crew: { Tours: number, Counted: boolean, Brought: number, Claimed: { [string]: boolean } },
-	-- each event's own money, by config/Event.Id (services/Shop/event)
-	Events: { [string]: { Canes: number, Day: number } },
 	KillerPity: number, -- rounds since you were last the killer: your weight in the draw is 1 + this
 	KillerBoosts: number, -- murderer boosts held: x5 your draw until you're the murderer (services/Night/boost)
 	MurdererTurns: number, -- sure turns as the murderer, bought and not yet had (services/Night/boost)
