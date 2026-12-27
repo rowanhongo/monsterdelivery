@@ -142,6 +142,17 @@ local function gift(player: Player)
 	player:SetAttribute("GiftNew", true)
 end
 
+-- SOMETHING NEW, said on their screen (controllers/Equipped): `worn`, it's on; `also`, the names of
+-- what came with it
+local function told(player: Player, kind: string, id: string, worn: boolean, also: { string }?)
+	Net.fireClient(
+		"WardrobeSaid",
+		player,
+		"new",
+		{ kind = kind, id = id, worn = worn, also = also or {} }
+	)
+end
+
 local lastAsk: { [Player]: number } = {}
 local function onWardrobe(player: Player, action: any, kind: any, id: any)
 	if not (Net.isString(action, 8) and Net.isString(kind, 16) and Net.isString(id, 32)) then
@@ -202,6 +213,7 @@ local function onWardrobe(player: Player, action: any, kind: any, id: any)
 		)
 		-- (bought means worn)
 		c[slot] = id
+		told(player, kind, id, true)
 	elseif action == "equip" then
 		if not owns(c, kind, id) or c[slot] == id then
 			return
@@ -225,7 +237,17 @@ local function onWardrobe(player: Player, action: any, kind: any, id: any)
 		if kind ~= first.kind or id ~= first.id then
 			return
 		end
-		c[slot] = id
+		-- (one they've picked themselves stays on)
+		local worn = c[slot] == "" or c[slot] == nil or c[slot] == id
+		if worn then
+			c[slot] = id
+		end
+		local also = {}
+		for k = 2, #Cosmetics.Gift.items do
+			local e = Cosmetics.Gift.items[k]
+			table.insert(also, (Cosmetics.find(e.kind, e.id) :: any).name)
+		end
+		told(player, kind, id, worn, also)
 		Analytics.event(player, "GiftTaken", 1, { Cosmetics.Gift.id })
 	else
 		return
@@ -255,6 +277,7 @@ function Wardrobe.give(player: Player, kind: string, id: string): boolean
 	Data.push(player)
 	publish(player)
 	dress(player)
+	told(player, kind, id, true)
 	return true
 end
 

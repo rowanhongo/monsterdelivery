@@ -60,7 +60,8 @@ local template: ProfileTypes.ProfileData = {
 	MurdererTurns = 0, -- sure turns as the murderer, bought and not yet had (services/Night/boost)
 	-- a new player's first turns as the murderer (services/Night/odds): rounds they've been dealt
 	-- into, and how many of the two they've had
-	MurdererStart = { Rounds = 0, Had = 0 },
+	-- (`Times`: every round they've been the murderer)
+	MurdererStart = { Rounds = 0, Had = 0, Times = 0 },
 	WasKiller = false,
 	WingPower = 0, -- trained at the Sky Trampoline, opens stops (never spent)
 	Rebirths = 0,

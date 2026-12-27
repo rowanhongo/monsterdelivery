@@ -70,6 +70,7 @@ GameMode.controllers = {
 	"Club", -- the SKULL CLUB's chat tag and its month's doubloons (the shop sells it)
 	"LobbyWisps", -- wind wisps blowing through the lobby
 	"GateEyes", -- yellow eyes in the trees past the gate, opening the longer you look
+	"Equipped", -- the card with each new thing you get: KRAMPUS EQUIPPED!
 	"UpdateGift", -- FREE GUNS!: the window that says what the update gave you (config/Cosmetics.Gift)
 	"NewItems", -- the shop's new things: shown in the sky as you come in, then floating over the stall
 	"RunPace", -- the skeleton's run clip timed to its stride, not Animate's 1.4x

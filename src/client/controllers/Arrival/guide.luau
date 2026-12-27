@@ -134,23 +134,24 @@ local function rectOf(target: GuiObject, gui: ScreenGui): (Vector2, Vector2)
 		target.AbsoluteSize + Vector2.new(PAD * 2, PAD * 2)
 end
 
--- Shows one lesson; returns when it's done: "pressed" (the player answered it) or "moved" (the
--- tour's state changed under it).
-local function show(name: string): string
-	local lesson = LESSONS[name]
-	local hud = player:WaitForChild("PlayerGui"):WaitForChild(lesson.gui or "RoundHud", 10)
-	local target = hud and hud:FindFirstChild(lesson.target, true) :: GuiObject?
-	if target == nil then
+-- THE LIGHT ON ONE THING, and the note beside it. `find` is asked again whenever the thing goes (a
+-- window redrawn); `over` says when to give way, and as what. Returns "pressed" (they pressed it, or
+-- the note's button), "closed" (the grey), or what `over` said. `within`: it's part of a window that
+-- must stay open.
+type Light = {
+	title: string,
+	line: string,
+	button: string?,
+	find: () -> GuiObject?,
+	over: () -> string?,
+	within: boolean?,
+}
+local function light(lesson: Light): string
+	local found = lesson.find()
+	if found == nil then
 		return "moved"
 	end
-	-- (RoundHud shows it a frame after the state changes)
-	local waited = os.clock()
-	while not target.Visible and os.clock() - waited < 2 do
-		RunService.RenderStepped:Wait()
-	end
-	if not target.Visible then
-		return "moved"
-	end
+	local target: GuiObject = found
 
 	local from = target:FindFirstAncestorWhichIsA("ScreenGui") :: ScreenGui
 	local gui = make("ScreenGui", {
@@ -264,7 +265,9 @@ local function show(name: string): string
 	local shut = function()
 		result = result or "pressed"
 	end
-	Windows.opened("Guide", shut)
+	if not lesson.within then
+		Windows.opened("Guide", shut)
+	end
 	-- (a controller: on GOT IT, or on the lit button itself)
 	local lit: Instance = okay or target
 	Focus.add({ lit }, {
@@ -279,16 +282,41 @@ local function show(name: string): string
 			result = "pressed"
 		end)
 	end
+	-- (in a window, one stray tap beside the thing only makes the ring jump; a second closes it)
+	local strays = 0
 	for _, sheet in sheets do
 		(sheet :: TextButton).Activated:Connect(function()
-			result = result or "pressed"
+			strays += 1
+			if lesson.within and strays < 2 then
+				ringLine.Thickness = 9
+				TweenService:Create(ringLine, TweenInfo.new(0.5), { Thickness = 3 }):Play()
+				return
+			end
+			result = result or "closed"
 		end)
 	end
 	-- in: the grey fades up, the ring and the card come in, his words type out
 	local born = os.clock()
 	local drop = Instance.new("NumberValue")
 	drop.Value = -16
+	-- (pressed through the hole: that's the answer)
+	local function answered(o: GuiObject)
+		if o:IsA("GuiButton") then
+			(o :: GuiButton).Activated:Once(function()
+				result = result or "pressed"
+			end)
+		end
+	end
+	answered(target)
 	local function place()
+		if not target:IsDescendantOf(player) then
+			local again = lesson.find()
+			if again == nil then
+				return
+			end
+			target = again
+			answered(target)
+		end
 		local at, size = rectOf(target, gui)
 		local whole = gui.AbsoluteSize + Vector2.new(OVER * 2, OVER * 2)
 		local x0, y0, x1, y1 = at.X, at.Y, at.X + size.X, at.Y + size.Y
@@ -351,27 +379,14 @@ local function show(name: string): string
 		words.MaxVisibleGraphemes = -1
 	end)
 
-	-- till it's answered, or the tour moves on (pressing WATCH puts you in the tour: that's an
-	-- answer too)
-	-- (a lit button pressed through the hole is the answer)
-	if target:IsA("GuiButton") then
-		(target :: GuiButton).Activated:Once(function()
-			result = result or "pressed"
-		end)
-	end
+	-- till it's answered, or it's no longer the time for it
 	while result == nil do
-		if name == "on" and player:GetAttribute("InRound") == true then
-			result = "pressed"
-		elseif lessonNow() ~= name or (name == "predict" and not calm()) then
-			result = "moved"
+		result = lesson.over()
+		if result == nil then
+			task.wait(0.1)
 		end
-		task.wait(0.1)
 	end
 
-	-- (taught once it's answered: one the tour cut short comes back next time)
-	if result == "pressed" then
-		Net.fire("Taught", name)
-	end
 	-- out
 	follow:Disconnect()
 	holder.Visible = false
@@ -381,8 +396,72 @@ local function show(name: string): string
 	TweenService:Create(ringLine, TweenInfo.new(0.25), { Transparency = 1 }):Play()
 	task.wait(0.25)
 	gui:Destroy()
-	Windows.closed("Guide")
+	if not lesson.within then
+		Windows.closed("Guide")
+	end
 	return result :: string
+end
+
+-- One of the tour's lessons; returns when it's done: "pressed" (the player answered it) or "moved"
+-- (the tour's state changed under it).
+local function show(name: string): string
+	local lesson = LESSONS[name]
+	local hud = player:WaitForChild("PlayerGui"):WaitForChild(lesson.gui or "RoundHud", 10)
+	local target = hud and hud:FindFirstChild(lesson.target, true) :: GuiObject?
+	if target == nil then
+		return "moved"
+	end
+	-- (RoundHud shows it a frame after the state changes)
+	local waited = os.clock()
+	while not target.Visible and os.clock() - waited < 2 do
+		RunService.RenderStepped:Wait()
+	end
+	if not target.Visible then
+		return "moved"
+	end
+	local result = light({
+		title = lesson.title,
+		line = lesson.line,
+		button = lesson.button,
+		find = function()
+			return target
+		end,
+		over = function()
+			-- (pressing WATCH puts you in the tour: that's an answer too)
+			if name == "on" and player:GetAttribute("InRound") == true then
+				return "pressed"
+			elseif lessonNow() ~= name or (name == "predict" and not calm()) then
+				return "moved"
+			end
+			return nil
+		end,
+	})
+	-- (taught once it's answered: one the tour cut short comes back next time)
+	if result ~= "moved" then
+		Net.fire("Taught", name)
+		return "pressed"
+	end
+	return result
+end
+
+-- The light on any button (Arrival/dressing): `over` ends it ("moved"). Else "pressed" or "closed".
+function Guide.point(p: {
+	title: string,
+	line: string,
+	button: string?,
+	target: () -> GuiObject?,
+	over: () -> boolean,
+}): string
+	return light({
+		title = p.title,
+		line = p.line,
+		button = p.button,
+		find = p.target,
+		over = function()
+			return if p.over() then "moved" else nil
+		end,
+		within = true,
+	})
 end
 
 -- Runs the lessons the tour calls for as you arrive (yields till they're done).

@@ -210,7 +210,9 @@ local function buildPanel(): (ScreenGui, (string?) -> ())
 		-- ONE COLOUR A MEANING (the user, 2026-12-08: "put on your pet and take off. Why are they the
 		-- same color?... have the color theory be more straightforward"): GREEN puts something on,
 		-- RED takes it off, DARK is only a word (a weapon's skin you're wearing: nothing to press)
-		local b = G.button(strip, { Size = UDim2.fromScale(1, 1) })
+		-- (its word big enough to read on a phone: the user, 2026-12-27, "people don't understand how
+		-- to get their guns and stuff equipped")
+		local b = G.button(strip, { Size = UDim2.fromScale(1, 1), TextSize = 40 })
 		if on and canOff then
 			b.set("TAKE OFF", "blood")
 		elseif on then
@@ -237,7 +239,7 @@ local function buildPanel(): (ScreenGui, (string?) -> ())
 				.. Locker.commas(item.price)
 				.. " doubloons. Buy it to wear it.",
 		}, shut)
-		local b = G.button(strip, { Size = UDim2.fromScale(1, 1) })
+		local b = G.button(strip, { Size = UDim2.fromScale(1, 1), TextSize = 32 })
 		b.set("GO TO THE SHOP", "green")
 		b.button.Activated:Connect(function()
 			UiSound.play(UiSound.CLICK, 1)
@@ -386,6 +388,17 @@ function Wardrobe.open()
 	Net.fire("LobbyGo", "Inventory")
 end
 
+-- THE LESSON'S (Arrival/dressing): it opens on `kind` while that's set, and is put away
+local firstKind: string? = nil
+function Wardrobe.openOn(kind: string?)
+	firstKind = kind
+end
+function Wardrobe.close()
+	if opened then
+		opened(false)
+	end
+end
+
 function Wardrobe.start()
 	local centre, mirror = buildPad()
 	local gui, redraw = buildPanel()
@@ -399,7 +412,7 @@ function Wardrobe.start()
 			Windows.opened("Inventory", function()
 				show(false)
 			end)
-			redraw()
+			redraw(firstKind)
 			UiSound.play(UiSound.CLICK, 0.8)
 		end
 		if not on then

@@ -462,7 +462,7 @@ local function buildRules(folder: Folder)
 						Night.LightsCooldown
 					),
 					string.format("%d seconds of dark: stab or throw!", Night.Stage.blackout),
-					"Lights on? Act innocent.",
+					"Your tasks are fake. Act innocent!",
 				},
 				win = "Leave just one guest.",
 			},

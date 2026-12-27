@@ -45,7 +45,9 @@ local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local Weapons = require(ReplicatedStorage.Shared.util.Weapons)
 
 local Night = script.Parent.Night
+local AimCam = require(Night.aimcam)
 local Blackout = require(Night.blackout) :: any
+local Coach = require(Night.coach)
 local Eyes = require(Night.eyes)
 local Fight = require(Night.fight)
 local G = require(Night.gallery)
@@ -307,8 +309,9 @@ end
 
 ------------------------------------------------------------------------------------- asked, once
 
--- THE FIRST TIME EVER: "want to play the tutorial?" Returns once it's answered (and played).
-function Practice.offer()
+-- THE FIRST TIME EVER: "want to play the tutorial?" Returns once it's answered (and played): true if
+-- they played it to its end.
+function Practice.offer(): boolean
 	local from = os.clock()
 	while player:GetAttribute("TaughtLoaded") ~= true and os.clock() - from < 10 do
 		task.wait(0.1)
@@ -319,7 +322,7 @@ function Practice.offer()
 		or player:GetAttribute("Taught_tutorial") == true
 		or (type(tours) == "number" and tours > 0)
 	then
-		return
+		return false
 	end
 	Net.fire("Practice", "asked")
 	local answer: boolean? = nil
@@ -413,6 +416,7 @@ function Practice.offer()
 		UiSound.play(UiSound.CLICK, 1)
 		answer = false
 	end)
+	local played = false
 	Focus.add({ panel }, { first = yes })
 	Cursor.need("PracticeOffer", true)
 	TweenService:Create(
@@ -425,21 +429,23 @@ function Practice.offer()
 	end
 	Cursor.need("PracticeOffer", false)
 	if answer then
-		Practice.run(function()
+		played = Practice.run(function()
 			gui:Destroy()
 		end)
 	else
 		Net.fire("Practice", "skip")
 	end
 	gui:Destroy()
+	return played
 end
 
 ------------------------------------------------------------------------------------------ playing it
 
--- Plays it through (returns once you're back in the lobby). `covered`: the screen has gone black.
-function Practice.run(covered: (() -> ())?)
+-- Plays it (returns once you're back in the lobby: true if it was played to its end). `covered`: the
+-- screen has gone black.
+function Practice.run(covered: (() -> ())?): boolean
 	if running or player:GetAttribute("InRound") == true then
-		return
+		return false
 	end
 	local me = {}
 	running = me
@@ -626,7 +632,8 @@ function Practice.run(covered: (() -> ())?)
 		ZIndex = 21,
 	}, gui)
 	S.fit(skipHold)
-	local skip = Chunky.new(skipHold, "Skip", "SKIP", "red", 26).button
+	local skipper = Chunky.new(skipHold, "Skip", "SKIP", "red", 26)
+	local skip = skipper.button
 	skip.Position = UDim2.fromScale(0.5, 0.5)
 	skip.Size = UDim2.fromScale(1, 1)
 	local function skipIt()
@@ -635,6 +642,15 @@ function Practice.run(covered: (() -> ())?)
 	end
 	skip.Activated:Connect(skipIt)
 	table.insert(cleanup, Input.onPressed("Menu", skipIt))
+	-- (while you aim the mouse has no pointer to press it with: X)
+	local byKey = UserInputService.InputBegan:Connect(function(io, taken)
+		if not taken and io.KeyCode == Enum.KeyCode.X and AimCam.on() then
+			skipIt()
+		end
+	end)
+	table.insert(cleanup, function()
+		byKey:Disconnect()
+	end)
 	Keys.glyph(skip, Enum.KeyCode.DPadLeft, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 4, 1, -6),
@@ -657,14 +673,18 @@ function Practice.run(covered: (() -> ())?)
 	-- THE MURDERER'S BUTTONS
 	local switch = Lights.button(gui)
 	switch.button.Visible = false
-	local stab = Fight.button(gui, "Stab", "STAB", "CLICK", Enum.KeyCode.ButtonR2, 1, 1)
-	local throw = Fight.button(gui, "Throw", "THROW", "Q", Enum.KeyCode.ButtonL2, 1, 1)
+	local stab = Fight.button(gui, "Stab", "STAB", "CLICK", Enum.KeyCode.ButtonR2, 1)
+	local throw = Fight.button(gui, "Throw", "THROW", "Q", Enum.KeyCode.ButtonL2, 1)
 	-- and a guest's
-	local shoot = Fight.button(gui, "Shoot", "SHOOT", "CLICK", Enum.KeyCode.ButtonR2, 1, 1)
+	local shoot = Fight.button(gui, "Shoot", "SHOOT", "CLICK", Enum.KeyCode.ButtonR2, 1)
 	local bullets = Fight.bullets(shoot.button)
 	local sight = Fight.sight(gui)
+	local reach = Coach.reach(gui)
+	local aimAt: { Model } = {} -- who there is to hit
 	local sighting = RunService.RenderStepped:Connect(function()
-		sight(shoot.button.Visible or throw.button.Visible)
+		sight(shoot.button.Visible or throw.button.Visible or stab.button.Visible, function()
+			return aimAt
+		end, 80)
 	end)
 	table.insert(cleanup, function()
 		sighting:Disconnect()
@@ -1117,9 +1137,8 @@ function Practice.run(covered: (() -> ())?)
 				table.insert(marks, a.model)
 			end
 			local at = Fight.aim(marks, 80)
-			Fight.face(at)
 			Net.fire("Practice", "throw")
-			local from = root.Position + Vector3.new(0, 1, 0)
+			local from = AimCam.pivot() or root.Position
 			local hit: Actor? = nil
 			local long = math.min((at - from).Magnitude, Config.Throw.range)
 			for _, a in guests do
@@ -1184,6 +1203,7 @@ function Practice.run(covered: (() -> ())?)
 			say("Get ready...")
 			lightsOut("Murderer")
 			Net.fire("Practice", "knife")
+			AimCam.want("practice", true)
 			local thrown = killed > 0 -- (the throw's lesson is the second one)
 			local function throwNow()
 				stab.button.Visible = false
@@ -1191,23 +1211,34 @@ function Practice.run(covered: (() -> ())?)
 				ringed = throw.button
 				say(
 					Keys.pick(
-						"Now from far away: tap <b>THROW</b>!",
-						"Now from far away: press <b>%s</b> to THROW!",
+						"From far away: put the <b>ring</b> on them and tap <b>THROW</b>!",
+						"From far away: put the <b>ring</b> on them and press <b>%s</b> to THROW!",
 						"Q",
 						Enum.KeyCode.ButtonL2
 					)
 				)
+				-- (turned nearly onto them: ten seconds is short to be hunting for them too)
+				local them, me = guests[1], rootOf()
+				if them and me then
+					local at = them.root.Position + Vector3.new(0, 2, 0)
+					local to = at - me.Position
+					AimCam.turn(at + to.Unit:Cross(Vector3.yAxis) * 0.16 * to.Magnitude, 0.6)
+				end
 			end
 			say(
 				Keys.pick(
 					"You've got 10 seconds. Run up and tap <b>STAB</b>!",
-					"You've got 10 seconds. Run up and %s to <b>STAB</b>!",
-					"click",
+					"You've got 10 seconds. Run up and <b>%s</b> to STAB!",
+					"LEFT CLICK",
 					Enum.KeyCode.ButtonR2,
 					"press "
 				)
 			)
 			stab.button.Visible = true
+			table.clear(aimAt)
+			for _, a in guests do
+				table.insert(aimAt, a.model)
+			end
 			if thrown then
 				throwNow()
 			end
@@ -1231,7 +1262,16 @@ function Practice.run(covered: (() -> ())?)
 			untilTrue(function()
 				clock.Text = tostring(math.max(0, math.ceil(DARK - (os.clock() - t0))))
 				local next = guests[1]
-				goal = if next then next.root.Position + Vector3.new(0, 4.6, 0) else nil
+				-- (the arrow to them; in reach, what to press instead)
+				local me = rootOf()
+				local near = next ~= nil
+					and stab.button.Visible
+					and me ~= nil
+					and (next.root.Position - me.Position).Magnitude < Config.KillRange + 1.5
+				reach(if near and next then next.model else nil)
+				goal = if next and not near
+					then next.root.Position + Vector3.new(0, 4.6, 0)
+					else nil
 				if killed == 1 and next and not thrown then
 					thrown = true
 					throwNow()
@@ -1241,8 +1281,10 @@ function Practice.run(covered: (() -> ())?)
 			end, DARK)
 			goal = nil
 			ringed = nil
+			reach(nil)
 			stab.button.Visible = false
 			throw.button.Visible = false
+			AimCam.want("practice", false)
 			for _, h in glow do
 				h:Destroy()
 			end
@@ -1261,6 +1303,16 @@ function Practice.run(covered: (() -> ())?)
 		end
 		say("Now act innocent! You can do it again after 20 seconds of light.")
 		pause(3.4)
+		-- (the marks are up for the murderer too: the user, 2026-12-27, "as the [murderer], the tasks
+		-- are fake. We [include] that in the tutorial")
+		taskGlow.Adornee = clockModel
+		goal = clockModel:GetPivot().Position + Vector3.new(0, 10, 0)
+		say(
+			"See the <b>!</b> That's a task. The murderer's tasks are <b>FAKE</b>: just pretend to do them."
+		)
+		turnTo(clockModel:GetPivot().Position, 0.8)
+		pause(4.4)
+		goal, taskGlow.Adornee = nil, nil
 		say("Leave just <b>one guest</b> before the time runs out, and you win.")
 		pause(3.4)
 		Net.fire("Practice", "step", "Murderer part done")
@@ -1355,6 +1407,7 @@ function Practice.run(covered: (() -> ())?)
 			a.model.Parent = nil
 		end
 		local hunter = cast[who]
+		aimAt = { hunter.model }
 		do
 			local r = rootOf()
 			local here = if r then r.Position else P(-20, 0, 3)
@@ -1386,20 +1439,16 @@ function Practice.run(covered: (() -> ())?)
 				task.wait(0.1)
 			end
 		end)
-		-- (a little to one side, so your own skull isn't over them in the flash)
-		local function toEyes(seconds: number)
+		-- (a little to one side the first time: putting the ring on them is the lesson. Then right at them)
+		AimCam.want("practice", true)
+		local function toEyes(seconds: number, aside: number)
 			local r = rootOf()
-			local at = hunter.root.Position
-			local way = if r then (at - r.Position).Unit else Vector3.xAxis
-			turnTo(
-				at
-					+ way:Cross(Vector3.yAxis)
-						* 0.13
-						* (if r then (at - r.Position).Magnitude else 20),
-				seconds
-			)
+			local at = hunter.root.Position + Vector3.new(0, 2.6, 0)
+			local to = if r then at - r.Position else Vector3.xAxis
+			AimCam.turn(at + to.Unit:Cross(Vector3.yAxis) * aside * to.Magnitude, seconds)
+			pause(seconds)
 		end
-		toEyes(0.6)
+		toEyes(0.6, 0.2)
 		local left, fired, struck = Config.Guns.bullets, 0, false
 		bullets.set(left)
 		local function fire()
@@ -1413,15 +1462,14 @@ function Practice.run(covered: (() -> ())?)
 			end
 			left -= 1
 			bullets.set(left)
-			local at = Fight.aim({ hunter.model }, Config.Eyes.range)
-			Fight.face(at)
+			local at, onThem = Fight.aim({ hunter.model }, Config.Eyes.range)
 			Net.fire("Practice", "shoot", at)
 			Fight.shoot(at)
-			local from = r.Position + Vector3.new(0, 1.4, 0)
+			local from = AimCam.pivot() or r.Position
 			local dir = (at - from).Unit
 			local to = hunter.root.Position - from
 			local gap = (to - dir * math.max(to:Dot(dir), 0)) * Vector3.new(1, 0.4, 1)
-			if gap.Magnitude < Config.Guns.radius + 1 then
+			if onThem or gap.Magnitude < Config.Guns.radius + 1 then
 				struck = true
 				hunter.model:SetAttribute(
 					"Stunned",
@@ -1432,7 +1480,7 @@ function Practice.run(covered: (() -> ())?)
 				bullets.set(left)
 				say("Missed! Here's 3 more. In a game, <b>3 is all you get</b>.")
 			else
-				say("Missed! Point right at the <b>glowing eyes</b>.")
+				say("Missed! Put the <b>ring</b> on the glowing eyes. <b>Red</b> means shoot!")
 			end
 		end
 		shoot.button.Activated:Connect(fire)
@@ -1449,9 +1497,9 @@ function Practice.run(covered: (() -> ())?)
 		end)
 		say(
 			Keys.pick(
-				"Glowing eyes: that's the <b>murderer</b>! Tap <b>SHOOT</b>!",
-				"Glowing eyes: that's the <b>murderer</b>! %s to SHOOT!",
-				"Click",
+				"That's the <b>murderer</b>! Put the <b>ring</b> on the eyes, then tap <b>SHOOT</b>!",
+				"That's the <b>murderer</b>! Put the <b>ring</b> on the eyes, then <b>%s</b>!",
+				"LEFT CLICK",
 				Enum.KeyCode.ButtonR2,
 				"Press "
 			)
@@ -1461,10 +1509,11 @@ function Practice.run(covered: (() -> ())?)
 		while not untilTrue(function()
 			return struck
 		end, 9) do
-			toEyes(0.5)
+			toEyes(0.5, 0)
 		end
 		ringed = nil
 		shoot.button.Visible = false
+		AimCam.want("practice", false)
 		say("Hit! They're <b>stunned</b> for 3 seconds. You only get 3 bullets a game!")
 		pause(2.8)
 		Eyes.practice(nil)
@@ -1711,7 +1760,7 @@ function Practice.run(covered: (() -> ())?)
 		}).set("YOU'RE READY", "bright")
 		for k, l in
 			{
-				{ "MURDERER", Paper.BLOOD, "Lights out, stab or throw, act innocent." },
+				{ "MURDERER", Paper.BLOOD, "Your tasks are fake. Lights out, then stab!" },
 				{ "GUEST", Paper.GREEN, "Do tasks. In the dark, hide or shoot." },
 				{ "STUCK?", Paper.INK, "The red button calls a meeting." },
 			}
@@ -1781,6 +1830,7 @@ function Practice.run(covered: (() -> ())?)
 	throw.button.Visible = false
 	shoot.button.Visible = false
 	Eyes.practice(nil)
+	AimCam.want("practice", false)
 	Fight.showGun(false)
 	ringed, goal = nil, nil
 	Blackout.practice(nil)
@@ -1804,6 +1854,7 @@ function Practice.run(covered: (() -> ())?)
 		end
 	end
 	running = nil
+	return ok and result == true
 end
 
 function Practice.init() end

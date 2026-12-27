@@ -136,7 +136,7 @@ local remotes: { [string]: Kind } = {
 	CctvFeed = "Event",
 	CctvStop = "Event", -- the watcher's STOP WATCHING (controllers/Cctv -> services/Cctv)
 	-- Rounds: SIT OUT the next rounds, or stop sitting out: `SetAfk(on: boolean)`
-	-- (controllers/RoundHud -> services/Rounds)
+	-- (controllers/RoundHud/stay -> services/Rounds)
 	SetAfk = "Event",
 	-- client -> server `VoteMap(name)`: this player's vote for the next round's map (config/Maps;
 	-- controllers/MapVote -> services/MapVote)
@@ -147,7 +147,10 @@ local remotes: { [string]: Kind } = {
 	-- client -> server `Landed()`: this player's loading screen is over (controllers/Arrival), so
 	-- services/Rounds may start a tour; they're put in one only once Arrived
 	Landed = "Event",
-	-- client -> server `Taught(lesson: "on" | "soon" | "waiting")`: the arrival guide showed this
+	-- client -> server `Dressing(step: string)`: the lesson on putting your things on (controllers/
+	-- Arrival/dressing) is about to start ("hold"), at a step, or "over"; no round takes them in it
+	Dressing = "Event",
+	-- client -> server `Taught(lesson: "on" | "soon" | "predict" | "equip")`: the arrival guide showed this
 	-- lesson; it isn't shown again (services/Rounds keeps it in the profile's Taught)
 	Taught = "Event",
 
@@ -160,9 +163,11 @@ local remotes: { [string]: Kind } = {
 	-- client -> server `NightStab(target: Model?)`: a swing of your knife (only the murderer's
 	-- kills, only in the dark, only up close; the server picks and checks)
 	NightStab = "Event",
-	-- client -> server `NightThrow(at: Vector3)`: the murderer's knife, thrown that way (in the dark)
+	-- client -> server `NightThrow(at: Vector3, sent: number)`: the murderer's knife, thrown that way (in
+	-- the dark); `sent`: the server's time on their screen, to judge it by what they saw
 	NightThrow = "Event",
-	-- client -> server `NightShoot(at: Vector3)`: a guest's revolver fired in the dark (3 a round)
+	-- client -> server `NightShoot(at: Vector3, sent: number)`: a guest's revolver fired in the dark (3 a
+	-- round)
 	NightShoot = "Event",
 	-- client -> server `NightAim(target: Model?, sure: boolean)`: who your revolver points at in the
 	-- vote, and whether you've pressed LOCK IN
@@ -186,7 +191,8 @@ local remotes: { [string]: Kind } = {
 	-- shop: only today's stock), wear (the inventory). services/Wardrobe; what's owned and worn comes
 	-- back on player attributes
 	Wardrobe = "Event",
-	-- server -> player `WardrobeSaid(what: "done" | "short" | "gone", info: table)`: how that went
+	-- server -> player `WardrobeSaid(what: "done" | "short" | "gone", info: table)`: how that went; or
+	-- `"new"`, `{ kind, id, worn, also }`: something new is theirs (controllers/Equipped)
 	WardrobeSaid = "Event",
 	-- client -> server `Rewards(action: "daily" | "mission" | "back" | "favorite" | "group" |
 	-- "asked" | "free", record: string?)`: claim today's daily reward, a record's next mission step,

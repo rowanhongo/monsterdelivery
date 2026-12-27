@@ -52,6 +52,61 @@ local function setBullets(p: Participant, n: number)
 	end
 end
 
+-- WHERE EVERYONE WAS a moment ago, kept while the weapons are out
+type Spot = { t: number, at: Vector3 }
+local past: { [string]: { Spot } } = {}
+RunService.Heartbeat:Connect(function()
+	if not open then
+		if next(past) then
+			table.clear(past)
+		end
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	for _, q in State.living() do
+		local r = State.root(q)
+		if r then
+			local list = past[q.id] or {}
+			past[q.id] = list
+			table.insert(list, { t = now, at = r.Position })
+			while list[1] and list[1].t < now - 0.8 do
+				table.remove(list, 1)
+			end
+		end
+	end
+end)
+
+-- how long ago what a player had on their screen as they fired (at `sent`, their clock) was: up, down,
+-- and the smoothing between
+local function lag(p: Participant, sent: any, cap: number): number
+	if p.player == nil or type(sent) ~= "number" or sent ~= sent then
+		return 0
+	end
+	local up = math.clamp(workspace:GetServerTimeNow() - sent, 0, cap)
+	return math.min(up * 2 + 0.1, cap)
+end
+
+local function was(q: Participant, ago: number): Vector3?
+	local r = State.root(q)
+	if r == nil then
+		return nil
+	end
+	local best, gap = r.Position, ago
+	local t = workspace:GetServerTimeNow() - ago
+	for _, s in past[q.id] or {} do
+		if math.abs(s.t - t) < gap then
+			best, gap = s.at, math.abs(s.t - t)
+		end
+	end
+	return best
+end
+
+-- where a shot or a throw starts: over their head, where they look from (controllers/Night/aimcam)
+local function eye(root: BasePart): Vector3
+	local up = hooks.reach(root.Position, Vector3.yAxis, G.eye)
+	return root.Position + Vector3.new(0, if up < G.eye then math.max(up - 0.3, 1) else up, 0)
+end
+
 -- the round begins: every guest's three
 function Fight.begin(h: Hooks)
 	hooks = h
@@ -63,16 +118,22 @@ function Fight.begin(h: Hooks)
 	end
 end
 
--- how far off the line from `from` along `dir` a body is, and how far along (nil: not in the way, or
--- the far side of a wall from it)
-local function off(p: Participant, from: Vector3, dir: Vector3, long: number): (number?, number)
-	local r = State.root(p)
-	if r == nil then
+-- how far off the line from `from` along `dir` a body was, `ago` seconds back, and how far along (nil:
+-- not in the way, or the far side of a wall from it)
+local function off(
+	p: Participant,
+	from: Vector3,
+	dir: Vector3,
+	long: number,
+	ago: number
+): (number?, number)
+	local middle = was(p, ago)
+	if middle == nil then
 		return nil, 0
 	end
 	local best, at, side = nil, 0, Vector3.zero
 	for _, up in { -2.2, 0, 2.4 } do
-		local to = r.Position + Vector3.new(0, up, 0) - from
+		local to = middle + Vector3.new(0, up, 0) - from
 		local along = math.clamp(to:Dot(dir), 0, long)
 		local d = (to - dir * along).Magnitude
 		if best == nil or d < best then
@@ -147,7 +208,7 @@ end
 
 ------------------------------------------------------------------------------- the revolver
 
-function Fight.shoot(p: Participant, at: any)
+function Fight.shoot(p: Participant, at: any, sent: any)
 	if p.role == "Murderer" or (bullets[p.id] or 0) <= 0 or not hooks.armed(p) then
 		return
 	end
@@ -160,7 +221,7 @@ function Fight.shoot(p: Participant, at: any)
 		return
 	end
 	last[p.id] = now
-	local from = root.Position + Vector3.new(0, 1.4, 0)
+	local from = eye(root)
 	local dir = way(from, at, root.CFrame.LookVector)
 	local long = hooks.reach(from, dir, G.range)
 	setBullets(p, bullets[p.id] - 1)
@@ -168,7 +229,15 @@ function Fight.shoot(p: Participant, at: any)
 	local hit = false
 	for _, q in State.living() do
 		if q.role == "Murderer" and q ~= p and not Safes.holds(q) then
-			local d, along = off(q, from, dir, long)
+			-- (the nearest it came, a tenth of a second either way: nobody's clock is exact)
+			local back = lag(p, sent, G.rewind)
+			local d, along = nil, 0
+			for _, ago in if back > 0 then { back - 0.1, back - 0.05, back, back + 0.05 } else { 0 } do
+				local o, a = off(q, from, dir, long, math.max(ago, 0))
+				if o and (d == nil or o < d) then
+					d, along = o, a
+				end
+			end
 			if d and d <= G.radius then
 				hit = true
 				long = math.max(along, 1)
@@ -190,7 +259,7 @@ end
 
 ------------------------------------------------------------------------------- the throw
 
-function Fight.throw(p: Participant, at: any)
+function Fight.throw(p: Participant, at: any, sent: any)
 	if p.role ~= "Murderer" or hooks.swung(p) or not hooks.armed(p) then
 		return
 	end
@@ -203,15 +272,19 @@ function Fight.throw(p: Participant, at: any)
 		return
 	end
 	last[p.id] = now
-	local from = root.Position + Vector3.new(0, 1, 0)
+	local from = eye(root)
+	local back = lag(p, sent, T.rewind)
 	local dir = way(from, at, root.CFrame.LookVector)
 	local long = hooks.reach(from, dir, T.range)
 	log:info("throw", { by = p.id, reach = math.floor(long) })
 	Hands.throw(p.model)
+	-- (seen to leave their hand)
+	local hand = root.Position + Vector3.new(0, 1, 0)
+	local seen = from + dir * long - hand
 	Net.fireAllClients("NightEvent", "knife", {
-		from = from,
-		dir = dir,
-		long = long,
+		from = hand,
+		dir = seen.Unit,
+		long = seen.Magnitude,
 		by = if p.player then p.player.UserId else 0,
 	})
 	task.spawn(function()
@@ -224,7 +297,7 @@ function Fight.throw(p: Participant, at: any)
 			local victim: Participant?, first = nil, math.huge
 			for _, q in State.living() do
 				if q ~= p and not Safes.holds(q) then
-					local d, along = off(q, from + dir * gone, dir, step)
+					local d, along = off(q, from + dir * gone, dir, step, back)
 					if d and d <= T.radius and along < first then
 						victim, first = q, along
 					end

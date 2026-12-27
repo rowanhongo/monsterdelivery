@@ -300,7 +300,12 @@ function Controls.start()
 	local function lobby(): boolean
 		return side.Enabled and player:GetAttribute("Practising") == nil
 	end
-	Focus.add({ side, pg:WaitForChild("RoundHud"), pg:WaitForChild("MapVote") }, {
+	Focus.add({
+		side,
+		pg:WaitForChild("RoundHud"),
+		pg:WaitForChild("StayInLobby"),
+		pg:WaitForChild("MapVote"),
+	}, {
 		when = function()
 			-- (a window came up over it, or the round began)
 			if picking and (not lobby() or Windows.busy()) then

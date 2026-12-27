@@ -194,7 +194,8 @@ Night.BotKillRange = 6 -- a bot's own (it never misses)
 Night.StabCooldown = 0.6 -- seconds between swings (anyone's)
 -- THE THROW (the user, 2026-12-26: "allow the killer to throw knives... a throw every second"): straight
 -- ahead, into the first guest within `radius` of its way; walls stop it
-Night.Throw = { cooldown = 1, speed = 105, range = 110, radius = 2.4 }
+-- (`rewind`: as the guns'; less, so nobody's killed long after they've dodged)
+Night.Throw = { cooldown = 1, speed = 105, range = 110, radius = 2.4, rewind = 0.3 }
 -- THE GUESTS' REVOLVERS, in hand only in the dark (services/Night/darkfight): `bullets` each for the
 -- whole round. A hit stuns the murderer `stun` seconds, and they can't be stunned again for `immune`
 -- after it. `flash`: a shot lights the room for whoever is this near it.
@@ -202,7 +203,14 @@ Night.Guns = {
 	bullets = 3,
 	cooldown = 0.7,
 	range = 140,
-	radius = 2.1,
+	radius = 2.5,
+	-- where a shot starts, and the camera looks from: this far over your middle, clear of your skull
+	-- (controllers/Night/aimcam); how near the ring must be for it to be helped onto them, in degrees
+	eye = 4.8,
+	assist = { Keys = 5, Pad = 8, Touch = 10 },
+	-- FAIR ON A SLOW CONNECTION: judged against where the murderer was on the shooter's screen, this many
+	-- seconds back at most (at 250 ms, a runner is nine studs on by the time the shot's heard of)
+	rewind = 0.5,
 	stun = 3,
 	immune = 3,
 	flash = 60,

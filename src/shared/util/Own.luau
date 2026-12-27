@@ -7,7 +7,8 @@
 -- player's own PlayerGui instead, which Roblox sends to them alone.
 --   Server: Own.set(player, name, value), Own.get(player, name), Own.changed(player, name, fn).
 --   Client: the same, with Players.LocalPlayer.
--- Names: MurdererChance, MurdererChanceBoosted, MurdererQueue, MurdererBoost, MurdererTurn, Watched.
+-- Names: MurdererChance, MurdererChanceBoosted, MurdererQueue, MurdererBoost, MurdererTurn, MurdererTimes,
+-- Watched.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")

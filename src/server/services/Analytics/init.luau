@@ -20,7 +20,7 @@
 --       PrivateServer), Invite, Rewards, Inventory, Tutorial: FUNNELS below.
 --   THE EVENTS THAT SAY WHY (Custom events; 100 names allowed): Left (where they were, as what,
 --     how long), PromptClosed (a Robux prompt shut without buying), CantAfford, Died, Vote,
---     TourFinished, WatchedTour, SitOut, Predict, Fps, ShopTab, FriendJoined, TutorialAnswer,
+--     TourFinished, WatchedTour, SitOut, PlayAgain, Predict, Fps, ShopTab, FriendJoined, TutorialAnswer,
 --     TutorialSkipped (after which step), WaitedForRound (seconds in the lobby before one).
 --   THE DOUBLOONS (Economy): every doubloon earned (Source) and spent (Sink), with what for.
 --   Every event carries up to 3 custom fields (Roblox's limit), always strings; the device
@@ -114,6 +114,8 @@ local FUNNELS: { [string]: { string } } = {
 	Rewards = { "Opened", "Claimed" },
 	FreeGun = { "Opened", "Favorited", "Got it" },
 	Inventory = { "Opened", "Item looked at", "Equipped" },
+	-- (how to put your things on, once: controllers/Arrival/dressing)
+	Dressing = { "Started", "Inventory opened", "Item tapped", "Equipped", "Finished" },
 	Tutorial = {
 		"Asked",
 		"Said yes",

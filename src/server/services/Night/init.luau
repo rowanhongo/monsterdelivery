@@ -101,8 +101,10 @@ local function serverNow(): number
 	return workspace:GetServerTimeNow()
 end
 
-local function curator(text: string, kind: string?)
-	Net.fireAllClients("NightEvent", "curator", { text = text, kind = kind })
+-- (`job`: it's about the tasks or the safes, which the murderer's screen puts its own way: the same
+-- message to everyone, controllers/Night/coach)
+local function curator(text: string, kind: string?, job: string?)
+	Net.fireAllClients("NightEvent", "curator", { text = text, kind = kind, job = job })
 end
 
 local function publish()
@@ -1478,22 +1480,24 @@ end
 
 -- the Curator's line as the lights come on (short: about 15 characters a second is the children's
 -- subtitle rate, the Netflix English style guide)
-local function lightsLine(n: number, lost: number, kept: any): (string, string?)
+local function lightsLine(n: number, lost: number, kept: any): (string, string?, string?)
 	if lost > 0 then
 		return if lost == 1
 			then "Someone was murdered!"
 			else string.format("%d people were murdered!", lost),
 			"wrong"
 	elseif Config.safesFor(#State.living()) == 0 then
-		return "No safes left to hide in. Find the murderer!", nil
+		return "No safes left to hide in. Find the murderer!", nil, "none"
 	elseif kept == "ready" then
-		return "The safes are still unlocked. Stay close to one!", "caught"
+		return "The safes are still unlocked. Stay close to one!", "caught", "unlocked"
 	elseif n == 1 then
-		return "Do the tasks to unlock the safes. The murderer decides when it goes dark!", nil
+		return "Do the tasks to unlock the safes. The murderer decides when it goes dark!",
+			nil,
+			"tasks"
 	elseif kept == "locked" then
-		return "The safes are still locked. Finish the tasks!", nil
+		return "The safes are still locked. Finish the tasks!", nil, "tasks"
 	end
-	return "Safes have moved. Do the tasks to unlock them!", nil
+	return "Safes have moved. Do the tasks to unlock them!", nil, "tasks"
 end
 
 -- THE ROUND'S CLOCK (server time it ends; a meeting puts it back) and THE MURDERER'S LIGHTS: when
@@ -1557,17 +1561,20 @@ local function lightsOn(n: number, lost: number)
 	else
 		Tasks.deal(tasks, function()
 			Safes.ready()
-			curator("The safes are unlocked! They open when the lights flicker.", "caught")
+			curator(
+				"The safes are unlocked! They open when the lights flicker.",
+				"caught",
+				"unlocked"
+			)
 		end)
 	end
 	calls(true)
-	local line, kind = lightsLine(n, lost, kept)
-	curator(line, kind)
+	curator(lightsLine(n, lost, kept))
 	local warned = roundEnds - serverNow() < 35
 	pause(roundEnds - serverNow(), function()
 		if not warned and roundEnds - serverNow() <= 30 then
 			warned = true
-			curator("30 seconds left! Last till the end and the guests win.", nil)
+			curator("30 seconds left! Last till the end and the guests win.", nil, "late")
 		end
 		return called ~= nil or pressed or serverNow() >= roundEnds
 	end)
@@ -1586,9 +1593,9 @@ local function lightsOut(n: number): number
 	-- the safes open with the warning: now it's a race
 	if ready then
 		Safes.open()
-		curator("Lights! Get in a safe!", "wrong")
+		curator("Lights! Get in a safe!", "wrong", "lights")
 	elseif Config.safesFor(#State.living()) > 0 then
-		curator("Tasks not done! The safes stay locked!", "wrong")
+		curator("Tasks not done! The safes stay locked!", "wrong", "locked")
 	end
 	pause(ST.flicker)
 	workspace:SetAttribute("Flicker", nil)
@@ -2558,16 +2565,16 @@ function Night.init()
 			stab(p, if typeof(target) == "Instance" then State.ofModel(target) else nil)
 		end
 	end)
-	Net.listen("NightThrow", function(player: Player, at: any)
+	Net.listen("NightThrow", function(player: Player, at: any, sent: any)
 		local p = State.ofPlayer(player)
 		if p then
-			Fight.throw(p, at)
+			Fight.throw(p, at, sent)
 		end
 	end)
-	Net.listen("NightShoot", function(player: Player, at: any)
+	Net.listen("NightShoot", function(player: Player, at: any, sent: any)
 		local p = State.ofPlayer(player)
 		if p then
-			Fight.shoot(p, at)
+			Fight.shoot(p, at, sent)
 		end
 	end)
 	Net.listen("NightAim", onAim)

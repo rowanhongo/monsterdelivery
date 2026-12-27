@@ -204,6 +204,12 @@ function Odds.drawn(ids: { string }, murderer: string)
 			s.Rounds += 1
 			if id == murderer then
 				s.Had = math.min(2, s.Had + 1)
+				-- (every one counted: their buttons are big for the first few, Night/coach)
+				s.Times = (tonumber(s.Times) or 0) + 1
+				local p = playerOf(id)
+				if p then
+					Own.set(p, "MurdererTimes", s.Times)
+				end
 			end
 		end
 	end

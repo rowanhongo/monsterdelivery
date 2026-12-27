@@ -31,6 +31,7 @@ local AudioBus = require(ReplicatedStorage.Shared.util.AudioBus)
 local Config = require(ReplicatedStorage.Shared.config.Night)
 local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local Bones = require(ReplicatedStorage.Shared.util.Bones)
+local Keys = require(script.Parent.Parent.Parent.ui.Keys)
 local Paper = require(script.Parent.paper)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local S = require(script.Parent.state)
@@ -501,7 +502,12 @@ function Reveal.start()
 		chip.BackgroundColor3 = colourOf(S.colour)
 		chipText.Text = if S.colour ~= "" then string.upper(S.colour) else ""
 		line.Text = if murderer
-			then "You switch the LIGHTS OUT. Then stab, or throw your knife!"
+			then Keys.pick(
+				"Your tasks are fake! Tap LIGHTS OUT, then STAB or THROW.",
+				"Your tasks are fake! Press %s for LIGHTS OUT, then stab or throw.",
+				"F",
+				Enum.KeyCode.ButtonY
+			)
 			else "Do tasks to unlock the safes. Lights out? Hide, or shoot the glowing eyes!"
 		for _, b in beams do
 			b.BackgroundColor3 = colour

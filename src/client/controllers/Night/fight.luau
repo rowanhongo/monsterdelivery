@@ -25,7 +25,9 @@ local Weapons = require(ReplicatedStorage.Shared.util.Weapons)
 local Input = require(script.Parent.Parent.Input)
 local Keys = require(script.Parent.Parent.Parent.ui.Keys)
 local Blackout = require(script.Parent.blackout) :: any
+local Coach = require(script.Parent.coach)
 local DarkView = require(script.Parent.darkview)
+local AimCam = require(script.Parent.aimcam)
 local Eyes = require(script.Parent.eyes)
 local Hands = require(script.Parent.hands) :: any
 local Paper = require(script.Parent.paper)
@@ -63,17 +65,16 @@ end
 
 ------------------------------------------------------------------------------- the buttons
 
-export type Pad = { button: TextButton, words: any, place: () -> (), key: TextLabel }
+export type Pad = { button: TextButton, words: any, place: () -> () }
 -- one of the dark's buttons: round, over the jump button, on a phone (`slot` 1; 2 is beside it); a bar
--- with its key at the foot of the screen otherwise, `slot` of `of` across
+-- with its key at the foot of the screen otherwise, right of your skeleton (2 is above it)
 function Fight.button(
 	gui: ScreenGui,
 	name: string,
 	words: string,
 	key: string,
 	pad: Enum.KeyCode,
-	slot: number,
-	of: number
+	slot: number
 ): Pad
 	local b = make("TextButton", {
 		Name = name,
@@ -89,40 +90,86 @@ function Fight.button(
 		Thickness = 2.5,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, b)
-	local label = Paper.words(b, {
+	-- what to press, then what it does: the mouse, LEFT CLICK: STAB (the user, 2026-12-27: "how do they
+	-- kill, how do they throw. You left click... they wouldn't know that"), or [Q] THROW
+	local row = make("Frame", {
+		Name = "Row",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+	}, b)
+	make("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 10),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, row)
+	local label = Paper.words(row, {
 		Name = "Words",
+		LayoutOrder = 2,
 		FontFace = Paper.LABEL,
 		TextColor3 = Paper.WHITE,
 		Text = words,
 	})
-	local cap = make("TextLabel", {
-		Name = "Key",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -9, 0.5, 0),
-		Size = UDim2.fromOffset(if #key > 1 then 62 else 32, 32),
-		BackgroundColor3 = Paper.PAPER,
-		BorderSizePixel = 0,
-		FontFace = Paper.LABEL,
-		TextSize = if #key > 1 then 17 else 21,
-		TextColor3 = Paper.INK,
-	}, b)
-	make("UICorner", { CornerRadius = UDim.new(0, 6) }, cap)
-	Keys.cap(cap, key, pad, 40)
+	local clicks = key == "CLICK"
+	local cap: GuiObject
+	local mouse: Frame? = nil
+	if clicks then
+		cap = make("Frame", {
+			Name = "Key",
+			LayoutOrder = 1,
+			Size = UDim2.fromOffset(34, 38),
+			BackgroundTransparency = 1,
+		}, row)
+		mouse = Coach.mouse(cap, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+		})
+		Keys.glyph(cap, pad, {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(40, 40),
+		})
+	else
+		local square = make("TextLabel", {
+			Name = "Key",
+			LayoutOrder = 1,
+			Size = UDim2.fromOffset(34, 34),
+			BackgroundColor3 = Paper.PAPER,
+			BorderSizePixel = 0,
+			FontFace = Paper.LABEL,
+			TextSize = 23,
+			TextColor3 = Paper.INK,
+		}, row)
+		make("UICorner", { CornerRadius = UDim.new(0, 6) }, square)
+		Keys.cap(square, key, pad, 40)
+		cap = square
+	end
 	local size = make("UIScale", {}, b)
+	local rest = 1
 	local function place()
+		local mode = Device.mode()
+		label.Text = if clicks and mode == "Keys" then "LEFT CLICK: " .. words else words
+		if mouse then
+			mouse.Visible = mode == "Keys"
+			cap.Visible = mode ~= "Touch"
+		end
 		if not Device.prefersTouch() then
-			size.Scale = S.scale()
+			rest = S.scale() * (if Coach.big() then 1.25 else 1)
+			size.Scale = rest
 			corner.CornerRadius = UDim.new(0, 10)
-			b.Size = UDim2.fromOffset(210, 50)
-			b.Position = UDim2.new(0.5, (slot - (of + 1) / 2) * 224 * S.scale(), 1, -26)
-			label.Position = UDim2.fromOffset(12, 0)
-			label.Size = UDim2.new(1, if #key > 1 then -86 else -56, 1, 0)
+			b.Size = UDim2.fromOffset(270, 54)
+			-- (beside your skeleton, not over it: it stands in the middle, Night/aimcam)
+			b.Position = UDim2.new(0.57, 135 * rest, 1, -26 - (slot - 1) * 66 * rest)
+			label.AutomaticSize = Enum.AutomaticSize.X
+			label.Size = UDim2.fromScale(0, 1)
 			label.TextSize = 24
 			return
 		end
+		rest = 1
 		size.Scale = 1
 		corner.CornerRadius = UDim.new(0.5, 0)
-		label.Position = UDim2.fromScale(0, 0)
+		label.AutomaticSize = Enum.AutomaticSize.None
 		label.Size = UDim2.fromScale(1, 1)
 		label.TextSize = 17
 		b.Size = UDim2.fromOffset(70, 70)
@@ -137,9 +184,26 @@ function Fight.button(
 		end
 	end
 	place()
-	b:GetPropertyChangedSignal("Visible"):Connect(place)
+	-- (it breathes while it's up, for as long as you're learning)
+	local beat: RBXScriptConnection? = nil
+	local function still()
+		if beat then
+			beat:Disconnect()
+			beat = nil
+		end
+	end
+	b:GetPropertyChangedSignal("Visible"):Connect(function()
+		place()
+		still()
+		if b.Visible and Coach.big() then
+			beat = RunService.RenderStepped:Connect(function()
+				size.Scale = rest * (1 + 0.05 * math.sin(os.clock() * 6 + slot))
+			end)
+		end
+	end)
+	b.Destroying:Once(still)
 	b.Destroying:Once(Device.onMode(place))
-	return { button = b, words = label, place = place, key = cap }
+	return { button = b, words = label, place = place }
 end
 
 -- THE BULLETS LEFT: three brass rounds, beside SHOOT on a phone, over it otherwise; a spent one is
@@ -241,44 +305,36 @@ local rays = RaycastParams.new()
 rays.FilterType = Enum.RaycastFilterType.Exclude
 rays.RespectCanCollide = true
 
--- the world point aimed at. `marks`: who the aim may be helped onto, within `reach` studs
-function Fight.aim(marks: { Model }, reach: number): Vector3
-	local cam = workspace.CurrentCamera
-	local ray = nil
-	local mouse = Device.mode() == "Keys"
-		and UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCenter
-	if mouse then
-		local m = UserInputService:GetMouseLocation()
-		ray = cam:ViewportPointToRay(m.X, m.Y)
-	else
-		ray = cam:ViewportPointToRay(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
-	end
-	local skip: { Instance } = { player.Character :: Instance }
+-- the world point under the ring, and whether that's someone. `marks`: who the aim may be helped onto,
+-- within `reach` studs (head or chest, whichever's nearer the ring: Config.Guns.assist degrees)
+function Fight.aim(marks: { Model }, reach: number): (Vector3, boolean)
+	local cam = workspace.CurrentCamera.CFrame
+	local from, dir = AimCam.pivot() or cam.Position, cam.LookVector
+	rays.FilterDescendantsInstances = AimCam.bodies()
+	local best, bestDot = nil, math.cos(math.rad((Config.Guns.assist :: any)[Device.mode()] or 9))
+	local deep: number? = nil
 	for _, m in marks do
-		table.insert(skip, m)
-	end
-	rays.FilterDescendantsInstances = skip
-	local best, bestDot = nil, math.cos(math.rad(if mouse then 5 else 11))
-	for _, m in marks do
-		local r = m:FindFirstChild("UpperTorso") or m:FindFirstChild("HumanoidRootPart")
-		if r and r:IsA("BasePart") then
-			local to = r.Position - ray.Origin
-			local dot = ray.Direction.Unit:Dot(to.Unit)
-			if
-				to.Magnitude <= reach + 14
-				and dot > bestDot
-				and workspace:Raycast(ray.Origin, to, rays) == nil
-			then
-				best, bestDot = r.Position, dot
+		for _, name in { "Head", "UpperTorso" } do
+			local r = m:FindFirstChild(name)
+			if r and r:IsA("BasePart") then
+				local to = r.Position - from
+				local dot = dir:Dot((r.Position - cam.Position).Unit)
+				if to.Magnitude <= reach and workspace:Raycast(from, to, rays) == nil then
+					if to:Dot(dir) > 0 then
+						deep = to:Dot(dir)
+					end
+					if dot > bestDot then
+						best, bestDot = r.Position, dot
+					end
+				end
 			end
 		end
 	end
 	if best then
-		return best
+		return best, true
 	end
-	local far = ray.Direction.Unit * 300
-	local hit = workspace:Raycast(ray.Origin, far, rays)
-	return if hit then hit.Position else ray.Origin + far
+	local hit = workspace:Raycast(from, dir * 300, rays)
+	return if hit then hit.Position else from + dir * (deep or 300), false
 end
 
 ------------------------------------------------------------------------------- the flying knife
@@ -393,134 +449,18 @@ end
 
 Fight.weapon = weapon
 
--- you turn to face where you fire or throw
-function Fight.face(at: Vector3)
-	local root = myRoot()
-	if root then
-		local flat = Vector3.new(at.X, root.Position.Y, at.Z)
-		if (flat - root.Position).Magnitude > 1 then
-			root.CFrame = CFrame.lookAt(root.Position, flat)
-		end
-	end
-end
-
 local function stunned(): boolean
 	local till = player.Character and player.Character:GetAttribute("Stunned")
 	return type(till) == "number" and till > workspace:GetServerTimeNow()
 end
 
--- YOUR REVOLVER SEEN IN THE DARK (Night/darkview), while `on`: held up at the lower right of the
--- screen in your own hand, aimed at the sight. (Drawn where your skeleton holds it, it pointed straight
--- away from you: a grey smudge behind the sight. The user, 2026-12-26: "I don't understand what's
--- happening with the gun".) It comes up as the dark falls, sways as you turn and kicks as you fire.
-local HELD = CFrame.new(0.95, -0.95, -2.3)
-	* CFrame.Angles(0, math.rad(15), 0)
-	* CFrame.Angles(math.rad(5), 0, 0)
-	* CFrame.Angles(math.rad(90), 0, 0) -- (the muzzle is along the grip's -Y)
+-- YOURSELF SEEN IN THE DARK (Night/darkview), while `on`: your own skeleton from behind, dim, with your
+-- revolver bright in its hand, drawn again over the dark. (Till 2026-12-27 a revolver in a hand of its own, at
+-- the lower right like a first-person game, with the camera eleven studs behind it: it never pointed where
+-- the shot went.) The shot's star is at its muzzle.
 local seeing = false
-local upAt, kickAt = 0, -10
-local tip = CFrame.identity -- the muzzle, from the grip
-local star: Frame? = nil -- the shot's flash, at that muzzle
-local sway, lastLook = Vector2.zero, CFrame.identity
-
-local function held(): CFrame
-	local cam = workspace.CurrentCamera.CFrame
-	local now = os.clock()
-	local x, y = lastLook:ToObjectSpace(cam):ToOrientation()
-	lastLook = cam
-	local want = Vector2.new(math.clamp(y * 1.5, -0.12, 0.12), math.clamp(-x * 1.5, -0.12, 0.12))
-	sway = sway:Lerp(want, 0.15)
-	local root = myRoot()
-	local pace = if root
-		then math.min((root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude / 16, 1)
-		else 0
-	local low = (1 - math.clamp((now - upAt) / 0.35, 0, 1)) ^ 2
-	local t = now - kickAt
-	local kick = if t < 0.04 then t / 0.04 else math.exp(-(t - 0.04) * 9)
-	local view = workspace.CurrentCamera
-	local wide = -HELD.Z
-		* math.tan(math.rad(view.FieldOfView / 2))
-		* view.ViewportSize.X
-		/ view.ViewportSize.Y
-	local at = cam
-		* CFrame.new(
-			sway.X + math.sin(now * 7) * 0.025 * pace,
-			sway.Y - low * 1.6 - math.abs(math.cos(now * 7)) * 0.04 * pace,
-			kick * 0.3
-		)
-		-- (further over on a wide screen, clear of SHOOT)
-		* CFrame.new(math.max(HELD.X, wide * 0.27), HELD.Y, HELD.Z)
-		* CFrame.Angles(math.rad(26) * kick - math.rad(50) * low, 0, 0)
-		* HELD.Rotation
-	local s = star
-	if s then
-		s.Visible = t < 0.1
-		if t < 0.1 then
-			local size = workspace.CurrentCamera.ViewportSize
-			local p = workspace.CurrentCamera:WorldToViewportPoint((at * tip).Position)
-			s.Position = UDim2.fromScale(p.X / size.X, p.Y / size.Y)
-		end
-	end
-	return at
-end
-
--- the hand closed round the grip, in your own bone (the skeleton's own hand is one flat, open mesh)
-local function fist(m: Model, root: BasePart, body: Model)
-	local hand = body:FindFirstChild("RightHand")
-	local arm = body:FindFirstChild("RightLowerArm")
-	if hand == nil or arm == nil or not hand:IsA("BasePart") or not arm:IsA("BasePart") then
-		return
-	end
-	local function lump(size: Vector3, at: CFrame)
-		local p = Instance.new("Part")
-		p.Name = "Bone"
-		p.Color = hand.Color
-		p.Material = hand.Material
-		p.Size = size
-		p.CFrame = root.CFrame * at
-		local ball = Instance.new("SpecialMesh")
-		ball.MeshType = Enum.MeshType.Sphere
-		ball.Parent = p
-		p.Parent = m
-	end
-	-- a run of bones: thin in the shaft, knobbly at the joints
-	local function bones(wide: number, joints: { Vector3 })
-		for i, a in joints do
-			lump(Vector3.one * wide, CFrame.new(a))
-			local b = joints[i + 1]
-			if b then
-				lump(
-					Vector3.new(wide * 0.92, wide * 0.92, (b - a).Magnitude * 1.3),
-					CFrame.lookAt((a + b) / 2, b)
-				)
-			end
-		end
-	end
-	for k = 0, 3 do
-		local y, z = k * 0.035 + 0.09, k * 0.115 - 0.02
-		bones(0.105, {
-			Vector3.new(0.06, 0.5, 0.06 + k * 0.03),
-			Vector3.new(0.155, y - 0.16, z),
-			Vector3.new(0.11, y - 0.35, z),
-			Vector3.new(-0.1, y - 0.34, z + 0.01),
-			Vector3.new(-0.145, y - 0.12, z + 0.02),
-		})
-	end
-	bones(0.115, {
-		Vector3.new(0.06, 0.46, 0.04),
-		Vector3.new(-0.08, 0.2, -0.12),
-		Vector3.new(-0.15, 0, -0.15),
-		Vector3.new(-0.15, -0.16, -0.16),
-	})
-	local fore = arm:Clone()
-	for _, d in fore:GetDescendants() do
-		if not d:IsA("DataModelMesh") and not d:IsA("SurfaceAppearance") then
-			d:Destroy()
-		end
-	end
-	fore.CFrame = root.CFrame * CFrame.new(0.03, 0.45 + arm.Size.Y / 2, 0.12)
-	fore.Parent = m
-end
+local kickAt = -10
+local star: Frame? = nil
 
 function Fight.showGun(on: boolean)
 	if on == seeing then
@@ -535,76 +475,196 @@ function Fight.showGun(on: boolean)
 		return
 	end
 	local gun = weapon("Revolver")
-	local grip = gun and gun:FindFirstChild("Root") :: BasePart?
-	local barrel = gun and gun:FindFirstChild("Barrel") :: BasePart?
 	local body = player.Character
-	if gun == nil or grip == nil or barrel == nil or body == nil then
+	if gun == nil or body == nil then
 		return
 	end
-	local m = gun:Clone()
-	local root = m:FindFirstChild("Root") :: BasePart
-	root.PivotOffset = CFrame.identity
-	m.PrimaryPart = root
-	fist(m, root, body)
-	tip = grip.CFrame:ToObjectSpace(barrel.CFrame * CFrame.new(-barrel.Size.X / 2, 0, 0))
+	local m = Instance.new("Model")
+	local mid = Instance.new("Part")
+	mid.Name = "Mid"
+	mid.Size = Vector3.one * 0.05
+	mid.Transparency = 1
+	mid.CFrame = CFrame.identity
+	mid.Parent = m
+	m.PrimaryPart = mid
+	local from: { BasePart } = {}
+	local function draw(d: Instance, dim: boolean)
+		if
+			not d:IsA("BasePart")
+			or d.Transparency > 0.95
+			or string.sub(d.Name, -7) == "Outline" -- (black on black)
+		then
+			return
+		end
+		local c = d:Clone()
+		for _, x in c:GetChildren() do
+			if not x:IsA("DataModelMesh") and not x:IsA("SurfaceAppearance") then
+				x:Destroy()
+			end
+		end
+		table.insert(from, d)
+		c.Name = "P" .. #from
+		c.LocalTransparencyModifier = 0
+		if dim then
+			c.Color = c.Color:Lerp(Color3.new(0, 0, 0), 0.45)
+		else
+			c.Color = c.Color:Lerp(Color3.new(1, 1, 1), 0.6)
+		end
+		c.Parent = m
+	end
+	for _, d in body:GetDescendants() do
+		draw(d, true)
+	end
+	for _, d in gun:GetDescendants() do
+		draw(d, false)
+	end
 	seeing = true
 	-- (drawn afresh: the screen may have changed size)
 	if star then
 		star:Destroy()
 	end
 	star = DarkView.flash(Paper.flash)
-	upAt, lastLook, sway = os.clock(), workspace.CurrentCamera.CFrame, Vector2.zero
-	DarkView.add("gun", m, held)
+	local parts: { BasePart } = {}
+	local copy = DarkView.add("gun", m, function(): CFrame?
+		local cam = workspace.CurrentCamera
+		local s = star
+		if s then
+			local bang = os.clock() - kickAt < 0.1
+			s.Visible = bang
+			local at = bang and Blackout.muzzle(player.Character)
+			if at then
+				local v = cam:WorldToViewportPoint(at)
+				s.Position = UDim2.fromScale(v.X / cam.ViewportSize.X, v.Y / cam.ViewportSize.Y)
+			end
+		end
+		-- (a wall right behind you brings the camera in on your own skull: then it isn't drawn)
+		local r = myRoot()
+		if
+			r == nil
+			or (cam.CFrame.Position - r.Position - Vector3.new(0, 2.6, 0)).Magnitude < 3.2
+		then
+			return nil
+		end
+		for i, c in parts do
+			c.CFrame = from[i].CFrame
+		end
+		return CFrame.identity
+	end)
 	m:Destroy()
+	if copy then
+		for i = 1, #from do
+			parts[i] = copy:FindFirstChild("P" .. i) :: BasePart
+		end
+	end
 end
 
--- you fire at `at`: the bang and the flash are at your skeleton's muzzle; the bullet leaves the gun you see
+-- you fire at `at`: the bang, the flash and the bullet, from your revolver's muzzle
 function Fight.shoot(at: Vector3)
 	local root = myRoot()
 	local muzzle = Blackout.muzzle(player.Character) or (root and root.Position)
 	if muzzle == nil then
 		return
 	end
-	local seen = if seeing then (held() * tip).Position else nil
 	kickAt = os.clock()
-	Blackout.shot(muzzle, at, seen)
+	Blackout.shot(muzzle, at)
 end
 
--- THE SIGHT, wherever the aim is the middle of the screen (a free mouse has its pointer). Returns what
--- shows it or not, each frame; the tutorial has one too
-function Fight.sight(gui: ScreenGui): (armed: boolean) -> ()
+-- THE RING in the middle of the screen, on every device: where the shot goes. RED when it's on someone:
+-- fire now and it hits. Returns what draws it each frame (`marks`: who there is to hit); the
+-- tutorial has one too
+function Fight.sight(gui: ScreenGui): (armed: boolean, marks: () -> { Model }, reach: number) -> ()
 	local sight = make("Frame", {
 		Name = "Sight",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(22, 22),
+		Size = UDim2.fromOffset(30, 30),
 		BackgroundTransparency = 1,
 		Visible = false,
 	}, gui)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, sight)
-	local ring = make("UIStroke", { Color = Paper.WHITE, Thickness = 2 }, sight)
-	return function(armed: boolean)
+	local parts: { Instance } = {}
+	local function ring(size: number, thick: number, colour: Color3)
+		local o = make("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(size, size),
+			BackgroundTransparency = 1,
+		}, sight)
+		make("UICorner", { CornerRadius = UDim.new(1, 0) }, o)
+		return make("UIStroke", { Color = colour, Thickness = thick }, o)
+	end
+	ring(28, 5, Paper.INK)
+	table.insert(parts, ring(30, 3, Paper.WHITE))
+	local dot = make("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(5, 5),
+		BackgroundColor3 = Paper.WHITE,
+		BorderSizePixel = 0,
+	}, sight)
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, dot)
+	make("UIStroke", { Color = Paper.INK, Thickness = 1.5 }, dot)
+	local size = make("UIScale", {}, sight)
+	local looked, hot = 0, false
+	return function(armed: boolean, marks: () -> { Model }, reach: number)
 		sight.Visible = armed
-			and (
-				Device.mode() ~= "Keys"
-				or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
-			)
-		ring.Color = if armed and Eyes.seen() then Color3.fromHex("#FF4A4A") else Paper.WHITE
+		if not armed then
+			return
+		end
+		if os.clock() - looked > 0.04 then
+			looked = os.clock()
+			local _, onThem = Fight.aim(marks(), reach)
+			if onThem ~= hot then
+				hot = onThem
+				local colour = if hot then Color3.fromHex("#FF3B3B") else Paper.WHITE
+				for _, s in parts do
+					(s :: UIStroke).Color = colour
+				end
+				dot.BackgroundColor3 = colour
+				size.Scale = if hot then 1.25 else 1
+			end
+		end
 	end
 end
 
+-- a thrown knife takes a moment to get there: at someone running, thrown ahead of them
+function Fight.lead(at: Vector3, onThem: boolean): Vector3
+	local root = myRoot()
+	if not onThem or root == nil then
+		return at
+	end
+	local best: BasePart?, gap = nil, 3
+	for _, m in Hands.others() do
+		local r = m:FindFirstChild("HumanoidRootPart")
+		if r and r:IsA("BasePart") then
+			local d = ((r.Position - at) * Vector3.new(1, 0, 1)).Magnitude
+			if d < gap then
+				best, gap = r, d
+			end
+		end
+	end
+	if best == nil then
+		return at
+	end
+	local t = math.min((at - root.Position).Magnitude / Config.Throw.speed, 0.35)
+	return at + best.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * t
+end
+
 function Fight.start()
+	AimCam.start()
 	local gui = make("ScreenGui", {
 		Name = "TourFight",
 		ResetOnSpawn = false,
 		IgnoreGuiInset = true,
 		DisplayOrder = 7,
 	}, player:WaitForChild("PlayerGui"))
-	local stab = Fight.button(gui, "Stab", "STAB", "CLICK", Enum.KeyCode.ButtonR2, 1, 2)
-	local throw = Fight.button(gui, "Throw", "THROW", "Q", Enum.KeyCode.ButtonL2, 2, 2)
-	local shoot = Fight.button(gui, "Shoot", "SHOOT", "CLICK", Enum.KeyCode.ButtonR2, 1, 1)
+	local stab = Fight.button(gui, "Stab", "STAB", "CLICK", Enum.KeyCode.ButtonR2, 1)
+	local throw = Fight.button(gui, "Throw", "THROW", "Q", Enum.KeyCode.ButtonL2, 2)
+	local shoot = Fight.button(gui, "Shoot", "SHOOT", "CLICK", Enum.KeyCode.ButtonR2, 1)
 	local left = Fight.bullets(shoot.button)
 	local sight = Fight.sight(gui)
+	local reach = Coach.reach(gui)
+	local reached: Model? = nil
+	local reachAt = 0
 	local note = Paper.words(gui, {
 		Name = "Note",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -661,9 +721,8 @@ function Fight.start()
 			return
 		end
 		lastThrow, lastUse = os.clock(), os.clock()
-		local at = Fight.aim(Hands.others(), Config.MurdererSight)
-		Fight.face(at)
-		Net.fire("NightThrow", at)
+		local at = Fight.lead(Fight.aim(Hands.others(), Config.MurdererSight))
+		Net.fire("NightThrow", at, workspace:GetServerTimeNow())
 		local from = root.Position + Vector3.new(0, 1, 0)
 		local dir = (at - from).Unit
 		rays.FilterDescendantsInstances = { player.Character :: Instance }
@@ -690,8 +749,7 @@ function Fight.start()
 		firedAt = had
 		local eyes = Eyes.seen()
 		local at = Fight.aim(if eyes then { eyes } else {}, Config.Eyes.range)
-		Fight.face(at)
-		Net.fire("NightShoot", at)
+		Net.fire("NightShoot", at, workspace:GetServerTimeNow())
 		Fight.shoot(at)
 	end
 	stab.button.Activated:Connect(swing)
@@ -770,6 +828,10 @@ function Fight.start()
 		if killer then
 			local ready = os.clock() - lastThrow >= Config.Throw.cooldown
 			throw.button.BackgroundColor3 = if ready then Paper.BLOOD else Color3.fromHex("#4A2A2C")
+			if os.clock() >= reachAt then
+				reachAt = os.clock() + 0.08
+				reached = if stunned() then nil else Hands.nearest(Config.KillRange)
+			end
 		elseif guest then
 			local n = tonumber(Own.get(player, "Bullets")) or 0
 			-- (gone as you fire, not when the server's count comes back)
@@ -782,7 +844,15 @@ function Fight.start()
 			left.set(n)
 			shoot.button.BackgroundColor3 = if n > 0 then Paper.BLOOD else Color3.fromHex("#3A322C")
 		end
-		sight(killer or guest)
+		reach(if killer then reached else nil)
+		AimCam.want("round", killer or guest)
+		sight(killer or guest, function()
+			if killer then
+				return Hands.others()
+			end
+			local eyes = Eyes.seen()
+			return if eyes then { eyes } else {}
+		end, if killer then Config.MurdererSight else Config.Eyes.range)
 		note.Visible = os.clock() < noteTill and on
 		if not Blackout.practising() then
 			Fight.showGun(

@@ -8,7 +8,7 @@
 -- "make them a bit bigger and try center them a bit lower"), your doubloons on top:
 --     [ SHOP ] [ REWARDS ]
 --     [ INVENTORY ] [ INVITE ]
---     [ RECORDS ] [ SIT OUT ]
+--          [ RECORDS ]
 -- Square case-file cards, each icon drawn from shapes (no font glyphs: a symbol font's box once
 -- showed instead of a star): a paper shopping bag, a gift box with a red ribbon, a top hat, a
 -- skull with a plus, a trophy cup.
@@ -18,8 +18,8 @@
 --   doubloons' + takes you to the shop's DOUBLOONS tab. INVITE opens BRING A FRIEND (SideMenu/
 --   invite: the milestone prizes, and its button asks Roblox to invite friends), a FREE HAT badge
 --   on the card (the first milestone).
---   SIT OUT keeps you out of the next tours (P too); it was AFK until 2026-12-07 (the user: "AFK
---   has such a bad connotation"). REWARDS opens the daily rewards and RECORDS the missions
+--   (Staying out of the next rounds was the sixth card till 2026-12-27; it's the big STAY IN LOBBY
+--   button now, RoundHud/stay.) REWARDS opens the daily rewards and RECORDS the missions
 --   (controllers/Rewards; SOON stamps until 2026-12-07), each with a red dot while something there
 --   waits to be claimed.
 -- Shown in the lobby only (not while you're on the tour).
@@ -29,7 +29,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Net = require(ReplicatedStorage.Shared.net)
 local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local Cosmetics = require(ReplicatedStorage.Shared.config.Cosmetics)
 local Paper = require(script.Parent.Night.paper)
@@ -259,7 +258,8 @@ function SideMenu.start()
 			make("Frame", { Name = name, LayoutOrder = k, BackgroundTransparency = 1 }, grid)
 		local b = make("TextButton", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
+			-- (the fifth, alone on its row, in the middle of it)
+			Position = UDim2.new(0.5, if k == 5 then (SIZE + GAP) / 2 else 0, 0.5, 0),
 			Size = UDim2.fromScale(1, 1),
 			BackgroundColor3 = Paper.PAPER,
 			BorderSizePixel = 0,
@@ -402,38 +402,6 @@ function SideMenu.start()
 			check()
 		end
 	end
-
-	-- SIT OUT of the next tours (services/Rounds), OFF or ON in red; called LOBBY on screen (the
-	-- user, 2026-12-20: "instead of sit out... call it lobby... that's an easier thing for them to
-	-- understand"; it still only keeps you out of the next tours)
-	-- (the chair from the user's icon sheet, 2026-12-11; its strip says ON or OFF, red when on)
-	local afk, box = card(6, "LOBBY")
-	ICONS.SITOUT(box)
-	local strip: Frame? = nil
-	for _, f in afk:GetChildren() do
-		if f:IsA("Frame") and f ~= box then
-			strip = f
-		end
-	end
-	local state = strip and strip:FindFirstChildWhichIsA("TextLabel", true)
-	local function afkShown()
-		local on = player:GetAttribute("Afk") == true
-		if state then
-			state.Text = if on then "LOBBY: ON" else "LOBBY: OFF"
-		end
-		if strip then
-			strip.BackgroundColor3 = if on then Paper.BLOOD else Paper.INK
-		end
-		afk.BackgroundColor3 = if on then Color3.fromHex("#F3D2CF") else Paper.PAPER
-	end
-	player:GetAttributeChangedSignal("Afk"):Connect(afkShown)
-	afkShown()
-	afk.Activated:Connect(function()
-		if player:GetAttribute("InRound") ~= true then
-			UiSound.play(UiSound.CLICK, 1)
-			Net.fire("SetAfk", player:GetAttribute("Afk") ~= true)
-		end
-	end)
 
 	fit() -- (every card made: a phone's sizes on them)
 	-- the lobby only, once the tour's own screens have gone (Night/state's local "TourShown")

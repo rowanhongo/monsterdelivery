@@ -718,14 +718,8 @@ local function buildPanel(close: () -> ()): (ScreenGui, (string?) -> (), (string
 		elseif what == "done" and info.action == "buy" then
 			UiSound.play(UiSound.COIN, 1)
 			local item = Cosmetics.find(info.kind, info.id)
-			-- (bought means worn: services/Wardrobe)
-			say(
-				string.format(
-					"%s is yours and equipped. Take it off in your Inventory.",
-					item and item.name or "It"
-				),
-				false
-			)
+			-- (bought means worn; controllers/Equipped's card says so)
+			say(string.format("%s is yours and equipped!", item and item.name or "It"), false)
 		end
 	end)
 	return gui,

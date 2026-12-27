@@ -53,11 +53,25 @@ local ARRIVE_MOST = 90
 local ASKED_MOST = 240
 -- the guide's lessons a player can have been shown (controllers/Arrival/guide)
 -- ("tutorial": services/Practice)
-local LESSONS = { on = true, soon = true, predict = true, tutorial = true }
+-- ("equip": Arrival/dressing, how to put your things on)
+local LESSONS = { on = true, soon = true, predict = true, tutorial = true, equip = true }
+-- DRESSING (Arrival/dressing): in that lesson they're not put in a round, for this long at most
+local DRESS_MOST = 100
+local dressing: { [Player]: number } = {}
+local DRESS_STEPS = {
+	Started = true,
+	["Inventory opened"] = true,
+	["Item tapped"] = true,
+	Equipped = true,
+	Finished = true,
+}
 local joined: { [Player]: number } = {}
 local function arrived(p: Player): boolean
 	-- (in the tutorial, services/Practice: not till they're out of it)
 	if p:GetAttribute("Practising") ~= nil or p:GetAttribute("PracticeSoon") == true then
+		return false
+	end
+	if os.clock() - (dressing[p] or -math.huge) < DRESS_MOST then
 		return false
 	end
 	local most = if p:GetAttribute("Landed") == true then ASKED_MOST else ARRIVE_MOST
@@ -308,10 +322,28 @@ function Rounds.start()
 		player:SetAttribute("Afk", on)
 		if on then
 			Analytics.event(player, "SitOut")
+		else
+			Analytics.event(player, "PlayAgain")
+		end
+	end)
+	Net.listen("Dressing", function(player: Player, step: any)
+		if not Net.isString(step, 20) or player:GetAttribute("Taught_equip") == true then
+			dressing[player] = nil
+			return
+		end
+		if (step == "hold" or step == "Started") and dressing[player] == nil then
+			dressing[player] = os.clock()
+		elseif step == "over" then
+			-- (kept, long past: it's held once)
+			dressing[player] = -math.huge
+		end
+		if DRESS_STEPS[step] then
+			Analytics.step(player, "Dressing", step)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastAfk[player] = nil
+		dressing[player] = nil
 	end)
 	-- WATCHING A TOUR THAT'S ON (services/Night.spectate): anyone in the lobby can press WATCH
 	-- (controllers/RoundHud). Not a sitter-out: they may be shopping. Someone who joins mid-tour is

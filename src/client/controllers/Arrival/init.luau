@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage.Shared.net)
 local Practice = require(script.Parent.Practice)
+local Dressing = require(script.dressing)
 local Guide = require(script.guide)
 
 local Arrival = {}
@@ -40,16 +41,46 @@ function Arrival.start()
 		Net.fire("Landed")
 		-- THE FIRST TIME EVER, before any tour: play the tutorial? (controllers/Practice; the user,
 		-- 2026-12-24: "They're not put into a game immediately. There should be a pop-up")
-		local okPractice, whyNot = pcall(Practice.offer)
+		local okPractice, played = pcall(Practice.offer)
 		if not okPractice then
-			warn("[Arrival] tutorial failed: " .. tostring(whyNot))
+			warn("[Arrival] tutorial failed: " .. tostring(played))
+		end
+		-- played it through: then how to put your things on (Arrival/dressing), before any round
+		local dressed = played == true and Dressing.due()
+		if dressed then
+			Dressing.run()
 		end
 		-- in: services/Rounds may put you in a tour now; then the curator's guide (Arrival/guide)
 		-- says what the tour's doing, the first time; the daily rewards wait till that's done
 		Net.fire("Arrived")
-		local okGuide, why = pcall(Guide.run)
-		if not okGuide then
-			warn("[Arrival] guide failed: " .. tostring(why))
+		-- (not on top of that lesson: one's enough)
+		if not dressed then
+			local okGuide, why = pcall(Guide.run)
+			if not okGuide then
+				warn("[Arrival] guide failed: " .. tostring(why))
+			end
+		end
+		player:SetAttribute("Arriving", false)
+	end)
+	-- NO TUTORIAL? The dressing lesson after your first round instead, ahead of that moment's other
+	-- pop-ups (they wait for "Arriving")
+	player:GetAttributeChangedSignal("InRound"):Connect(function()
+		if
+			player:GetAttribute("InRound") == true
+			or player:GetAttribute("Arriving") ~= false
+			or not Dressing.due()
+		then
+			return
+		end
+		player:SetAttribute("Arriving", true)
+		Net.fire("Dressing", "hold")
+		local from = os.clock()
+		while player:GetAttribute("TourShown") == true and os.clock() - from < 40 do
+			task.wait(0.1)
+		end
+		task.wait(1)
+		if player:GetAttribute("InRound") ~= true then
+			Dressing.run()
 		end
 		player:SetAttribute("Arriving", false)
 	end)

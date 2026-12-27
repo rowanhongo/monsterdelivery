@@ -4,10 +4,7 @@
 -- OWNS: the round's state on screen (services/Rounds publishes it on workspace attributes): a
 --   pill at the top centre ("NEXT ROUND IN 24", "WAITING FOR PLAYERS 1/4", the round's seconds
 --   left: counted in seconds, not minutes, so a round reads shorter, the user 2026-11-25),
---   and in the lobby a SIT OUT toggle (bottom right; on a phone just above Roblox's jump button,
---   which sits in that corner: Roblox Creator Docs, Adaptive design) for anyone who doesn't want to be taken
---   into the next round (SetAfk). On a keyboard, P does the same (K and L are dead on the
---   user's keyboard; E, Q, M and 1 are taken).
+--   and in the lobby the big STAY IN LOBBY / PLAY button (RoundHud/stay).
 --   * YOUR MURDERER CHANCE, in the lobby under the pill (the user, 2026-12-06: "people should see
 --     the percentage of... your chance to be the murderer"): a case-file card (controllers/Night/
 --     paper) with the percent services/Night/odds publishes on your "MurdererChance" attribute.
@@ -18,10 +15,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
-local UserInputService = game:GetService("UserInputService")
 
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
-local Device = require(ReplicatedStorage.Shared.util.Device)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
 local Net = require(ReplicatedStorage.Shared.net)
 local Own = require(ReplicatedStorage.Shared.util.Own)
@@ -29,12 +24,12 @@ local UiSound = require(ReplicatedStorage.Shared.util.UiSound)
 local Paper = require(script.Parent.Night.paper)
 local S = require(script.Parent.Night.state)
 local BoostWindow = require(script.boost)
+local Stay = require(script.stay)
 
 -- Skullduggery's UI palette (docs/skeleton/draft-v2.md decisions block)
 local INK_NIGHT = Color3.fromHex("#1E1A33")
 local BONE_IVORY = Color3.fromHex("#F4EBD9")
 local MUSEUM_GOLD = "#FFC94A"
-local VELVET_RED = Color3.fromHex("#D94A5A")
 
 local RoundHud = {}
 
@@ -302,37 +297,7 @@ function RoundHud.start()
 		Net.fire("Spectate")
 	end)
 
-	local afk = Instance.new("TextButton")
-	afk.Name = "SitOut"
-	afk.AnchorPoint = Vector2.new(1, 1)
-	afk.Position = UDim2.new(1, -16, 1, -16)
-	afk.Size = UDim2.fromOffset(150, 44)
-	afk.BackgroundColor3 = INK_NIGHT
-	afk.BackgroundTransparency = 0.2
-	afk.FontFace = UiFont.BOLD
-	afk.TextSize = 15
-	afk.TextColor3 = BONE_IVORY
-	afk.AutoButtonColor = true
-	local r = Instance.new("UICorner")
-	r.CornerRadius = UDim.new(0, 10)
-	r.Parent = afk
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = afk
-	afk.Parent = gui
-	local function toggle()
-		if player:GetAttribute("InRound") ~= true then
-			UiSound.play(UiSound.CLICK, 1)
-			Net.fire("SetAfk", player:GetAttribute("Afk") ~= true)
-		end
-	end
-	afk.Activated:Connect(toggle)
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.KeyCode == Enum.KeyCode.P then
-			toggle()
-		end
-	end)
+	Stay.start()
 
 	-- (a phone's are smaller: Night/state's S.phone)
 	local small = {
@@ -438,15 +403,6 @@ function RoundHud.start()
 			)
 		end
 		thanks.Position = odds.Position + UDim2.fromOffset(0, 52)
-		-- (the AFK switch lives in the side menu now, Society of Suspects' place for it: the user,
-		-- 2026-12-07; controllers/SideMenu. P still toggles it)
-		afk.Visible = false
-		afk.Position = if Device.prefersTouch()
-			then UDim2.new(1, -16, 1, -112)
-			else UDim2.new(1, -16, 1, -16)
-		local key = if UserInputService.KeyboardEnabled then "  (P)" else ""
-		afk.Text = (if sitting then "LOBBY: ON" else "LOBBY: OFF") .. key
-		stroke.Color = if sitting then VELVET_RED else INK_NIGHT
 	end)
 end
 

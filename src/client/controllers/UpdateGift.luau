@@ -4,7 +4,8 @@
 -- OWNS: FREE GUNS!, the window that tells you what the update gave you (config/Cosmetics.Gift; the user,
 --   2026-12-26: "Tell them you get all this free stuff"). The things are already yours
 --   (services/Wardrobe); this shows them, once, the first time you're free to look in the lobby. One
---   button, TAKE, which also puts the first one on. A round taking you shuts it, and it's back after.
+--   button, TAKE, which also puts the first one on (not over one you've picked yourself; the card after it
+--   says which: controllers/Equipped). A round taking you shuts it, and it's back after.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -151,7 +152,8 @@ function UpdateGift.start()
 			if
 				gui == nil
 				and player:GetAttribute("GiftNew") == true
-				and player:GetAttribute("Arriving") ~= true
+				-- (or the dressing lesson has asked for it: Arrival/dressing)
+				and (player:GetAttribute("Arriving") ~= true or player:GetAttribute("GiftNow") == true)
 				and player:GetAttribute("InRound") ~= true
 				and player:GetAttribute("TourShown") ~= true
 				and player:GetAttribute("InLobby") == true

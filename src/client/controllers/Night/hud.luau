@@ -36,6 +36,7 @@ local Areas = require(ReplicatedStorage.Shared.util.MuseumAreas)
 local Maps = require(ReplicatedStorage.Shared.config.Maps)
 local NightConfig = require(ReplicatedStorage.Shared.config.Night)
 local UiFont = require(ReplicatedStorage.Shared.util.UiFont)
+local Coach = require(script.Parent.coach)
 local Paper = require(script.Parent.paper)
 local S = require(script.Parent.state)
 local Finale = require(script.Parent.finale)
@@ -414,7 +415,7 @@ function Hud.start()
 		elseif S.role == "Murderer" then
 			roleName.set("MURDERER", true)
 			infoText.Text = string.format(
-				"You're <b>the murderer</b>. Switch the LIGHTS OUT, then stab or throw your knife for %d seconds. You see everyone on the map. If the time runs out, you lose!",
+				"You're <b>the murderer</b>. Your tasks are fake: pretend to do them. Switch the LIGHTS OUT, then stab or throw your knife for %d seconds. You see everyone on the map. If the time runs out, you lose!",
 				NightConfig.Stage.blackout
 			)
 		else
@@ -753,8 +754,12 @@ function Hud.start()
 			elseif safes == nil then
 				words, colour = "SHOOT THE EYES!", Color3.fromHex("#FF8A8F")
 			end
-			if S.role == "Murderer" and not S.out then
-				words, colour = "STAB OR THROW!", Color3.fromHex("#FF8A8F")
+		end
+		if S.role == "Murderer" and not S.out then
+			local own = Coach.strip(stage, safes)
+			if own then
+				words = own
+				colour = if stage == "roam" then Paper.PAPER else Color3.fromHex("#FF8A8F")
 			end
 		end
 		-- (a ghost has nothing to do about it)
@@ -851,7 +856,13 @@ function Hud.start()
 			if kind == "curator" then
 				-- (only for those on the tour: the living and its ghosts)
 				if S.role ~= nil and not S.hushed() then
-					curator(data.text or "", data.kind)
+					-- (what's about the tasks and safes is put another way to the murderer)
+					local own = if S.role == "Murderer"
+							and not S.out
+							and data.job
+						then Coach.line(data.job)
+						else nil
+					curator(own or data.text or "", if own then nil else data.kind)
 					place()
 				end
 			elseif kind == "killed" then
